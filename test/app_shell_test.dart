@@ -1,6 +1,7 @@
 import 'package:anastasia/app/app.dart';
 import 'package:anastasia/core/profiles/profile.dart';
 import 'package:anastasia/games/cross_math/cross_math_screen.dart';
+import 'package:anastasia/games/cross_math/ui/grid_board.dart';
 import 'package:anastasia/core/settings/parent_gate_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,14 +30,26 @@ void main() {
     expect(find.text('תשבץ מספרים'), findsOneWidget);
   });
 
-  testWidgets('The game list opens the cross math placeholder', (tester) async {
+  testWidgets('The game list opens the cross math game', (tester) async {
     await tester.pumpWidget(testApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('game_cross_math')));
-    await tester.pumpAndSettle();
-
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(CrossMathScreen), findsOneWidget);
+
+    // The screen loads the curriculum from the real assets. The load is real
+    // I/O, so it must run outside the fake time of the test.
+    for (var i = 0; i < 50 && find.byType(GridBoard).evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(GridBoard), findsOneWidget);
+    expect(find.byKey(const Key('pad_ok')), findsOneWidget);
   });
 
   testWidgets('The settings button opens the parent gate', (tester) async {

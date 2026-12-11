@@ -6,9 +6,9 @@ is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 ## Status
 
-M0 (brief), M1 (project skeleton), M2 (voice), and M3 (curriculum and puzzle logic) are done.
-The test of M2 on the Tab A9+ is pending: no tablet was connected. The next milestone is M4
-(cross-math UI).
+M0 (brief), M1 (project skeleton), M2 (voice), M3 (curriculum and puzzle logic), and M4
+(cross-math UI) are done. The tests of M2 and M4 on the Tab A9+ are pending: no tablet was
+connected. The next milestone is M5 (profiles and settings).
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
@@ -20,6 +20,18 @@ placeholder, and the spoken greeting on the home screen.
 M3 added the curriculum data (`curriculum/skills/`, `curriculum/levels/`), the loader and the
 validation (`lib/core/curriculum/`), and the cross-math logic (`lib/games/cross_math/logic/`):
 the grid shapes, the puzzle model, the generator, and the solver. The logic is pure Dart.
+
+M4 added the game screen (`lib/games/cross_math/cross_math_screen.dart` and `ui/`): the LTR
+grid, the number pad, the keyboard on macOS, the check of each cell, the stepped hints, the
+voice reading of the equations, and the feedback of each action (brief, 5.8). The pure Dart
+round state is in `logic/round.dart` and `logic/hints.dart`. M4 also added:
+
+- `lib/core/events/`: the game event bus. The app logs each event (`[game_event] {...}`). M8
+  sends the events to the tutor.
+- `lib/core/audio/`: the `SoundEffects` interface. The app uses `SilentSoundEffects` until M6
+  adds the theme sounds. The game already calls `play` at each feedback event.
+- `lib/core/adapt/`: `GridResult` and the minimal `LevelRules` (up, stay, or down after two
+  grids). M5 adds the mastery data and the full rules.
 
 ## Self-contained repository
 
@@ -153,6 +165,10 @@ This repository is self-contained. Do not reference other local repositories.
 ## Feedback
 
 - Each action of the child gets a motivating response (animation, sound, voice). See brief, 5.8.
+- Put each voice line in `ui/feedback_lines.dart` and in the ARB files. `LinePicker` selects a
+  variant, but never the same line two times in a row.
+- Keep each effect under about 1.5 seconds. `TickAnimation` runs an effect one time and shows
+  no effect when the system asks to reduce the motion.
 - A wrong answer gets a gentle, encouraging response. A response is never negative.
 
 ## Repository layout (plan)

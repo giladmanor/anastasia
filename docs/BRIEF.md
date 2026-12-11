@@ -915,7 +915,7 @@ Open questions for game 2:
 | M1 | Project skeleton | Done. Flutter project, RTL shell, l10n with gender forms, CI for macOS and Android, MIT license, asset license check, secret check. Local unsigned macOS build. |
 | M2 | Voice | Done, except the test on the Tab A9+ (pending). `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix, speech of math expressions. Carmit speaks on macOS. |
 | M3 | Curriculum and puzzle logic | Done. Skill and level loader with validation (`lib/core/curriculum/`), 8 skills and 6 levels in `curriculum/`, cross-math generator (mixed `+` and `−`, grid shapes `l2`, `u3`, `grid4`, `grid6`) and solver, unit tests (one solution, skill rules). No UI. |
-| M4 | Cross-math UI | Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the full feedback table of 5.8. |
+| M4 | Cross-math UI | Done, except the test on the Tab A9+ (pending). Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the feedback table of 5.8 (the sounds are placeholders until M6; the sticker, break, and tutor rows come with M5, M6, and M8), the next grid with a minimal level rule, game events to the log. |
 | M5 | Profiles and settings | Profiles, parent gate, settings, progress screen, rules-based adaptation, soft time limit (default 20 minutes). |
 | M6 | Theme and audio | Style guide and asset pipeline (phase 1), felt unicorn theme with colors and textures only (AI images with FLUX.1 [schnell], reviewed, recorded in `LICENSES.md`), music, "waiting" song, sound effects, ducking. |
 | M7 | Family test 1 | Test with the child on the Mac and the tablet, with the rules only. Fix problems. |

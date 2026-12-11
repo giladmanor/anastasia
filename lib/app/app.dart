@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/audio/audio_scope.dart';
+import '../core/audio/sound_effects.dart';
+import '../core/events/game_event_scope.dart';
+import '../core/events/game_events.dart';
 import '../core/profiles/profile.dart';
 import '../core/settings/voice_check_screen.dart';
 import '../core/tts/flutter_tts_service.dart';
@@ -30,6 +34,8 @@ class AnastasiaApp extends StatefulWidget {
     this.profile = ChildProfile.stub,
     this.tts,
     this.voiceCheckStore,
+    this.eventBus,
+    this.soundEffects,
   });
 
   /// The UI language. Tests can set a different locale.
@@ -46,6 +52,14 @@ class AnastasiaApp extends StatefulWidget {
   /// app uses the shared preferences.
   final VoiceCheckStore? voiceCheckStore;
 
+  /// The bus of the game events. If null, the app makes a bus and writes
+  /// each event to the log.
+  final GameEventBus? eventBus;
+
+  /// The sound effects. If null, the app uses [SilentSoundEffects] until the
+  /// theme audio of M6.
+  final SoundEffects? soundEffects;
+
   @override
   State<AnastasiaApp> createState() => _AnastasiaAppState();
 }
@@ -55,6 +69,8 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   late final TtsService _tts;
   late final bool _ownsTts;
   late final VoiceCheckStore _store;
+  late final GameEventBus _bus;
+  GameEventLogger? _eventLogger;
 
   @override
   void initState() {
@@ -62,6 +78,9 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
     _ownsTts = widget.tts == null;
     _tts = widget.tts ?? FlutterTtsService();
     _store = widget.voiceCheckStore ?? const SharedPreferencesVoiceCheckStore();
+    _bus = widget.eventBus ?? GameEventBus();
+    // M8 sends the events to the tutor. Until then, the app logs them.
+    if (widget.eventBus == null) _eventLogger = GameEventLogger(_bus);
     _firstRunVoiceCheck();
   }
 
@@ -96,6 +115,8 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   @override
   void dispose() {
     if (_ownsTts) _tts.dispose();
+    _eventLogger?.cancel();
+    if (widget.eventBus == null) _bus.close();
     super.dispose();
   }
 
@@ -103,21 +124,28 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   Widget build(BuildContext context) {
     return TtsScope(
       tts: _tts,
-      child: ProfileScope(
-        profile: widget.profile,
-        child: MaterialApp(
-          navigatorKey: _navigatorKey,
-          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-          debugShowCheckedModeBanner: false,
-          locale: widget.locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: appLocalizationsDelegates,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFFE91E63),
+      child: GameEventScope(
+        bus: _bus,
+        child: AudioScope(
+          effects: widget.soundEffects ?? const SilentSoundEffects(),
+          child: ProfileScope(
+            profile: widget.profile,
+            child: MaterialApp(
+              navigatorKey: _navigatorKey,
+              onGenerateTitle: (context) =>
+                  AppLocalizations.of(context).appTitle,
+              debugShowCheckedModeBanner: false,
+              locale: widget.locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: appLocalizationsDelegates,
+              theme: ThemeData(
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: const Color(0xFFE91E63),
+                ),
+              ),
+              home: const HomeScreen(),
             ),
           ),
-          home: const HomeScreen(),
         ),
       ),
     );

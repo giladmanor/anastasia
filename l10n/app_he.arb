@@ -217,5 +217,243 @@
   "speakAgainTooltip": "השמעה",
   "@speakAgainTooltip": {
     "description": "Tooltip of the speaker button that speaks the text again."
+  },
+  "praiseRight": "{gender, select, male{נכון!} female{נכון!} other{נכון!}}",
+  "@praiseRight": {
+    "description": "Child text. Response to a correct cell (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "praiseVeryNice": "{gender, select, male{יפה מאוד!} female{יפה מאוד!} other{יפה מאוד!}}",
+  "@praiseVeryNice": {
+    "description": "Child text. Response to a correct cell (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "praiseGoodThinking": "{gender, select, male{איזה יופי! חשבת נכון.} female{איזה יופי! חשבת נכון.} other{איזה יופי! חשבתם נכון.}}",
+  "@praiseGoodThinking": {
+    "description": "Child text. Response to a correct cell (variant). Praises the strategy.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "praiseChecked": "{gender, select, male{כל הכבוד! בדקת היטב.} female{כל הכבוד! בדקת היטב.} other{כל הכבוד! בדקתם היטב.}}",
+  "@praiseChecked": {
+    "description": "Child text. Response to a correct cell (variant). Praises the effort.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "praiseAfterHint": "{gender, select, male{הצלחת! כל הכבוד על ההתמדה.} female{הצלחת! כל הכבוד על ההתמדה.} other{הצלחתם! כל הכבוד על ההתמדה.}}",
+  "@praiseAfterHint": {
+    "description": "Child text. Response to a correct cell after a hint or a wrong try. Praises the effort.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "wrongLetsTry": "{gender, select, male{כמעט! בוא ננסה שוב.} female{כמעט! בואי ננסה שוב.} other{כמעט! בואו ננסה שוב.}}",
+  "@wrongLetsTry": {
+    "description": "Child text. Gentle response to a wrong cell (variant). Never negative.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "wrongOnTheWay": "{gender, select, male{עוד ניסיון קטן, אתה בדרך הנכונה.} female{עוד ניסיון קטן, את בדרך הנכונה.} other{עוד ניסיון קטן, אתם בדרך הנכונה.}}",
+  "@wrongOnTheWay": {
+    "description": "Child text. Gentle response to a wrong cell (variant). Never negative.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "offerHint": "{gender, select, male{רוצה רמז? הנה עזרה קטנה.} female{רוצה רמז? הנה עזרה קטנה.} other{רוצים רמז? הנה עזרה קטנה.}}",
+  "@offerHint": {
+    "description": "Child text. Second wrong try on the same cell. The game gives a hint.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintStartRow": "{gender, select, male{נתחיל מהשורה הזאת.} female{נתחיל מהשורה הזאת.} other{נתחיל מהשורה הזאת.}}",
+  "@hintStartRow": {
+    "description": "Child text. Hint step 1: the game highlights a row.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintStartColumn": "{gender, select, male{נתחיל מהטור הזה.} female{נתחיל מהטור הזה.} other{נתחיל מהטור הזה.}}",
+  "@hintStartColumn": {
+    "description": "Child text. Hint step 1: the game highlights a column.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintListen": "{gender, select, male{הקשב לתרגיל:} female{הקשיבי לתרגיל:} other{הקשיבו לתרגיל:}}",
+  "@hintListen": {
+    "description": "Child text. Hint step 2: the voice reads the equation.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintHelper": "{gender, select, male{נסה לחשב כך:} female{נסי לחשב כך:} other{נסו לחשב כך:}}",
+  "@hintHelper": {
+    "description": "Child text. Hint step 3: the game shows the calculation that gives the missing number.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rowComplete": "{gender, select, male{השורה מוכנה!} female{השורה מוכנה!} other{השורה מוכנה!}}",
+  "@rowComplete": {
+    "description": "Child text. A row is complete.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "columnComplete": "{gender, select, male{הטור מוכן!} female{הטור מוכן!} other{הטור מוכן!}}",
+  "@columnComplete": {
+    "description": "Child text. A column is complete.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "streak3": "{gender, select, male{שלוש ברצף! אתה אלוף!} female{שלוש ברצף! את אלופה!} other{שלוש ברצף! אתם אלופים!}}",
+  "@streak3": {
+    "description": "Child text. Three correct cells in a row.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "streak5": "{gender, select, male{חמש ברצף! איזה כוח!} female{חמש ברצף! איזה כוח!} other{חמש ברצף! איזה כוח!}}",
+  "@streak5": {
+    "description": "Child text. Five correct cells in a row.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "streak10": "{gender, select, male{עשר ברצף! אתה פשוט מדהים!} female{עשר ברצף! את פשוט מדהימה!} other{עשר ברצף! אתם פשוט מדהימים!}}",
+  "@streak10": {
+    "description": "Child text. Ten correct cells in a row.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "gridSolved": "{gender, select, male{פתרת את כל התשבץ! איזה יופי!} female{פתרת את כל התשבץ! איזה יופי!} other{פתרתם את כל התשבץ! איזה יופי!}}",
+  "@gridSolved": {
+    "description": "Child text. Grid complete (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "gridFinished": "{gender, select, male{סיימת את התשבץ! עבדת מצוין.} female{סיימת את התשבץ! עבדת מצוין.} other{סיימתם את התשבץ! עבדתם מצוין.}}",
+  "@gridFinished": {
+    "description": "Child text. Grid complete (variant). Praises the effort.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "nextGridPrompt": "{gender, select, male{רוצה עוד תשבץ? לחץ על החץ.} female{רוצה עוד תשבץ? לחצי על החץ.} other{רוצים עוד תשבץ? לחצו על החץ.}}",
+  "@nextGridPrompt": {
+    "description": "Child text. After the grid: the child can start the next grid with the arrow button.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "levelUp": "{gender, select, male{כל הכבוד! עולים שלב.} female{כל הכבוד! עולים שלב.} other{כל הכבוד! עולים שלב.}}",
+  "@levelUp": {
+    "description": "Child text. The next grid is one level up.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "newGrid": "{gender, select, male{הנה תשבץ חדש. מלא את המספרים החסרים.} female{הנה תשבץ חדש. מלאי את המספרים החסרים.} other{הנה תשבץ חדש. מלאו את המספרים החסרים.}}",
+  "@newGrid": {
+    "description": "Child text. A new grid starts.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintFirstDigit": "{gender, select, male{הספרה הראשונה היא {digit}.} female{הספרה הראשונה היא {digit}.} other{הספרה הראשונה היא {digit}.}}",
+  "@hintFirstDigit": {
+    "description": "Child text. Hint step 4: the game shows the first digit of the answer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "digit": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTooltip": "רמז",
+  "@hintTooltip": {
+    "description": "Tooltip of the hint button."
+  },
+  "deleteTooltip": "מחיקה",
+  "@deleteTooltip": {
+    "description": "Tooltip of the delete key of the number pad."
+  },
+  "okTooltip": "אישור",
+  "@okTooltip": {
+    "description": "Tooltip of the OK key of the number pad."
+  },
+  "readEquationTooltip": "הקראת התרגיל",
+  "@readEquationTooltip": {
+    "description": "Tooltip of the speaker button of an equation."
+  },
+  "nextGridTooltip": "לתשבץ הבא",
+  "@nextGridTooltip": {
+    "description": "Tooltip of the button that starts the next grid."
+  },
+  "starsTooltip": "כוכבים",
+  "@starsTooltip": {
+    "description": "Tooltip of the star counter."
+  },
+  "curriculumError": "שגיאה בנתוני התרגילים.",
+  "@curriculumError": {
+    "description": "The curriculum data has an error. The text is for adults, so it has no gender form."
   }
 }

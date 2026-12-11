@@ -22,7 +22,7 @@ class GameEntry {
   final WidgetBuilder builder;
 }
 
-/// The games of the app. M1 has one placeholder game.
+/// The games of the app.
 final List<GameEntry> games = [
   GameEntry(
     id: 'cross_math',

@@ -1,0 +1,390 @@
+import 'package:anastasia/app/app.dart';
+import 'package:anastasia/core/audio/audio_scope.dart';
+import 'package:anastasia/core/audio/sound_effects.dart';
+import 'package:anastasia/core/curriculum/curriculum.dart';
+import 'package:anastasia/core/events/game_event_scope.dart';
+import 'package:anastasia/core/events/game_events.dart';
+import 'package:anastasia/core/profiles/profile.dart';
+import 'package:anastasia/core/tts/tts_scope.dart';
+import 'package:anastasia/games/cross_math/cross_math_screen.dart';
+import 'package:anastasia/games/cross_math/logic/generator.dart';
+import 'package:anastasia/games/cross_math/logic/hints.dart';
+import 'package:anastasia/games/cross_math/logic/puzzle.dart';
+import 'package:anastasia/games/cross_math/logic/solver.dart';
+import 'package:anastasia/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/curriculum_files.dart';
+import '../support/fake_tts.dart';
+
+/// Records the sound effects.
+class RecordingSoundEffects implements SoundEffects {
+  final List<SoundEffect> played = [];
+
+  @override
+  void play(SoundEffect effect, {int intensity = 1}) => played.add(effect);
+
+  @override
+  void dispose() {}
+}
+
+final Curriculum curriculum = loadCurriculumFiles();
+
+/// One test game: the screen, the fakes, and the puzzle of the first grid.
+class TestGame {
+  TestGame(this.levelId, this.seed, {this.gender = Gender.female})
+    : puzzle = PuzzleGenerator(curriculum)
+          .generate(curriculum.level(levelId), seed);
+
+  final String levelId;
+  final int seed;
+  final Gender gender;
+  final Puzzle puzzle;
+  final FakeTtsService tts = FakeTtsService();
+  final GameEventBus bus = GameEventBus();
+  final RecordingSoundEffects sounds = RecordingSoundEffects();
+  final List<GameEvent> events = [];
+
+  List<GameEvent> eventsOf(String type) =>
+      events.where((e) => e.type == type).toList();
+
+  Future<void> start(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1920, 1200);
+    tester.view.devicePixelRatio = 1.5;
+    addTearDown(tester.view.reset);
+    await tts.checkVoice();
+    bus.events.listen(events.add);
+    await tester.pumpWidget(
+      TtsScope(
+        tts: tts,
+        child: GameEventScope(
+          bus: bus,
+          child: AudioScope(
+            effects: sounds,
+            child: ProfileScope(
+              profile: ChildProfile(id: 'p1', gender: gender),
+              child: MaterialApp(
+                locale: const Locale('he'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: appLocalizationsDelegates,
+                home: CrossMathScreen(
+                  curriculum: curriculum,
+                  seed: seed,
+                  startLevelId: levelId,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Taps the cell, types the value on the pad, and taps "OK".
+  Future<void> enter(WidgetTester tester, Cell cell, int value) async {
+    await tester.tap(find.byKey(Key('cell_${cell.id}')));
+    await tester.pump();
+    for (final digit in '$value'.split('')) {
+      await tester.tap(find.byKey(Key('pad_$digit')));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const Key('pad_ok')));
+    await tester.pumpAndSettle();
+  }
+
+  /// The blanks in the order of the solver.
+  List<Cell> get solveOrder => [
+    for (final step in solvePuzzle(puzzle).steps) step.cell,
+  ];
+}
+
+const femaleWrongLines = {
+  'כמעט! בואי ננסה שוב.',
+  'כמעט! נסי שוב.',
+  'עוד ניסיון קטן, את בדרך הנכונה.',
+};
+
+const femalePraiseLines = {
+  'נכון!',
+  'יפה מאוד!',
+  'מצוינת! צדקת.',
+  'איזה יופי! חשבת נכון.',
+  'כל הכבוד! בדקת היטב.',
+};
+
+void main() {
+  testWidgets('The grid shows each equation LTR with the signs', (
+    tester,
+  ) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+
+    expect(find.byKey(const Key('pad_ok')), findsOneWidget);
+    expect(game.eventsOf(GameEventType.gridStart), hasLength(1));
+    // The givens are on the screen.
+    for (final entry in game.puzzle.givens.entries) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key('cell_${entry.key.id}')),
+          matching: find.text('${entry.value}'),
+        ),
+        findsOneWidget,
+      );
+    }
+    // The first operand of row 0 is on the left of its result.
+    final left = tester.getCenter(find.byKey(const Key('cell_r0c0')));
+    final right = tester.getCenter(find.byKey(const Key('cell_r0c2')));
+    expect(left.dx, lessThan(right.dx));
+    // A subtraction shows U+2212, not the hyphen.
+    final hasSub = game.puzzle.equations.any(
+      (e) => e.operation == Operation.sub,
+    );
+    if (hasSub) expect(find.text('−'), findsWidgets);
+    expect(find.text('-'), findsNothing);
+    // The start text speaks to a girl.
+    expect(game.tts.spoken.last, 'מלאי את המספרים החסרים.');
+  });
+
+  testWidgets('A correct value gets praise, a sound, and the events', (
+    tester,
+  ) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+    final cell = game.solveOrder.first;
+    final value = game.puzzle.solution[cell]!;
+    final spokenBefore = game.tts.spoken.length;
+
+    await game.enter(tester, cell, value);
+
+    final answer = game.eventsOf(GameEventType.gridAnswer).single;
+    expect(answer.data['correct'], isTrue);
+    expect(answer.data['expression'] as String, contains('$value'));
+    expect(answer.profileId, 'p1');
+    expect(game.eventsOf(GameEventType.cellCorrect).single.data['try'], 1);
+    expect(game.sounds.played, contains(SoundEffect.correct));
+    expect(
+      find.descendant(
+        of: find.byKey(Key('cell_${cell.id}')),
+        matching: find.text('$value'),
+      ),
+      findsOneWidget,
+    );
+    // The first correct value always gets a voice line, never a wrong line.
+    expect(game.tts.spoken.length, spokenBefore + 1);
+    expect(femaleWrongLines, isNot(contains(game.tts.spoken.last)));
+    if (game.eventsOf(GameEventType.lineComplete).isEmpty) {
+      expect(femalePraiseLines, contains(game.tts.spoken.last));
+    }
+  });
+
+  testWidgets('A wrong value is gentle; the second wrong try gives a hint', (
+    tester,
+  ) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+    final cell = game.solveOrder.first;
+    final wrong = game.puzzle.solution[cell]! + 1;
+
+    await game.enter(tester, cell, wrong);
+    expect(femaleWrongLines, contains(game.tts.spoken.last));
+    expect(game.sounds.played, contains(SoundEffect.wrong));
+    final event = game.eventsOf(GameEventType.cellWrong).single;
+    expect(event.data['value'], wrong);
+    expect(event.data['try'], 1);
+    expect(
+      game.eventsOf(GameEventType.gridAnswer).single.data['correct'],
+      isFalse,
+    );
+    // The wrong value fades out of the cell.
+    expect(
+      find.descendant(
+        of: find.byKey(Key('cell_${cell.id}')),
+        matching: find.text('$wrong'),
+      ),
+      findsNothing,
+    );
+
+    await game.enter(tester, cell, wrong);
+    expect(game.tts.spoken.last, startsWith('רוצה רמז? הנה עזרה קטנה.'));
+    expect(game.eventsOf(GameEventType.hintUsed), hasLength(1));
+    expect(game.sounds.played, contains(SoundEffect.hint));
+  });
+
+  testWidgets('The hint button gives the hint steps', (tester) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+    final plan = planHint(game.puzzle, game.puzzle.blanks)!;
+    await tester.tap(find.byKey(Key('cell_${plan.cell.id}')));
+    await tester.pump();
+
+    Future<void> hint() async {
+      await tester.tap(find.byKey(const Key('hintButton')));
+      await tester.pumpAndSettle();
+    }
+
+    await hint();
+    expect(
+      game.tts.spoken.last,
+      anyOf('נתחיל מהשורה הזאת.', 'נתחיל מהטור הזה.'),
+    );
+    await hint();
+    expect(game.tts.spoken.last, startsWith('הקשיבי לתרגיל:'));
+    expect(game.tts.spoken.last, contains('כמה'));
+    await hint();
+    expect(game.tts.spoken.last, startsWith('נסי לחשב כך:'));
+    expect(find.byKey(const Key('messageExpression')), findsOneWidget);
+    await hint();
+    expect(game.tts.spoken.last, 'הספרה הראשונה היא ${plan.firstDigit}.');
+    expect(find.byKey(Key('firstDigit_${plan.cell.id}')), findsOneWidget);
+
+    final steps = [
+      for (final e in game.eventsOf(GameEventType.hintUsed)) e.data['step'],
+    ];
+    expect(steps, [1, 2, 3, 4]);
+
+    // A correct value after a hint gets a star and praise for the effort.
+    await game.enter(tester, plan.cell, plan.answer);
+    expect(find.byKey(Key('star_${plan.cell.id}')), findsOneWidget);
+    if (game.eventsOf(GameEventType.lineComplete).isEmpty) {
+      expect(game.tts.spoken.last, 'הצלחת! כל הכבוד על ההתמדה.');
+    }
+  });
+
+  testWidgets('A complete grid gives a celebration and a next grid', (
+    tester,
+  ) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+    for (final cell in game.solveOrder) {
+      await game.enter(tester, cell, game.puzzle.solution[cell]!);
+    }
+
+    final done = game.eventsOf(GameEventType.gridComplete).single;
+    expect(done.data['first_try_correct_pct'], 100);
+    expect(done.data['grid'], game.puzzle.id);
+    expect(game.eventsOf(GameEventType.lineComplete), isNotEmpty);
+    expect(game.sounds.played, contains(SoundEffect.gridComplete));
+    expect(game.tts.spoken.last, endsWith('רוצה עוד תשבץ? לחצי על החץ.'));
+    expect(find.byKey(const Key('starCount')), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
+    expect(find.byKey(const Key('pad_ok')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('nextGridButton')));
+    await tester.pumpAndSettle();
+    expect(game.eventsOf(GameEventType.gridStart), hasLength(2));
+    expect(find.byKey(const Key('pad_ok')), findsOneWidget);
+    expect(game.tts.spoken.last, 'הנה תשבץ חדש. מלאי את המספרים החסרים.');
+  });
+
+  testWidgets('Two perfect grids move the child one level up', (tester) async {
+    final game = TestGame('level_01', 3);
+    await game.start(tester);
+    final generator = PuzzleGenerator(curriculum);
+    final grids = <String>[];
+    for (var grid = 0; grid < 2; grid++) {
+      final id = game.eventsOf(GameEventType.gridStart).last.data['grid']!;
+      grids.add(id as String);
+      final seed = int.parse(id.split('-').last);
+      final puzzle = generator.generate(curriculum.level('level_01'), seed);
+      for (final step in solvePuzzle(puzzle).steps) {
+        await game.enter(tester, step.cell, step.value);
+      }
+      await tester.tap(find.byKey(const Key('nextGridButton')));
+      await tester.pumpAndSettle();
+    }
+    final start = game.eventsOf(GameEventType.gridStart).last;
+    expect(start.data['level'], 'level_02');
+    expect(game.tts.spoken.last, startsWith('כל הכבוד! עולים שלב.'));
+    expect(game.eventsOf(GameEventType.gridComplete).last.data['next'], 'up');
+  });
+
+  testWidgets('A streak of three gets a special line', (tester) async {
+    final game = TestGame('level_06', 2);
+    await game.start(tester);
+    final order = game.solveOrder;
+    expect(order.length, greaterThanOrEqualTo(4));
+    for (final cell in order.take(3)) {
+      await game.enter(tester, cell, game.puzzle.solution[cell]!);
+    }
+    expect(game.eventsOf(GameEventType.streak).single.data['length'], 3);
+    expect(game.tts.spoken.last, 'שלוש ברצף! את אלופה!');
+    expect(game.sounds.played, contains(SoundEffect.streak));
+  });
+
+  testWidgets('The speaker reads an equation with "כמה" for a blank', (
+    tester,
+  ) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+    final equation = game.puzzle.equations.firstWhere(
+      (e) => e.cells.any(game.puzzle.blanks.contains),
+    );
+    await tester.tap(find.byKey(Key('speak_${equation.line.id}')));
+    await tester.pumpAndSettle();
+    expect(game.tts.spoken.last, contains('כמה'));
+    expect(game.tts.spoken.last, endsWith('?'));
+    expect(game.tts.prepared.last, isNot(contains(RegExp(r'\d'))));
+  });
+
+  testWidgets('The keyboard enters a value on macOS', (tester) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+    final cell = game.solveOrder.first;
+    await tester.tap(find.byKey(Key('cell_${cell.id}')));
+    await tester.pump();
+    const digitKeys = [
+      LogicalKeyboardKey.digit0,
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+      LogicalKeyboardKey.digit6,
+      LogicalKeyboardKey.digit7,
+      LogicalKeyboardKey.digit8,
+      LogicalKeyboardKey.digit9,
+    ];
+    final value = game.puzzle.solution[cell]!;
+    // A wrong digit and Backspace first.
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit9);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    for (final digit in '$value'.split('')) {
+      await tester.sendKeyEvent(digitKeys[int.parse(digit)]);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    final answer = game.eventsOf(GameEventType.gridAnswer).single;
+    expect(answer.data['correct'], isTrue);
+  });
+
+  testWidgets('A boy gets the masculine form', (tester) async {
+    final game = TestGame('level_03', 1, gender: Gender.male);
+    await game.start(tester);
+    expect(game.tts.spoken.last, 'מלא את המספרים החסרים.');
+    final cell = game.solveOrder.first;
+    await game.enter(tester, cell, game.puzzle.solution[cell]! + 1);
+    expect({
+      'כמעט! בוא ננסה שוב.',
+      'כמעט! נסה שוב.',
+      'עוד ניסיון קטן, אתה בדרך הנכונה.',
+    }, contains(game.tts.spoken.last));
+  });
+
+  testWidgets('The "always" hint mode shows the first equation', (
+    tester,
+  ) async {
+    final game = TestGame('level_01', 5);
+    await game.start(tester);
+    expect(
+      game.tts.spoken.last,
+      anyOf(
+        'מלאי את המספרים החסרים. נתחיל מהשורה הזאת.',
+        'מלאי את המספרים החסרים. נתחיל מהטור הזה.',
+      ),
+    );
+    expect(game.eventsOf(GameEventType.hintUsed), isEmpty);
+  });
+}
