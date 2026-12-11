@@ -6,6 +6,7 @@ import '../core/events/game_event_scope.dart';
 import '../core/events/game_events.dart';
 import '../core/profiles/profile.dart';
 import '../core/settings/voice_check_screen.dart';
+import '../core/theme/theme.dart';
 import '../core/tts/flutter_tts_service.dart';
 import '../core/tts/tts_scope.dart';
 import '../core/tts/tts_service.dart';
@@ -138,11 +139,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
               locale: widget.locale,
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: appLocalizationsDelegates,
-              theme: ThemeData(
-                colorScheme: ColorScheme.fromSeed(
-                  seedColor: const Color(0xFFE91E63),
-                ),
-              ),
+              theme: buildAppTheme(feltUnicornPack),
               home: const HomeScreen(),
             ),
           ),
