@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+id: add_3d_3d
+name_he: "חיבור תלת-ספרתי, עד 999"
+operation: add            # add | sub
+operands:
+  digits: [3, 3]          # digits of the first and the second operand
+result:
+  min: 200
+  max: 999
+carry: allowed            # none | allowed | required
+grades: [3]
+prerequisites: [add_3d_2d]
+difficulty: 4             # 1..5

@@ -1,0 +1,17 @@
+# A level (brief, section 4.3). lib/core/curriculum/ loads and validates this file.
+# The cross_math section is for game 1. lib/games/cross_math/ reads it.
+id: level_06
+name_he: "תשבץ גדול עד 999"
+step: 6                  # the order of the levels; the adaptation moves one step
+grades: [3]
+skills:                   # the skill of each equation comes from this list, by weight
+  - {id: add_3d_3d, weight: 2}
+  - {id: sub_3d_3d, weight: 2}
+  - {id: add_3d_2d, weight: 1}
+  - {id: sub_3d_2d, weight: 1}
+cross_math:
+  shape: grid6               # l2 | u3 | grid4 | grid6 (see lib/games/cross_math/logic/grid_shape.dart)
+  blanks: {min: 4, max: 5}
+  blank_cells: any          # results | any
+  chain: true               # true: a blank needs a different blank first
+  hints: on_request            # always | on_request

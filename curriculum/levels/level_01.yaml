@@ -1,0 +1,15 @@
+# A level (brief, section 4.3). lib/core/curriculum/ loads and validates this file.
+# The cross_math section is for game 1. lib/games/cross_math/ reads it.
+id: level_01
+name_he: "צעד ראשון: חיבור וחיסור בלי המרה"
+step: 1                  # the order of the levels; the adaptation moves one step
+grades: [2]
+skills:                   # the skill of each equation comes from this list, by weight
+  - {id: add_2d_no_carry, weight: 1}
+  - {id: sub_2d_no_borrow, weight: 1}
+cross_math:
+  shape: l2               # l2 | u3 | grid4 | grid6 (see lib/games/cross_math/logic/grid_shape.dart)
+  blanks: {min: 1, max: 1}
+  blank_cells: results          # results | any
+  chain: false               # true: a blank needs a different blank first
+  hints: always            # always | on_request

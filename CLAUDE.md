@@ -6,8 +6,9 @@ is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 ## Status
 
-M0 (brief), M1 (project skeleton), and M2 (voice) are done. The test of M2 on the Tab A9+ is
-pending: no tablet was connected. The next milestone is M3 (curriculum and puzzle logic).
+M0 (brief), M1 (project skeleton), M2 (voice), and M3 (curriculum and puzzle logic) are done.
+The test of M2 on the Tab A9+ is pending: no tablet was connected. The next milestone is M4
+(cross-math UI).
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
@@ -15,6 +16,10 @@ widget tests, CI, the asset license check, and the secret check. There is no gam
 M2 added `lib/core/tts/` (the voice service, the Hebrew number words, the geresh fix, the speech
 of math expressions), the first-run voice check screen, a "test voice" button in the settings
 placeholder, and the spoken greeting on the home screen.
+
+M3 added the curriculum data (`curriculum/skills/`, `curriculum/levels/`), the loader and the
+validation (`lib/core/curriculum/`), and the cross-math logic (`lib/games/cross_math/logic/`):
+the grid shapes, the puzzle model, the generator, and the solver. The logic is pure Dart.
 
 ## Self-contained repository
 
@@ -80,6 +85,11 @@ This repository is self-contained. Do not reference other local repositories.
 - Do not put skill rules in game code. To add or change a skill, edit the data.
 - Puzzle logic (generator, solver) is pure Dart with unit tests. Each puzzle must have exactly
   one solution.
+- A skill file uses `carry` (or `borrow` for `sub`): `none`, `allowed`, or `required`. Addition
+  accepts the operands in the two orders. The `cross_math` section of a level gives the grid
+  shape, the number of blanks, the blank cells (`results` or `any`), `chain`, and `hints`.
+- The app finds each YAML file in the asset folders at run time. A new data file needs no code
+  change. `Curriculum.parse` gives all the data errors in one exception.
 
 ## Adaptation and the tutor
 

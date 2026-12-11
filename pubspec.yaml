@@ -16,6 +16,7 @@ dependencies:
   intl: any
   flutter_tts: ^4.2.5
   shared_preferences: ^2.5.6
+  yaml: ^3.1.4
 
 dev_dependencies:
   flutter_test:
@@ -25,3 +26,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  # The curriculum data (YAML). The app finds each file at run time.
+  assets:
+    - curriculum/skills/
+    - curriculum/levels/

@@ -1,0 +1,269 @@
+import 'package:anastasia/core/curriculum/curriculum.dart';
+import 'package:anastasia/games/cross_math/logic/cross_math_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/curriculum_files.dart';
+
+const _validSkill = '''
+id: a
+name_he: "א"
+operation: add
+operands: {digits: [2, 2]}
+result: {min: 20, max: 99}
+carry: none
+grades: [2]
+prerequisites: []
+difficulty: 1
+''';
+
+const _validLevel = '''
+id: l1
+name_he: "ל"
+step: 1
+grades: [2]
+skills: [{id: a, weight: 1}]
+cross_math: {shape: l2, blanks: {min: 1, max: 1}, blank_cells: results}
+''';
+
+List<String> errorsOf(List<String> skills, List<String> levels) {
+  try {
+    Curriculum.parse(
+      skillSources: [
+        for (var i = 0; i < skills.length; i++)
+          CurriculumSource('s$i.yaml', skills[i]),
+      ],
+      levelSources: [
+        for (var i = 0; i < levels.length; i++)
+          CurriculumSource('l$i.yaml', levels[i]),
+      ],
+    );
+    return const [];
+  } on CurriculumException catch (e) {
+    return e.errors;
+  }
+}
+
+void main() {
+  group('The curriculum data of the repository', () {
+    final curriculum = loadCurriculumFiles();
+
+    test('has the 8 skills of the brief', () {
+      expect(curriculum.skills.keys.toSet(), {
+        'add_2d_no_carry',
+        'sub_2d_no_borrow',
+        'add_2d_carry',
+        'sub_2d_borrow',
+        'add_3d_2d',
+        'sub_3d_2d',
+        'add_3d_3d',
+        'sub_3d_3d',
+      });
+    });
+
+    test('has levels sorted by step, each with a cross_math section', () {
+      final steps = curriculum.levels.map((l) => l.step).toList();
+      expect(steps, [...steps]..sort());
+      for (final level in curriculum.levels) {
+        expect(() => CrossMathSettings.of(level), returnsNormally);
+      }
+    });
+
+    test('reads the ranges, the carry rule, and the prerequisites', () {
+      final skill = curriculum.skill('add_3d_2d');
+      expect(skill.operation, Operation.add);
+      expect(skill.operands, [
+        const NumberRange(100, 999),
+        const NumberRange(10, 99),
+      ]);
+      expect(skill.result, const NumberRange(110, 999));
+      expect(skill.carry, CarryRule.allowed);
+      expect(skill.prerequisites, ['add_2d_carry']);
+      expect(curriculum.skill('sub_2d_borrow').carry, CarryRule.required);
+    });
+
+    test('each skill has valid equations, and each obeys the carry rule', () {
+      for (final skill in curriculum.skills.values) {
+        var count = 0;
+        for (final a in skill.operandRange(0).values) {
+          for (final b in skill.operandRange(1).values) {
+            final r = skill.operation.apply(a, b);
+            if (!skill.accepts(a, b, r)) continue;
+            count++;
+            expect(r, inInclusiveRange(0, maxCellValue));
+            final regroup = skill.operation == Operation.add
+                ? hasCarry(a, b)
+                : hasBorrow(a, b);
+            if (skill.carry == CarryRule.none) expect(regroup, isFalse);
+            if (skill.carry == CarryRule.required) expect(regroup, isTrue);
+          }
+        }
+        expect(count, greaterThan(10), reason: skill.id);
+      }
+    });
+
+    test('selects the default level by grade and moves by one step', () {
+      final first = curriculum.defaultLevelForGrade(2);
+      expect(first.id, 'level_01');
+      expect(curriculum.defaultLevelForGrade(3).grades, contains(3));
+      expect(curriculum.defaultLevelForGrade(9), curriculum.levels.first);
+      expect(curriculum.neighbour(first, -1), first);
+      expect(curriculum.neighbour(first, 1).step, greaterThan(first.step));
+      final last = curriculum.levels.last;
+      expect(curriculum.neighbour(last, 1), last);
+    });
+  });
+
+  group('Carry and borrow', () {
+    test('hasCarry finds a carry in each column', () {
+      expect(hasCarry(25, 13), isFalse);
+      expect(hasCarry(27, 15), isTrue);
+      expect(hasCarry(51, 53), isTrue); // tens: 5 + 5
+      expect(hasCarry(450, 49), isFalse);
+      expect(hasCarry(450, 60), isTrue);
+    });
+
+    test('hasBorrow finds a borrow in each column', () {
+      expect(hasBorrow(57, 23), isFalse);
+      expect(hasBorrow(52, 27), isTrue);
+      expect(hasBorrow(310, 20), isTrue); // tens: 1 < 2
+      expect(hasBorrow(305, 7), isTrue);
+      expect(hasBorrow(999, 999), isFalse);
+    });
+
+    test('addition accepts the operands in the two orders', () {
+      final skill = loadCurriculumFiles().skill('add_3d_2d');
+      expect(skill.accepts(300, 45, 345), isTrue);
+      expect(skill.accepts(45, 300, 345), isTrue);
+      expect(skill.accepts(45, 300, 346), isFalse);
+      final sub = loadCurriculumFiles().skill('sub_3d_2d');
+      expect(sub.accepts(345, 45, 300), isTrue);
+      expect(sub.accepts(45, 345, -300), isFalse);
+    });
+  });
+
+  group('Validation', () {
+    test('valid data gives no error', () {
+      expect(errorsOf([_validSkill], [_validLevel]), isEmpty);
+    });
+
+    test('finds a missing field and a bad operation', () {
+      final errors = errorsOf(
+        [
+          _validSkill.replaceFirst('difficulty: 1\n', ''),
+          _validSkill
+              .replaceFirst('id: a', 'id: b')
+              .replaceFirst('add', 'times'),
+        ],
+        [_validLevel],
+      );
+      expect(errors.join('\n'), contains('"difficulty" is missing'));
+      expect(errors.join('\n'), contains('unknown operation "times"'));
+    });
+
+    test('finds an unknown prerequisite and a loop', () {
+      final errors = errorsOf(
+        [
+          _validSkill.replaceFirst('prerequisites: []', 'prerequisites: [b]'),
+          _validSkill
+              .replaceFirst('id: a', 'id: b')
+              .replaceFirst('prerequisites: []', 'prerequisites: [a]'),
+          _validSkill
+              .replaceFirst('id: a', 'id: c')
+              .replaceFirst('prerequisites: []', 'prerequisites: [x]'),
+        ],
+        [_validLevel],
+      );
+      expect(errors.join('\n'), contains('"x" is not a skill'));
+      expect(errors.join('\n'), contains('loop'));
+    });
+
+    test('finds a duplicate ID, bad ranges, and carry with borrow', () {
+      final errors = errorsOf(
+        [
+          _validSkill,
+          _validSkill,
+          _validSkill
+              .replaceFirst('id: a', 'id: d')
+              .replaceFirst('max: 99', 'max: 1500')
+              .replaceFirst('carry: none', 'carry: none\nborrow: none'),
+          _validSkill
+              .replaceFirst('id: a', 'id: e')
+              .replaceFirst('max: 99', 'max: 1500'),
+        ],
+        [_validLevel],
+      );
+      final text = errors.join('\n');
+      expect(text, contains('"a" is not unique'));
+      expect(text, contains('"carry" or "borrow"'));
+      expect(text, contains('from 0 to 999'));
+    });
+
+    test('finds a level with an unknown skill and a bad weight', () {
+      final errors = errorsOf(
+        [_validSkill],
+        [
+          _validLevel.replaceFirst(
+            '[{id: a, weight: 1}]',
+            '[{id: z, weight: 1}, {id: a, weight: 0}]',
+          ),
+        ],
+      );
+      final text = errors.join('\n');
+      expect(text, contains('"z" is not a skill'));
+      expect(text, contains('weight of "a"'));
+    });
+
+    test('gives a YAML error with the file name', () {
+      final errors = errorsOf(['id: [a'], [_validLevel]);
+      expect(errors.first, startsWith('s0.yaml: YAML error'));
+    });
+  });
+
+  group('Cross-math settings', () {
+    Level level(String section) => Curriculum.parse(
+      skillSources: const [CurriculumSource('s', _validSkill)],
+      levelSources: [
+        CurriculumSource(
+          'l',
+          _validLevel.replaceFirst(RegExp(r'cross_math: .*'), section),
+        ),
+      ],
+    ).levels.single;
+
+    test('reads the difficulty controls', () {
+      final settings = CrossMathSettings.of(
+        level(
+          'cross_math: {shape: grid6, blanks: {min: 4, max: 5}, '
+          'blank_cells: any, chain: true, hints: always}',
+        ),
+      );
+      expect(settings.shape.id, 'grid6');
+      expect(settings.blanksMin, 4);
+      expect(settings.blanksMax, 5);
+      expect(settings.blankCells, BlankCells.any);
+      expect(settings.chain, isTrue);
+      expect(settings.hints, HintMode.always);
+    });
+
+    test('refuses an unknown shape and too many blanks', () {
+      expect(
+        () => CrossMathSettings.of(
+          level(
+            'cross_math: {shape: star, blanks: {min: 1, max: 1}, '
+            'blank_cells: any}',
+          ),
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => CrossMathSettings.of(
+          level(
+            'cross_math: {shape: l2, blanks: {min: 1, max: 5}, '
+            'blank_cells: any}',
+          ),
+        ),
+        throwsFormatException,
+      );
+    });
+  });
+}

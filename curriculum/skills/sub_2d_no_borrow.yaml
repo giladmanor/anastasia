@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+id: sub_2d_no_borrow
+name_he: "חיסור דו-ספרתי בלי פריטה"
+operation: sub            # add | sub
+operands:
+  digits: [2, 2]          # digits of the first and the second operand
+result:
+  min: 0
+  max: 89
+borrow: none            # (the carry of sub) none | allowed | required
+grades: [2]
+prerequisites: []
+difficulty: 1             # 1..5
