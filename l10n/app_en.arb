@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appTitle": "Anastasia",
+  "gamesTitle": "Games",
+  "crossMathName": "Cross math",
+  "comingSoon": "Coming soon",
+  "settingsTitle": "Settings",
+  "parentGateTitle": "For parents",
+  "parentGateInstruction": "Hold the two circles for 3 seconds.",
+  "back": "Back",
+  "greeting": "{gender, select, male{Hello! Let's solve a number puzzle.} female{Hello! Let's solve a number puzzle.} other{Hello! Let's solve a number puzzle.}}",
+  "fillMissing": "{gender, select, male{Fill in the missing numbers.} female{Fill in the missing numbers.} other{Fill in the missing numbers.}}",
+  "chooseCell": "{gender, select, male{Choose an empty cell.} female{Choose an empty cell.} other{Choose an empty cell.}}",
+  "tryAgain": "{gender, select, male{Almost! Try again.} female{Almost! Try again.} other{Almost! Try again.}}",
+  "correct": "{gender, select, male{Excellent! You are right.} female{Excellent! You are right.} other{Excellent! You are right.}}",
+  "wellDone": "{gender, select, male{Well done! You solved the puzzle.} female{Well done! You solved the puzzle.} other{Well done! You solved the puzzle.}}"
+}

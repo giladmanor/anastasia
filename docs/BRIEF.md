@@ -87,19 +87,21 @@ recordings, there is no problem with the redistribution of an Apple voice.
 
 The voice on Android is different from Carmit. The user accepted this.
 
-### 3.2 Facts from the subvocal repository
+### 3.2 Reference files
 
-The repository `../subvocal` (a local sibling repository) uses the same voices. We read it to get these facts.
-We did not change it.
+The folder `reference/hebrew_tts/` contains reference code and notes for Hebrew speech. The files
+come from an earlier project by the same author. `reference/hebrew_tts/README.md` describes each
+file.
 
-| Fact | Value | Source |
-|------|-------|--------|
-| macOS engine | `say -v Carmit -r 180 "<text>"` | `subvocal/subvocal/pipeline.py` line 146; `subvocal/subvocal/settings.py` line 39 |
-| Text fix | Replace an ASCII apostrophe after a Hebrew letter with the geresh U+05F3. Else Carmit reads the bytes aloud. | `for_speech()` in `subvocal/subvocal/trial.py` |
-| Carmit files | Part of macOS, not of subvocal. Compact voice: `hei_carmit_embedded-compact_1-0-2.dat`, about 6.2 MB. | `/System/Library/AssetsV2/com_apple_MobileAsset_TTSAXResourceModelAssets/` |
-| Missing Carmit | The user adds the voice in System Settings → Accessibility → Spoken Content. | `subvocal/subvocal/ui/recorder.html` line 1419 |
-| Android engine | `TextToSpeech` with locale `he-IL` and the Google engine. Samsung TTS has no Hebrew voice. Subvocal asks for the Google engine when it is installed. | `subvocal/docs/android/v1.md`, `v2.md`; `subvocal/android/app/src/main/java/ai/subvocal/app/Speaker.kt` |
-| Model files | The only model is `phonikud-1.0.int8.onnx` (294 MB). It adds Hebrew vowel marks. It is not a voice. | `subvocal/models/` |
+| Fact | Value | Reference |
+|------|-------|-----------|
+| macOS engine | `say -v Carmit -r 180 "<text>"` | `reference/hebrew_tts/macos/macos_say.py` |
+| Text fix | Replace an ASCII apostrophe after a Hebrew letter with the geresh U+05F3. Else Carmit reads the bytes aloud. | `for_speech()` in `macos_say.py`, `android/SpeechText.kt` |
+| Carmit files | A system asset of macOS, not a file of the app. The compact voice is about 6.2 MB. | `reference/hebrew_tts/NOTES.md` |
+| Missing Carmit | The user adds the voice in System Settings → Accessibility → Spoken Content. | `NOTES.md` |
+| Android engine | `TextToSpeech` with locale `he-IL` and the Google engine. Samsung TTS has no Hebrew voice. Select the Google engine when it is installed. | `android/Speaker.kt`, `android/VoiceSettings.kt`, `NOTES.md` |
+| Missing Hebrew on Android | Open the voice installer (`ACTION_INSTALL_TTS_DATA`). | `android/TtsSettingsIntents.kt` |
+| Engine query | Android 11 and later need the `TTS_SERVICE` query in the manifest. | `android/AndroidManifest-tts-queries.xml` |
 
 ### 3.3 First-run voice check
 
@@ -126,7 +128,7 @@ If no Hebrew voice is available, the game still works. It shows the text and a "
 
 ### 3.4 Text rules for speech
 
-- Apply the geresh fix of subvocal to each text before the app speaks it.
+- Apply the geresh fix (`reference/hebrew_tts/`) to each text before the app speaks it.
 - Do not give digits to the TTS engine. A small Dart function `hebrewNumberWords(n, gender)`
   changes a number to Hebrew words. Abstract numbers in math use the feminine form ("שלוש ועוד
   ארבע"). A number with a noun agrees with the noun ("שלושה תפוחים").
@@ -137,8 +139,7 @@ If no Hebrew voice is available, the game still works. It shows the text and a "
 ### 3.5 Later option: a voice model in the app
 
 A later version can use an open Hebrew voice model, for example Piper with phonikud through
-sherpa-onnx. Subvocal lists this as optional (`subvocal/docs/android/plan.md`, section "Text to
-speech"). This gives the same voice on both platforms. The model can run in the app or on the home
+sherpa-onnx. This gives the same voice on both platforms. The model can run in the app or on the home
 hub (section 12). Check the license of the model and the app size before this work. It is not
 part of v1.
 
@@ -911,7 +912,7 @@ Open questions for game 2:
 | # | Milestone | Result |
 |---|-----------|--------|
 | M0 | Brief approved | Done (draft 5). Git repository and public GitHub repository. |
-| M1 | Project skeleton | Flutter project, RTL shell, l10n with gender forms, CI for macOS and Android, MIT license, asset license check, secret check. Local unsigned macOS build. |
+| M1 | Project skeleton | Done. Flutter project, RTL shell, l10n with gender forms, CI for macOS and Android, MIT license, asset license check, secret check. Local unsigned macOS build. |
 | M2 | Voice | `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix. Test on the Tab A9+. |
 | M3 | Curriculum and puzzle logic | Skill and level loader, cross-math generator (mixed `+` and `−`) and solver, unit tests (one solution, skill rules). No UI. |
 | M4 | Cross-math UI | Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the full feedback table of 5.8. |

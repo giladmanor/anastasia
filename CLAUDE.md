@@ -6,8 +6,14 @@ is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 ## Status
 
-The brief is approved for M0. There is no game code yet. The next milestone is M1 (project
-skeleton).
+M0 (brief) and M1 (project skeleton) are done. The next milestone is M2 (voice).
+
+The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
+widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
+
+## Self-contained repository
+
+This repository is self-contained. Do not reference other local repositories.
 
 ## Platforms and stack
 
@@ -18,11 +24,23 @@ skeleton).
 - The tablet is an entry-level device. Keep the animation light and test on the real tablet.
 - Distribution: personal use (side-load). The source code is in a public open-source repository.
 - macOS builds are unsigned or ad-hoc-signed and run locally. Signing and notarization come later.
+- App ID (Android `applicationId` and macOS bundle ID): `io.github.giladmanor.anastasia`.
+- Flutter 3.50 or later. Material is in the `material_ui` package. Import
+  `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
+- Use `appLocalizationsDelegates` from `lib/app/app.dart`. Do not use the generated
+  `AppLocalizations.localizationsDelegates`, because it uses deprecated delegates.
 
 ## Hebrew first
 
 - The default UI language is Hebrew. The layout is right-to-left (RTL).
-- Keep all text in the ARB files in `l10n/`, not in code.
+- Keep all text in the ARB files in `l10n/`, not in code. `app_he.arb` is the template.
+- `flutter gen-l10n` (see `l10n.yaml`) writes the Dart code to `lib/l10n/`. This code is
+  generated. Git ignores it. Do not edit it.
+- In the ARB file, start the description of each string for the child with "Child text". A
+  test uses this marker. It checks that each of these strings has the `male`, `female`, and
+  `other` forms.
+- Use the `ChildText` widget to show a string for the child. It selects the form for the gender
+  of the current profile.
 - Each string for the child has a masculine form and a feminine form (ICU `select` on
   `gender`). The profile gender is `male` or `female` only. ICU needs an `other` case: use the
   plural form there as a technical fallback.
@@ -39,7 +57,8 @@ skeleton).
   `he-IL`. Samsung TTS has no Hebrew voice.
 - The app has a first-run voice check on each platform.
 - Change numbers to Hebrew words before speech. Apply the geresh fix (see brief, section 3.4).
-- Access to `../subvocal` (a local sibling repository) is read-only. Do not change, build, or install there.
+- The reference code and notes for Hebrew speech are in `reference/hebrew_tts/`. They are not
+  app code.
 
 ## Data-driven curriculum
 
@@ -138,4 +157,12 @@ A game uses `core` only through its public interface. A game does not import a d
 ## Conventions
 
 - Write prose (docs, comments, commit messages) in Simplified Technical English (ASD-STE100).
-- The lint rules and the test tools are TBD — see brief.
+- Lint rules: `flutter_lints` (see `analysis_options.yaml`). Format the code with `dart format`.
+- Before you finish a change, run these commands. Each command must pass:
+  `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`.
+- CI (`.github/workflows/ci.yml`) runs the secret check (gitleaks), the asset license check
+  (`tools/check_asset_licenses.py`), format, analyze, test, and the Android and macOS builds.
+- Local macOS build: if `xcode-select -p` shows the CommandLineTools, `flutter build macos`
+  fails. Set `DEVELOPER_DIR` for one command:
+  `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer flutter build macos --debug`.
+  A permanent fix needs sudo (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`).

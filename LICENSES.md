@@ -1,0 +1,10 @@
+# Licenses
+
+| Content | License |
+|---------|---------|
+| Code | MIT (see `LICENSE`) |
+| Our own art and text | CC-BY 4.0. Attribution: "Anastasia project", https://github.com/giladmanor/anastasia |
+| `reference/hebrew_tts/` | MIT (see `LICENSE`). These files come from an earlier project by the same author. That project had no license file. The author releases the files here under MIT. |
+
+Third-party assets are listed in the `LICENSES.md` file of the folder of each asset (for example
+`themes/<theme-id>/LICENSES.md`).

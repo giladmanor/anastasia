@@ -60,3 +60,13 @@ venv/
 # Logs and local data
 *.log
 tutor_logs/
+
+# Flutter generated files (M1)
+# `flutter gen-l10n` makes these files from the ARB files in l10n/.
+lib/l10n/
+.swiftpm/
+.widget_preview/
+migrate_working_dir/
+app.*.symbols
+app.*.map.json
+**/dgph

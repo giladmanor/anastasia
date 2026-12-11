@@ -1,0 +1,7 @@
+<!-- Excerpt from AndroidManifest.xml. -->
+<!-- Android 11 and later: the app must declare that it uses a TTS engine. -->
+<queries>
+    <intent>
+        <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+</queries>
