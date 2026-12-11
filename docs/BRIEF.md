@@ -1,0 +1,927 @@
+# Anastasia — project brief
+
+Status: draft 5, approved for M0. Date: 2026-12-11. Drafts 2 to 5 add the answers of the user to
+the open questions of the earlier drafts.
+
+This brief describes the plan for the project. It gives the decisions and the recommendations.
+There are no open questions for v1 (see section 16).
+
+## 1. Goals and audience
+
+Anastasia is the product name. It is a set of small educational games for kids. The games run on
+macOS and on an Android tablet. The first game is "cross math": a crossword puzzle made of math
+expressions.
+
+Goals:
+
+1. Teach and practise school skills in a short, fun game loop (5–10 minutes).
+2. Speak Hebrew first. A Hebrew voice reads each instruction aloud.
+3. Let a child play without reading. A child of 6–9 years must be able to play alone.
+4. Address each child with the correct grammatical gender, in speech and in text.
+5. Keep the curriculum in data files, so that we can add or change skills without code changes.
+6. Adapt the level to the child. An optional LLM tutor helps with this decision.
+7. Share one core (shell, voice, audio, themes, settings, progress) between all games.
+
+Audience:
+
+- Primary: children in grades 1–3 (about 6–9 years old) in Israel. Hebrew is their language.
+- Secondary: the parent. The parent sets up the profiles and the settings, and looks at the
+  progress.
+
+Distribution: personal use (side-load on the family devices). The source code is in a public
+open-source repository. Licenses: MIT for the code, CC-BY 4.0 for our own art and text.
+
+## 2. Platforms and tech stack
+
+### 2.1 Decision: Flutter
+
+The user accepted Flutter (Dart). The reasons, from draft 1:
+
+1. Flutter has a stable target for macOS and for Android from one codebase.
+2. The RTL support of Flutter is very good (`Directionality`, `flutter_localizations`, ARB files).
+3. The `flutter_tts` plugin gives one API for Carmit on macOS and for Google `he-IL` on Android.
+4. Rive, Lottie, and Flame give enough animation for small games.
+5. Hot reload and widget tests make the development fast.
+
+Godot, Kotlin Multiplatform with Compose, and a web app in Tauri and Capacitor were the other
+options. Draft 1 compared them. We do not use them.
+
+### 2.2 Target devices
+
+| Device | Facts | Effect on the design |
+|--------|-------|----------------------|
+| Mac (the family computer) | macOS, mouse and keyboard, large screen. No Apple Developer account yet. | Support the keyboard for the number pad. Window can resize. Run unsigned or ad-hoc-signed builds locally. Signing and notarization come later. |
+| Samsung Galaxy Tab A9+ (SM-X210, 11 inch, Wi-Fi) | 1920 × 1200 screen (about 1280 × 800 dp). Entry-level Snapdragon 695 CPU, 8 GB RAM, Android 16 (confirmed by the user). | See the list below. |
+
+Android build settings:
+
+- `compileSdk` and `targetSdk`: 36 (Android 16).
+- `minSdk`: 26 (Android 8.0). This is a reasonable minimum for `flutter_tts` and
+  `flutter_secure_storage`. We test only on Android 16.
+
+Rules for the tablet:
+
+- Design for landscape first, at 1280 × 800 dp. Also support portrait.
+- Keep the animation light. Use Rive or Lottie with vector art, and a small number of
+  particles. Do not use full-screen shaders or video backgrounds.
+- Target 60 frames per second. Test on the real tablet in each milestone, not only on the Mac.
+- Keep the images at the size that the screen needs. Keep the app under about 60 MB.
+- Samsung TTS has no Hebrew voice. The app needs the Google TTS engine (see 3.3).
+
+## 3. Voice (TTS)
+
+### 3.1 Decision: system voices at run time
+
+The app uses the voice of the operating system at run time. The app does not contain voice
+recordings and does not contain a voice model.
+
+| Platform | Engine | Voice |
+|----------|--------|-------|
+| macOS | `AVSpeechSynthesizer` through `flutter_tts` (the same engine as the `say` command) | Carmit (`he-IL`) |
+| Android | `TextToSpeech` through `flutter_tts`, engine `com.google.android.tts` | Google Hebrew voice (`he-IL`) |
+
+The user asked for "a TTS model as part of the app". Carmit is not a model file that the app can
+contain. Carmit is a system voice of macOS. The app asks the operating system to speak, and the
+operating system uses its installed voice. Because the app contains no Apple voice data and no
+recordings, there is no problem with the redistribution of an Apple voice.
+
+The voice on Android is different from Carmit. The user accepted this.
+
+### 3.2 Facts from the subvocal repository
+
+The repository `../subvocal` (a local sibling repository) uses the same voices. We read it to get these facts.
+We did not change it.
+
+| Fact | Value | Source |
+|------|-------|--------|
+| macOS engine | `say -v Carmit -r 180 "<text>"` | `subvocal/subvocal/pipeline.py` line 146; `subvocal/subvocal/settings.py` line 39 |
+| Text fix | Replace an ASCII apostrophe after a Hebrew letter with the geresh U+05F3. Else Carmit reads the bytes aloud. | `for_speech()` in `subvocal/subvocal/trial.py` |
+| Carmit files | Part of macOS, not of subvocal. Compact voice: `hei_carmit_embedded-compact_1-0-2.dat`, about 6.2 MB. | `/System/Library/AssetsV2/com_apple_MobileAsset_TTSAXResourceModelAssets/` |
+| Missing Carmit | The user adds the voice in System Settings → Accessibility → Spoken Content. | `subvocal/subvocal/ui/recorder.html` line 1419 |
+| Android engine | `TextToSpeech` with locale `he-IL` and the Google engine. Samsung TTS has no Hebrew voice. Subvocal asks for the Google engine when it is installed. | `subvocal/docs/android/v1.md`, `v2.md`; `subvocal/android/app/src/main/java/ai/subvocal/app/Speaker.kt` |
+| Model files | The only model is `phonikud-1.0.int8.onnx` (294 MB). It adds Hebrew vowel marks. It is not a voice. | `subvocal/models/` |
+
+### 3.3 First-run voice check
+
+The app checks the voice at the first start, and again from the settings screen.
+
+On Android:
+
+1. Get the list of TTS engines. Look for `com.google.android.tts`.
+2. If the engine is missing, show a parent screen with a button to the Play Store page of
+   "Speech Services by Google".
+3. Select the Google engine for the app. Do not depend on the default engine of the system.
+4. Check that `he-IL` is available. If the voice data is missing, open the system screen that
+   installs it (`ACTION_INSTALL_TTS_DATA`).
+5. Speak a test sentence. Ask the parent to confirm that they heard it.
+
+On macOS:
+
+1. Get the list of voices. Look for Carmit (`he-IL`).
+2. If Carmit is missing, show the steps: System Settings → Accessibility → Spoken Content →
+   System Voice → Manage Voices → Hebrew → Carmit.
+3. Speak a test sentence.
+
+If no Hebrew voice is available, the game still works. It shows the text and a "no voice" icon.
+
+### 3.4 Text rules for speech
+
+- Apply the geresh fix of subvocal to each text before the app speaks it.
+- Do not give digits to the TTS engine. A small Dart function `hebrewNumberWords(n, gender)`
+  changes a number to Hebrew words. Abstract numbers in math use the feminine form ("שלוש ועוד
+  ארבע"). A number with a noun agrees with the noun ("שלושה תפוחים").
+- Test each engine for the reading of numbers and of math words. Keep a list of problem words and
+  their fixes in a data file.
+- Speak a math expression from left to right, in the order that the child sees it.
+
+### 3.5 Later option: a voice model in the app
+
+A later version can use an open Hebrew voice model, for example Piper with phonikud through
+sherpa-onnx. Subvocal lists this as optional (`subvocal/docs/android/plan.md`, section "Text to
+speech"). This gives the same voice on both platforms. The model can run in the app or on the home
+hub (section 12). Check the license of the model and the app size before this work. It is not
+part of v1.
+
+## 4. Curriculum as data
+
+### 4.1 First content
+
+The first content is addition and subtraction with two-digit and three-digit numbers. The
+earlier grade-2 skill list of draft 1 is replaced by this.
+
+### 4.2 Skill definitions
+
+A skill is a data file (YAML in the repository, compiled to JSON at build time). The game code
+reads the skill and generates questions from it. To add or change a skill, edit the data file.
+
+```yaml
+# curriculum/skills/add_2d_carry.yaml (example)
+id: add_2d_carry
+name_he: "חיבור דו-ספרתי עם המרה"
+operation: add            # add | sub
+operands:
+  digits: [2, 2]          # digits of each operand
+  min: 10
+  max: 99
+result:
+  min: 20
+  max: 198
+carry: required           # none | allowed | required  (borrow for sub)
+grades: [2, 3]
+prerequisites: [add_2d_no_carry]
+difficulty: 3             # 1..5
+```
+
+First skill set (proposal):
+
+| Skill id | Content | Difficulty |
+|----------|---------|------------|
+| `add_2d_no_carry` | 2-digit + 2-digit, no carry | 1 |
+| `sub_2d_no_borrow` | 2-digit − 2-digit, no borrow | 1 |
+| `add_2d_carry` | 2-digit + 2-digit, with carry | 2 |
+| `sub_2d_borrow` | 2-digit − 2-digit, with borrow | 2 |
+| `add_3d_2d` | 3-digit + 2-digit | 3 |
+| `sub_3d_2d` | 3-digit − 2-digit | 3 |
+| `add_3d_3d` | 3-digit + 3-digit, result to 999 | 4 |
+| `sub_3d_3d` | 3-digit − 3-digit, result 0 or more | 4 |
+
+### 4.3 Levels
+
+A level is a data file that lists skills with weights and limits. A profile has a grade. The grade
+selects a default level. The parent can change the level and turn single skills on or off. The
+adaptation (section 7) moves the child between difficulty steps inside the allowed skills.
+
+## 5. Game 1 — cross math
+
+### 5.1 The puzzle
+
+Cross math is a grid. Each row and each column is an equation. Some cells are blank. The child
+fills each blank cell with the correct number.
+
+Example (3 × 3 grid of numbers, 2 row equations and 2 column equations):
+
+```
+ 25  +  13  =  38
+  +      −
+ 14  +   6  =  20
+  =      =
+ 39      7
+```
+
+In the puzzle, some of the numbers are blank. The child completes them.
+
+- Each cell holds a whole number (one, two, or three digits). A cell is not a single digit.
+- The operations in v1 are `+` and `−` only. A later version can add `×` and `:`.
+- No negative numbers. All values are from 0 to 999.
+- One grid can mix `+` and `−`.
+
+### 5.2 Grid generation
+
+1. Select a grid template (layout of the equations).
+2. Select the skills of each equation from the current level.
+3. Generate a full solution. Each equation must obey its skill (ranges, carry or borrow).
+4. Select the blank cells.
+5. Run a solver. The solver must find exactly one solution. It fills, again and again, each
+   equation that has only one blank. If cells stay blank, or there are two solutions, go back to
+   step 4.
+6. Keep the generator deterministic with a seed. A test can then repeat each puzzle.
+
+Unit tests check that each generated puzzle has one solution and obeys its skills.
+
+### 5.3 Difficulty controls
+
+| Control | Easy | Hard |
+|---------|------|------|
+| Grid size | 1 row + 1 column equation (2 equations) | 3 × 3 equations |
+| Number of blanks | 1–2 | 5 or more |
+| Blank position | Result cells only | Operands and results; chains that need an order |
+| Number size | 2-digit | 3-digit |
+| Carry or borrow | None | Required |
+| Hints | Always shown | On request |
+
+### 5.4 Input
+
+- The child taps a blank cell. A large number pad opens. The pad has 0–9, delete, and "OK".
+- The cell shows the number while the child types it. The maximum length is 3 digits.
+- On macOS, the keyboard works also: digits, Backspace, Enter, and the arrow keys.
+- The app checks each cell when the child enters it (at "OK" or Enter). Each check gives a
+  response at once (see 5.8).
+
+### 5.5 RTL rule for the grid
+
+- The app layout is RTL (menus, buttons, text).
+- The grid and each expression are LTR, as in Hebrew schoolbooks: `25 + 13 = 38`.
+- One widget, `MathExpression`, shows all expressions with a forced LTR direction.
+- Use the minus sign U+2212. Test each sign on screen, because the bidi algorithm can mirror or
+  move signs in RTL text.
+
+### 5.6 Voice
+
+- A tap on the speaker icon of a row or a column reads the equation from left to right. A blank
+  cell is read as "כמה". Example: "עשרים וחמש ועוד כמה שווה שלושים ושמונה?"
+- A long press on a cell reads its number.
+- The voice reads each instruction, the feedback, and the hints.
+
+### 5.7 Hints
+
+Hints come in steps. Each step gives more help:
+
+1. Highlight an equation that has only one blank. "נתחיל מהשורה הזאת."
+2. Read the equation aloud.
+3. Show a helper: tens and units blocks, or a number line.
+4. Show the first digit of the answer.
+
+The game records the hints that the child used. The adaptation uses this data.
+
+### 5.8 Feedback and rewards
+
+Each action of the child gets a motivating response: an animation, a sound, and often a voice
+line. A wrong answer gets a gentle, encouraging response. A response is never negative. There is
+no "buzzer", no red X, no lost points, and no sad character.
+
+| Event | Animation | Sound | Voice (examples, feminine form) |
+|-------|-----------|-------|----------------------------------|
+| Tap a blank cell | The cell glows and grows a little. | Soft tap | — |
+| Correct cell | The number jumps in. Small sparkles from the theme. | Bright chime | "נכון!", "יפה מאוד!" (not every time, to keep it fresh) |
+| Wrong cell | The cell wobbles gently. The number fades out. The character nods with a smile. | Soft "boop" | "כמעט! בואי ננסה שוב." |
+| Second wrong try on the same cell | The game offers a hint (see 5.7). | Soft "boop" | "רוצה רמז? הנה עזרה קטנה." |
+| Hint used | The helper appears with a friendly animation. | Magic sound | "נתחיל מהעשרות." |
+| Cell correct after a hint | The same as a correct cell, plus a small star. | Chime | "הצלחת! כל הכבוד על ההתמדה." |
+| Row or column complete | The full row or column lights up, and a wave of color goes along it. | Short melody | "השורה מוכנה!" |
+| Streak (3, 5, 10 correct cells in a row) | A theme character flies across the screen. Bigger effect for a longer streak. | Rising notes | "שלוש ברצף! את אלופה!" |
+| Grid complete | Full-screen celebration from the theme. Stars fly into the star counter. | Fanfare | "פתרת את כל התשבץ! איזה יופי!" |
+| New sticker or decoration | The sticker flies into the album. | Sparkle | "קיבלת מדבקה חדשה!" |
+| Break suggested | The character yawns and stretches. | Calm melody | "עבדת יפה. בואי ננוח קצת." |
+| Wait for the tutor (after a grid, up to 30 seconds) | The character dances. | The "waiting" song of the theme | — |
+| Tutor message | The character speaks with a speech bubble. | — | Text from the tutor (see 8.7) |
+
+Rules:
+
+- Keep each effect short (under about 1.5 seconds) so that the game does not slow down.
+- Vary the voice lines. Do not repeat the same praise two times in a row.
+- Praise the effort and the strategy, not only the result.
+- Stars open stickers and new decorations of the theme.
+- No timers by default. No streaks that punish a day without play. A streak ends quietly.
+
+### 5.9 Hebrew text with gender
+
+The profile has a gender. Each text for the child has a masculine form and a feminine form. We
+use the ICU `select` form in the ARB files of Flutter:
+
+```json
+"tryAgain": "{gender, select, male{כמעט! נסה שוב.} female{כמעט! נסי שוב.} other{כמעט! נסו שוב.}}",
+"wellDone": "{gender, select, male{כל הכבוד! פתרת את התשבץ.} female{כל הכבוד! פתרת את התשבץ.} other{כל הכבוד! פתרתם את התשבץ.}}",
+"chooseCell": "{gender, select, male{בחר משבצת ריקה.} female{בחרי משבצת ריקה.} other{בחרו משבצת ריקה.}}"
+```
+
+Rules:
+
+- Each string for the child has a `male` and a `female` form. The profile gender is only
+  `male` or `female`. ICU requires an `other` case. Use the plural form there as a technical
+  fallback only.
+- A test fails if a string for the child does not have the two forms.
+- The text on the screen and the spoken text come from the same string.
+
+More example prompts:
+
+| Use | Masculine | Feminine |
+|-----|-----------|----------|
+| Start | "שלום! בוא נפתור תשבץ מספרים." | "שלום! בואי נפתור תשבץ מספרים." |
+| Instruction | "מלא את המספרים החסרים." | "מלאי את המספרים החסרים." |
+| Correct | "מצוין! צדקת." | "מצוינת! צדקת." |
+| Hint | "נסה לחבר קודם את העשרות." | "נסי לחבר קודם את העשרות." |
+| Break | "עבדת יפה. הגיע הזמן להפסקה קטנה." | "עבדת יפה. הגיע הזמן להפסקה קטנה." |
+
+### 5.10 No-reading mode
+
+This mode is on by default for grades 1–2.
+
+- The voice reads each instruction and each equation.
+- Navigation uses icons only. No screen needs text to continue.
+- A long press on any element reads it aloud.
+
+### 5.11 Settings and parent gate
+
+The settings are behind a parent gate, for example "hold the two circles for 3 seconds" or a math
+question for adults.
+
+Settings:
+
+- Child profiles (see 6).
+- The level and the skills of each profile.
+- Hints, no-reading mode.
+- Volume of the voice, the music, and the sound effects. Voice speed.
+- The soft time limit (see 7.4).
+- The tutor: on or off for the full app, the pairing with the hub (see 8 and 12).
+- The voice check (see 3.3).
+- The progress screen, and a reset of the progress.
+
+## 6. Child profiles
+
+The app supports more than one child. Each profile has:
+
+| Field | Use |
+|-------|-----|
+| First name | Shown on the screen. It stays on the device. It is never sent to the tutor. |
+| Gender | `male` or `female` only. Selects the text form. |
+| Age and grade | Select the default level. |
+| Theme | The theme pack of the child (see 9). |
+| Avatar | From the theme. |
+| Progress | Mastery of each skill, history of the rounds, hints, time of play. |
+| Profile ID | A random ID. The tutor gets only this ID, never the name. |
+
+All profile data stays on the device, in local storage.
+
+## 7. Adaptation and time limit (rules)
+
+The app always has a rules-based adaptation. The LLM tutor (section 8) is optional. When the tutor
+is off, offline, or gives an error, the rules decide.
+
+### 7.1 Data per skill
+
+For each profile and skill, the app keeps: the number of tries, the correct answers at the first
+try, the hints, the time for each answer, and a mastery value from 0 to 1.
+
+### 7.2 Rules for the level
+
+- Go up one difficulty step after 2 grids with 90% or more correct at the first try.
+- Go down one step after 2 grids with less than 60% correct, or after many hints.
+- Add a new skill only when the mastery of its prerequisites is 0.8 or more.
+- Mix about 20% of the questions from skills that the child already knows.
+
+### 7.3 Next activity
+
+After each grid, the rules select: a new grid at the same level, a grid at a new level, or a
+break. When there is more than one game, the rules can also select a different game.
+
+### 7.4 Soft time limit
+
+- The parent sets a session length. The default is 20 minutes.
+- At the limit, the app finishes the current grid. Then it suggests a break with a friendly
+  animation and voice.
+- The child can finish the grid, but the app does not start a new grid without the parent gate.
+- The tutor can suggest an earlier break (for example, after many errors in a row).
+
+## 8. Pedagogic tutor (LLM)
+
+### 8.1 Purpose
+
+An optional LLM tutor helps with pedagogic decisions. It decides:
+
+- the change of level or skill;
+- the next activity or game;
+- when to suggest a break;
+- which hint style to use for this child.
+
+The tutor can also speak to the child in its own words, within the pedagogic guidelines (see
+8.7). The tutor is turned on or off for the full app, not for each profile. The game does not wait
+for the tutor during a grid.
+
+### 8.2 Decision: the tutor is a Claude Code session (v1)
+
+In v1, the tutor is a Claude Code session on the Mac of the user. The app does not call the Claude
+API directly. The reason: we do not have a cost estimate yet. The tutor log (8.9) gives the data
+for this estimate.
+
+The tutor session runs only sometimes. At other times, the rules engine decides (see 8.5).
+
+Claude Code connects to an MCP server that is part of this repository (`tools/tutor_mcp/`). The
+MCP server talks to the running app. A direct Claude API client in the app is a later option
+(8.10).
+
+```
+Claude Code session ──MCP (stdio)──► tutor_mcp server (on the Mac)
+                                          │
+                     LAN (tablet) or localhost (macOS app)
+                     authenticated WebSocket (two-way)
+                                          ▼
+                    app: tutor bridge ──► validator ──► game, rules engine
+```
+
+The WebSocket carries data in two directions:
+
+- from the MCP server to the app: decisions and messages from the tutor;
+- from the app to the MCP server: game events (see 8.4) and state.
+
+### 8.3 MCP tools
+
+| Tool | Input | Result |
+|------|-------|--------|
+| `list_apps` | — | The paired apps that are online (Mac app, tablet). |
+| `get_progress` | profile ID | The progress summary of the profile (see the example below). |
+| `get_session_state` | app ID | The current profile, the screen, the current grid, the session time, the errors in a row. |
+| `send_decision` | decision JSON (fixed schema) | `accepted`, or `rejected` with the validation errors. |
+| `set_level` | profile ID, skill ID, difficulty | `accepted` or `rejected`. A shortcut for one field of a decision. |
+| `suggest_break` | app ID, reason | `accepted` or `rejected`. |
+| `send_message_to_child` | app ID, text | `queued` (the app speaks it at the next good point), or `rejected` with the reason (for example, a second message for the same grid). |
+| `get_events` | optional: app ID, maximum count | The pending events that the gate forwarded (see 8.4). It returns at once, also with an empty list. |
+| `wait_for_events` | optional: app ID, time limit (seconds) | The same as `get_events`, but it waits until at least one forwarded event arrives, or the time limit ends. |
+| `get_guidelines` | — | The current guidelines file and its version. |
+
+The MCP server never decides by itself. It passes data between Claude Code and the app, and it
+applies the event gate (8.4).
+
+Example progress summary (result of `get_progress`):
+
+```json
+{
+  "profile_id": "p_7f3a",
+  "age": 8, "grade": 2, "gender": "female",
+  "session_minutes": 12, "soft_limit_minutes": 20,
+  "skills": [
+    {"id": "add_2d_carry", "difficulty": 2, "mastery": 0.82, "last_grids": [0.9, 1.0], "hints": 1},
+    {"id": "sub_2d_borrow", "difficulty": 2, "mastery": 0.45, "last_grids": [0.5, 0.6], "hints": 6}
+  ],
+  "errors_in_a_row": 0
+}
+```
+
+Example decision (input of `send_decision`, fixed schema):
+
+```json
+{
+  "schema_version": 1,
+  "profile_id": "p_7f3a",
+  "next_activity": "cross_math",
+  "focus_skills": ["sub_2d_borrow"],
+  "difficulty_change": {"sub_2d_borrow": 0},
+  "hint_style": "blocks",
+  "suggest_break": false,
+  "message_to_child": "את מתקדמת יפה בחיסור. בואי ננסה עוד תשבץ עם עזרה של קוביות.",
+  "reason": "Mastery of borrow is low. Keep the level and give visual hints.",
+  "guidelines_version": "v1"
+}
+```
+
+The `reason` is for the parent log only. The child does not see it.
+
+### 8.4 Game events and the event gate
+
+The app sends game events to the MCP server over the WebSocket. Each event has a type, the time,
+the app ID, the profile ID, and a small data object.
+
+| Event type | Data (example) |
+|------------|----------------|
+| `session_start`, `session_end` | profile ID, theme |
+| `grid_start` | grid ID, skills, difficulty, number of blanks |
+| `cell_correct` | cell, skill, try number, time in seconds |
+| `cell_wrong` | cell, skill, the wrong value, the correct value, try number |
+| `grid_answer` | `correct` (true or false), `expression` with the value of the child (for example `"47 + 38 = 85"`), cell, try number. The app sends it for each answer that the child enters in a cell. |
+| `hint_used` | cell, hint step |
+| `line_complete` | row or column, skill |
+| `streak` | length |
+| `grid_complete` | grid ID, correct at first try (%), hints, time |
+| `break_suggested`, `break_taken` | source (`rules` or `tutor`) |
+| `time_limit_reached` | session minutes |
+| `idle` | seconds without input |
+| `decision_applied`, `decision_rejected` | decision ID, reasons |
+| `tutor_connected`, `tutor_disconnected` | — |
+
+The MCP server has an event gate. The gate is a configuration file in the repository:
+`tools/tutor_mcp/event_gate.yaml`. The user can edit it. For each event type, the gate selects one
+action:
+
+- `forward`: put the event in the queue for Claude Code, and log it;
+- `log`: log the event only;
+- `drop`: ignore the event.
+
+A rule can also have a condition, for example "forward `cell_wrong` only if the try number is 2 or
+more", or "forward `streak` only if the length is 5 or more".
+
+```yaml
+# tools/tutor_mcp/event_gate.yaml (the accepted defaults)
+version: 1
+default: log
+rules:
+  grid_answer:        forward
+  grid_complete:      forward
+  time_limit_reached: forward
+  idle:               { action: forward, when: "seconds >= 60" }
+  cell_wrong:         { action: forward, when: "try >= 2" }
+  streak:             { action: forward, when: "length >= 5" }
+  hint_used:          log
+  cell_correct:       log
+```
+
+The flow:
+
+1. The child plays. The app sends each event to the MCP server.
+2. The gate logs each event. It puts the `forward` events in a queue.
+3. Claude Code calls `wait_for_events` (or `get_events`). It gets the forwarded events.
+4. Claude Code reads the progress (`get_progress`) if it needs more data.
+5. Claude Code sends a decision or a message (`send_decision`, `send_message_to_child`), or does
+   nothing.
+6. The app validates the decision and applies it at the next good point. It sends
+   `decision_applied` or `decision_rejected` back.
+7. Claude Code calls `wait_for_events` again.
+
+The queue has a maximum size. If Claude Code does not read the queue, the oldest events go out of
+the queue. They stay in the log.
+
+### 8.5 Handover between the tutor and the rules engine
+
+The tutor can connect and disconnect at any time. The app state stays consistent:
+
+1. The app is always the owner of the state (profiles, progress, current grid, level). The tutor
+   never keeps state that the app needs.
+2. With no tutor, the rules engine decides each time.
+3. When the tutor connects, the app sends `tutor_connected` and a state snapshot. From then on,
+   a valid tutor decision has priority over the rules for the next decision point.
+4. After `grid_complete`, the app waits for a tutor decision for up to 30 seconds. While it
+   waits, the app plays the "waiting" song of the theme with an animation. If no valid decision
+   arrives in 30 seconds, the rules engine decides. With no tutor connected, the app does not
+   wait.
+5. When the tutor disconnects (the WebSocket closes, or no heartbeat for 30 seconds), the app
+   sends `tutor_disconnected` to the log and goes back to the rules engine at once.
+6. A decision applies to one decision point only. It does not stay active after a disconnect,
+   except a level change, which the app saves as normal progress.
+7. A decision that arrives late, for an old grid, is rejected with the reason `stale`.
+
+### 8.6 App side: the tutor bridge
+
+1. The app has a small tutor bridge. It is off by default. The parent turns it on in the settings.
+2. The bridge accepts connections only from a paired MCP server (pairing token, see 12.4).
+3. The app validates each decision: the schema, the allowed values, and the limits (for example,
+   a level change of one step at a time, and only skills that the parent allowed).
+4. If the decision is valid, the app uses it at the next good point (after a grid, not in the
+   middle of a grid).
+5. If no tutor is connected, or the decision is not valid, the rules engine decides (section 7).
+6. The game works fully without the tutor.
+
+### 8.7 Messages from the tutor to the child
+
+The tutor can write its own text for the child. The app speaks it with the voice and shows it in
+a speech bubble.
+
+- The pedagogic guidelines (8.8) define what the tutor may say and what it must not say.
+- In v1, the app does not filter the text of a message.
+- Rate: a maximum of one message for each grid.
+- Time: the app speaks the message only at a good point (between grids, or at a break).
+- The app logs each message for the parent.
+
+Later option: a message filter in the app (length, Hebrew only, gender form, no links, no
+personal questions).
+
+### 8.8 Pedagogic guidelines
+
+- Claude writes a draft of the guidelines. The user reviews and approves it.
+- The guidelines are a prompt file in the repository: `tutor/guidelines/v1.md`.
+- Each decision and each message records the version of the guidelines.
+- A change to the guidelines is a new version (`v2.md`), not an edit of the old file.
+- The guidelines include:
+  1. the aims of the app and the tone (warm, short, encouraging);
+  2. the rules for a level change;
+  3. the signs of frustration and of boredom;
+  4. the rules for a break;
+  5. what the tutor can say to the child, and what it must not say;
+  6. the limits of the tutor (no personal questions, no promises, no comparisons with other
+     children).
+
+### 8.9 Tutor log
+
+The app and the MCP server log each tutor call. Each log entry has:
+
+- the time, the tool, the profile ID, and the guidelines version;
+- the size of the input and of the result (characters, and an estimate of the tokens);
+- the decision or the message, and the validation result.
+
+The log stays on the Mac and on the device. A script in `tools/` reads the log and estimates the
+cost of a direct API tutor (8.10). The event log of the gate (8.4) is part of this log.
+
+### 8.10 Later option: direct Claude API client
+
+After the cost estimate, the app can call the Claude Messages API directly. This removes the need
+for a running Claude Code session. The design of draft 2 stays as the plan for this option:
+
+- The same summary and the same decision schema. Structured output (`output_config.format`).
+- Dart has no official Anthropic SDK. The client calls `POST https://api.anthropic.com/v1/messages`.
+- Models: `claude-opus-5-5` (default, $4 / $20 per 1M tokens), `claude-sonnet-5-5` ($2 / $10),
+  `claude-haiku-5-5` ($0.10 / $0.50). The IDs and the prices are from the model list of
+  2026-11-03. Verify them before this work.
+- The parent enters the API key behind the parent gate. The app keeps the key in the OS secure
+  storage (`flutter_secure_storage`). Never put a key in the repository.
+- This option needs internet access. It is off unless the parent turns it on.
+
+### 8.11 Privacy of the tutor
+
+- The tutor is off by default. The parent turns it on for the full app.
+- The tutor gets only: the random profile ID, the age, the grade, the gender, and the learning
+  statistics. It never gets the name, the avatar, or text that the child typed.
+- In v1, the data goes from the app to the Mac over the LAN. Then Claude Code sends it to
+  Anthropic as part of the session.
+- The parent can turn off the tutor at any time.
+
+## 9. Themes
+
+### 9.1 Theme packs
+
+A theme pack changes the look and the sound of the app. The game code does not change.
+
+```
+themes/<theme-id>/
+  theme.json        colors, fonts, names of the assets
+  style.md          the style guide of the theme (see 9.3)
+  textures/         felt backgrounds, tiles, buttons, frames (first)
+  characters/       layered images, Rive or Lottie files (later)
+  backgrounds/
+  stickers/
+  sounds/           sound effects
+  music/
+  source/           the original high-resolution images (not in the app build)
+  LICENSES.md       the source and the license of each asset
+```
+
+Each profile selects a theme. The core loads the theme and gives it to the game through a
+`Theme` interface.
+
+### 9.2 First theme: felt unicorns
+
+The first theme is for a girl: pink colors, unicorns, fairies, and princesses. The art style is
+cloth cut-outs: felt and fabric applique, with visible stitches and soft fabric texture. Use
+original characters only.
+
+Start simple. The first version of the theme has only colors and textures: felt backgrounds,
+grid tiles, buttons, and frames. Characters and animation layers come later. The feedback
+animations of 5.8 use these textures and simple shapes (stars, sparkles) at the start. Do not use characters from films or brands (for example Disney
+princesses), because they are trademarks.
+
+### 9.3 Style guide
+
+The art style belongs to the theme pack. Each theme has a `style.md` file with:
+
+- a prompt template for the AI image tool, with the fixed style words and a slot for the subject;
+- the color palette (hex values) and the rules for each color (background, accent, text);
+- the texture and the material (for example: felt, stitched edges, soft shadow);
+- the shapes (round, soft corners) and the line rules;
+- the rules for the characters (proportions, face style, the same character in each image);
+- negative rules (for example: no text in images, no realistic faces, no brand characters);
+- the export sizes.
+
+Example prompt templates for the first theme:
+
+```
+# textures (first)
+Seamless tileable texture of {color} felt fabric, soft fibers, subtle stitching at the edges,
+flat top-down view, even lighting, no objects, no text
+
+# characters (later)
+Felt fabric applique illustration of {subject}, cut-out cloth pieces with visible stitching,
+soft pastel pink and lavender palette, gentle shadows, flat front view, plain background,
+children's picture book style, no text
+```
+
+### 9.4 AI image tool (confirmed)
+
+- The tool: **FLUX.1 [schnell]**. Its weights have the Apache-2.0 license, with no limit on
+  the use of the output. It runs locally on the Mac, for example with `mflux` or Draw Things.
+  No images go to an online service.
+- Alternative, if the quality is not sufficient: a hosted model whose terms give the output
+  rights to the user (for example the OpenAI image API). Check the current terms first.
+- Record the tool, the model version, and the settings (seed, steps) in `LICENSES.md`.
+
+### 9.5 Asset pipeline
+
+Phase 1 (v1): textures only. Phase 2 (later): characters and animation layers.
+
+1. **Generate.** Make the image with the AI tool and the prompt template of the theme. In phase
+   2, the AI tool also makes the cut-out layers of a character (one image for each part).
+2. **Review.** The user approves each image. Check the style, the content for a child, and that
+   there is no text and no brand character.
+3. **Edit.** Make textures seamless. Remove the background of a shape. Crop and set the size.
+4. **Export.** A script in `tools/` makes the sizes for the app (for example 1x and 2x for the
+   tablet and the Mac) in WebP or PNG. Keep the original in `source/`.
+5. **Record.** Add an entry to `LICENSES.md`: the file, the tool and its version, the full prompt,
+   the date, and the license.
+6. **Check.** A check script fails if an asset file has no entry in `LICENSES.md`.
+
+### 9.6 Licenses of art and text
+
+> **Caution:** The repository is public. Each asset must have a license that allows this.
+
+- Our own art and text: CC-BY 4.0. The attribution is "Anastasia project" and a link to the
+  repository (`https://github.com/giladmanor/anastasia`).
+- Code: MIT. The copyright holder is "Anastasia project".
+- AI-generated images may not be protected by copyright in some countries. We still publish them
+  under CC-BY 4.0, and we record the tool and the prompt in `LICENSES.md`. Check the terms of the
+  AI tool: they must allow this use.
+- Third-party assets: only CC0 or CC-BY 4.0 (with attribution in `LICENSES.md`).
+- Do not use CC-BY-NC or CC-BY-ND assets.
+- Fonts: Hebrew fonts with the SIL Open Font License (OFL), for example Rubik, Heebo, or Varela
+  Round.
+
+## 10. Audio
+
+- Three audio channels: voice, music, and sound effects. Each has its own volume control.
+- Background music: short loops from the theme. Music can be off.
+- The "waiting" song: a short track of the theme. It plays while the app waits for the tutor
+  after a grid (see 8.5).
+- Sound effects: one for each feedback event (see 5.8).
+- Voice ducking: when the voice speaks, the music volume goes down (to about 30%). The app uses
+  the start and the end events of the voice. After the voice stops, the music volume goes up again.
+- A sound effect does not play over the voice, except very short tap sounds.
+- On Android, the app asks for audio focus. It stops the music when the app goes to the
+  background.
+- Music and sound effects must have a CC0 or CC-BY 4.0 license, or be our own.
+
+## 11. Shared architecture
+
+```
+lib/
+  app/           app shell: start screen, profile picker, game picker
+  core/
+    ui/          RTL widgets, MathExpression, number pad, feedback animations
+    tts/         Voice interface: system TTS, number words, text fixes, voice check
+    audio/       music, sound effects, ducking
+    theme/       theme pack loader
+    settings/    settings store, parent gate
+    profiles/    child profiles
+    progress/    mastery values, round history (local storage)
+    curriculum/  skill and level loader
+    adapt/       rules engine, validator, decision log
+    hub/         hub client: discovery, pairing, WebSocket, tutor bridge, event stream, backup
+  games/
+    cross_math/  game 1
+curriculum/      skill and level data (YAML)
+themes/          theme packs
+tutor/guidelines versioned prompt files
+l10n/            ARB files (Hebrew with gender forms)
+tools/
+  tutor_mcp/     MCP server for the Claude Code tutor, event_gate.yaml
+  hub/           home hub service (section 12)
+                 also: asset export, data checks, license checks, log cost estimate
+docs/BRIEF.md
+```
+
+Rules:
+
+1. Each game implements one `Game` interface: id, name, icon, skills, start(profile), result.
+2. A game reads its skills from the curriculum data. The core does not know the rules of a game.
+3. A game does not import a different game.
+4. Game logic (generator, solver, checks) is pure Dart with unit tests and no UI.
+5. Platform code (TTS engine check, secure storage, network) stays behind interfaces in `core`.
+6. The app works fully without the hub and without the tutor.
+
+## 12. Home hub (optional LAN server)
+
+### 12.1 Purpose
+
+The user approved the home hub. The hub is a service on the Mac of the user. The tablet and the
+Mac app connect to it over the home network (LAN) with an authenticated WebSocket.
+
+### 12.2 What stays on the tablet
+
+- The UI and the game logic.
+- The puzzle generator and the solver (light work).
+- The rules engine.
+- The voice: Google `he-IL` only. (The Mac app uses Carmit locally.)
+- All profile and progress data (the main copy).
+
+The game must work fully without the hub.
+
+### 12.3 What runs on the hub
+
+| Function | Description | When |
+|----------|-------------|------|
+| Tutor bridge | The MCP server of section 8 (`tools/tutor_mcp/`), with the event gate. | v1 |
+| Backup and sync | A copy of the profiles and the progress of each device. The tablet sends changes to the hub when it is connected. | v1 |
+| Open TTS model | A Hebrew voice model (Piper, sherpa-onnx) on the hub. | Later option |
+| Local LLM | A local model for the tutor. | Later option |
+
+The hub does not send Carmit audio to the tablet.
+
+### 12.4 Discovery, pairing, and security
+
+1. The hub announces itself on the LAN with mDNS (Bonjour), for example `_anastasia._tcp`.
+2. To pair, the parent opens the hub settings behind the parent gate. The hub shows a one-time
+   code. The parent types the code on the tablet.
+3. The pairing gives each device a token. The app sends the token when it opens the WebSocket.
+4. The hub listens on the LAN only. It does not open a port to the internet.
+5. The app and the hub send a heartbeat. A lost heartbeat closes the connection (see 8.5).
+6. The parent can remove a paired device.
+
+### 12.5 Trade-offs
+
+| Advantage | Disadvantage |
+|-----------|--------------|
+| The tutor, the event gate, and the logs in one place. | The Mac must be on and awake for the tutor. |
+| Space for heavy models later. | More parts to build, test, and maintain. |
+| The tablet stays light. | Pairing and security add work. |
+
+The hub comes after the first family test, together with the tutor bridge (see section 15).
+
+## 13. Future games (not in v1)
+
+### 13.1 Game 2: potato dance (idea only)
+
+The app gives the child silly movement instructions in English, for example "Touch your nose!",
+"Touch your head!", "Touch your knees!". A potato figure on the screen does each move with an
+animation. The child does the same move. The idea needs more thought. We will not design it now.
+
+Open questions for game 2:
+
+1. Which English voice: the system English voice, or a different voice?
+2. Does the app use the camera to check the move (pose detection), or does it trust the child?
+   A camera adds privacy and performance concerns on the tablet.
+3. Does the game teach English words (body parts), or is it only for movement and fun?
+4. How do Hebrew and English mix in this game (instructions in English, help in Hebrew)?
+5. How does the potato figure move: a Rive rig with bones, or pre-made animations?
+
+## 14. Non-goals, privacy, and accessibility
+
+### 14.1 Non-goals for v1
+
+- iOS, Windows, and web versions.
+- A store release (Google Play or Mac App Store), and signing and notarization of the macOS app.
+- Online play, leaderboards, and cloud sync.
+- Accounts and in-app purchases.
+- Speech recognition of the answers of the child.
+- A voice model in the app or on the hub (see 3.5).
+- A direct Claude API client in the app (see 8.10).
+- Multiplication and division in cross math.
+- Game 2.
+
+### 14.2 Privacy and network
+
+- No accounts and no sign-in.
+- No ads, no analytics, and no crash reports that leave the device.
+- All profile and progress data stays on the device. With the hub, a copy goes to the Mac of the
+  family over the LAN.
+- The app does not record audio and does not use the camera.
+- Network by default: none. When the parent turns on the hub or the tutor, the app uses the LAN to
+  the paired hub only.
+- Internet: the app does not use the internet. Only the later direct API option (8.10) needs the
+  internet, and only when the parent turns it on.
+- In v1, the tutor data goes to Anthropic through the Claude Code session on the Mac (see 8.11).
+  Only the events that the gate forwards go to Claude Code.
+- Android requires the `INTERNET` permission at install time for any network use, LAN included. A
+  test checks that the app makes no network call when the hub and the tutor are off.
+- On macOS, the app sandbox needs the network client entitlement for the hub connection, and the
+  local network usage description.
+
+### 14.3 Accessibility
+
+- Large touch targets (at least 64 × 64 dp in the child UI).
+- High contrast colors. Color is never the only signal.
+- Voice for all child text.
+- No flashing animation. A setting reduces the animation.
+- Mouse and keyboard on macOS. Touch on Android.
+
+## 15. Milestones
+
+| # | Milestone | Result |
+|---|-----------|--------|
+| M0 | Brief approved | Done (draft 5). Git repository and public GitHub repository. |
+| M1 | Project skeleton | Flutter project, RTL shell, l10n with gender forms, CI for macOS and Android, MIT license, asset license check, secret check. Local unsigned macOS build. |
+| M2 | Voice | `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix. Test on the Tab A9+. |
+| M3 | Curriculum and puzzle logic | Skill and level loader, cross-math generator (mixed `+` and `−`) and solver, unit tests (one solution, skill rules). No UI. |
+| M4 | Cross-math UI | Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the full feedback table of 5.8. |
+| M5 | Profiles and settings | Profiles, parent gate, settings, progress screen, rules-based adaptation, soft time limit (default 20 minutes). |
+| M6 | Theme and audio | Style guide and asset pipeline (phase 1), felt unicorn theme with colors and textures only (AI images with FLUX.1 [schnell], reviewed, recorded in `LICENSES.md`), music, "waiting" song, sound effects, ducking. |
+| M7 | Family test 1 | Test with the child on the Mac and the tablet, with the rules only. Fix problems. |
+| M8 | Hub and tutor | Hub service, mDNS discovery, pairing, WebSocket. `tools/tutor_mcp/` with the MCP tools, the event stream, and the event gate. Guidelines v1 (Claude draft, user review). Tutor bridge, handover with the 30-second wait and the "waiting" song, decision validator, tutor log. Progress backup on the hub. |
+| M9 | Family test 2 and v1 | Test with the tutor and the hub. Estimate the API cost from the tutor log. Release v1 by side-load. |
+| Later | Theme phase 2 | Characters and animation layers from the AI tool. |
+
+## 16. Open questions
+
+No open questions for v1. The open questions for game 2 are in 13.1.
