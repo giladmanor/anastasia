@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/profiles/profile.dart';
+import '../core/settings/voice_check_screen.dart';
+import '../core/tts/flutter_tts_service.dart';
+import '../core/tts/tts_scope.dart';
+import '../core/tts/tts_service.dart';
+import '../core/tts/voice_check_store.dart';
 import '../l10n/app_localizations.dart';
 import 'home_screen.dart';
 
@@ -18,11 +23,13 @@ const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [
 ];
 
 /// The root widget of the app.
-class AnastasiaApp extends StatelessWidget {
+class AnastasiaApp extends StatefulWidget {
   const AnastasiaApp({
     super.key,
     this.locale = defaultLocale,
     this.profile = ChildProfile.stub,
+    this.tts,
+    this.voiceCheckStore,
   });
 
   /// The UI language. Tests can set a different locale.
@@ -31,20 +38,87 @@ class AnastasiaApp extends StatelessWidget {
   /// The current child profile. M1 uses a stub profile.
   final ChildProfile profile;
 
+  /// The voice of the app. If null, the app uses [FlutterTtsService].
+  /// Tests give a fake.
+  final TtsService? tts;
+
+  /// Remembers that the parent closed the first-run voice check. If null, the
+  /// app uses the shared preferences.
+  final VoiceCheckStore? voiceCheckStore;
+
+  @override
+  State<AnastasiaApp> createState() => _AnastasiaAppState();
+}
+
+class _AnastasiaAppState extends State<AnastasiaApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final TtsService _tts;
+  late final bool _ownsTts;
+  late final VoiceCheckStore _store;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsTts = widget.tts == null;
+    _tts = widget.tts ?? FlutterTtsService();
+    _store = widget.voiceCheckStore ?? const SharedPreferencesVoiceCheckStore();
+    _firstRunVoiceCheck();
+  }
+
+  /// Checks the voice at the start (brief, section 3.3).
+  ///
+  /// If the voice is missing, show the voice check screen one time. The
+  /// parent can close it. The game then shows text only.
+  Future<void> _firstRunVoiceCheck() async {
+    final state = await _tts.checkVoice();
+    if (state.canSpeak || !mounted) return;
+    bool dismissed;
+    try {
+      dismissed = await _store.wasDismissed();
+    } catch (error) {
+      ttsLog('cannot read the voice check flag: $error');
+      dismissed = false;
+    }
+    final navigator = _navigatorKey.currentState;
+    if (dismissed || !mounted || navigator == null) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const VoiceCheckScreen(firstRun: true),
+      ),
+    );
+    try {
+      await _store.setDismissed(true);
+    } catch (error) {
+      ttsLog('cannot save the voice check flag: $error');
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsTts) _tts.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ProfileScope(
-      profile: profile,
-      child: MaterialApp(
-        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-        debugShowCheckedModeBanner: false,
-        locale: locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: appLocalizationsDelegates,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE91E63)),
+    return TtsScope(
+      tts: _tts,
+      child: ProfileScope(
+        profile: widget.profile,
+        child: MaterialApp(
+          navigatorKey: _navigatorKey,
+          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+          debugShowCheckedModeBanner: false,
+          locale: widget.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFFE91E63),
+            ),
+          ),
+          home: const HomeScreen(),
         ),
-        home: const HomeScreen(),
       ),
     );
   }

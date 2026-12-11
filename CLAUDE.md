@@ -6,10 +6,15 @@ is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 ## Status
 
-M0 (brief) and M1 (project skeleton) are done. The next milestone is M2 (voice).
+M0 (brief), M1 (project skeleton), and M2 (voice) are done. The test of M2 on the Tab A9+ is
+pending: no tablet was connected. The next milestone is M3 (curriculum and puzzle logic).
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
+
+M2 added `lib/core/tts/` (the voice service, the Hebrew number words, the geresh fix, the speech
+of math expressions), the first-run voice check screen, a "test voice" button in the settings
+placeholder, and the spoken greeting on the home screen.
 
 ## Self-contained repository
 
@@ -59,6 +64,14 @@ This repository is self-contained. Do not reference other local repositories.
 - Change numbers to Hebrew words before speech. Apply the geresh fix (see brief, section 3.4).
 - The reference code and notes for Hebrew speech are in `reference/hebrew_tts/`. They are not
   app code.
+- The app code is in `lib/core/tts/`. Use `TtsScope.of(context).speak(text)`. `speak` applies
+  `prepareForSpeech` (geresh fix, number words, math signs). Use `mathCellsToSpeech` for a math
+  expression. Tests use `FakeTtsService` (`test/support/fake_tts.dart`), not the plugin.
+- `hebrewNumberWords(n, gender:)` gives the feminine form by default (abstract numbers in math).
+- macOS rate: `flutter_tts` 0.5 gives the speed of `say -v Carmit -r 180` (measured).
+- The platform channel `io.github.giladmanor.anastasia/tts_settings` opens the system voice
+  screens (`MainActivity.kt`, `MainFlutterWindow.swift`).
+- On Android, filter the log for `HebrewTts` to see the voice check.
 
 ## Data-driven curriculum
 
@@ -166,3 +179,5 @@ A game uses `core` only through its public interface. A game does not import a d
   fails. Set `DEVELOPER_DIR` for one command:
   `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer flutter build macos --debug`.
   A permanent fix needs sudo (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`).
+- The macOS build needs CocoaPods (`brew install cocoapods`), because `flutter_tts` has no Swift
+  Package Manager support.

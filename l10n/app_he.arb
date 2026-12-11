@@ -1,79 +1,221 @@
 {
   "@@locale": "he",
-
   "appTitle": "אנסטסיה",
   "@appTitle": {
     "description": "The product name. Shown in the title bar and on the home screen."
   },
-
   "gamesTitle": "משחקים",
   "@gamesTitle": {
     "description": "Title of the game list on the home screen."
   },
-
   "crossMathName": "תשבץ מספרים",
   "@crossMathName": {
     "description": "Name of game 1 (cross math)."
   },
-
   "comingSoon": "בקרוב",
   "@comingSoon": {
     "description": "Placeholder text on a screen that has no content yet."
   },
-
   "settingsTitle": "הגדרות",
   "@settingsTitle": {
     "description": "Title of the settings screen (for parents)."
   },
-
   "parentGateTitle": "לשימוש ההורים",
   "@parentGateTitle": {
     "description": "Title of the parent gate."
   },
-
   "parentGateInstruction": "החזיקו את שני העיגולים במשך 3 שניות.",
   "@parentGateInstruction": {
     "description": "Instruction of the parent gate. The text is for adults, so it has no gender form."
   },
-
   "back": "חזרה",
   "@back": {
     "description": "Tooltip of the back button."
   },
-
   "greeting": "{gender, select, male{שלום! בוא נפתור תשבץ מספרים.} female{שלום! בואי נפתור תשבץ מספרים.} other{שלום! בואו נפתור תשבץ מספרים.}}",
   "@greeting": {
     "description": "Child text. Start prompt.",
-    "placeholders": { "gender": { "type": "String" } }
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   },
-
   "fillMissing": "{gender, select, male{מלא את המספרים החסרים.} female{מלאי את המספרים החסרים.} other{מלאו את המספרים החסרים.}}",
   "@fillMissing": {
     "description": "Child text. Instruction.",
-    "placeholders": { "gender": { "type": "String" } }
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   },
-
   "chooseCell": "{gender, select, male{בחר משבצת ריקה.} female{בחרי משבצת ריקה.} other{בחרו משבצת ריקה.}}",
   "@chooseCell": {
     "description": "Child text. Instruction.",
-    "placeholders": { "gender": { "type": "String" } }
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   },
-
   "tryAgain": "{gender, select, male{כמעט! נסה שוב.} female{כמעט! נסי שוב.} other{כמעט! נסו שוב.}}",
   "@tryAgain": {
     "description": "Child text. Gentle response to a wrong answer.",
-    "placeholders": { "gender": { "type": "String" } }
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   },
-
   "correct": "{gender, select, male{מצוין! צדקת.} female{מצוינת! צדקת.} other{מצוינים! צדקתם.}}",
   "@correct": {
     "description": "Child text. Response to a correct answer.",
-    "placeholders": { "gender": { "type": "String" } }
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   },
-
   "wellDone": "{gender, select, male{כל הכבוד! פתרת את התשבץ.} female{כל הכבוד! פתרת את התשבץ.} other{כל הכבוד! פתרתם את התשבץ.}}",
   "@wellDone": {
     "description": "Child text. Grid complete.",
-    "placeholders": { "gender": { "type": "String" } }
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceCheckTitle": "בדיקת קול",
+  "@voiceCheckTitle": {
+    "description": "Title of the voice check screen (for parents)."
+  },
+  "voiceTestButton": "השמעת משפט לדוגמה",
+  "@voiceTestButton": {
+    "description": "Button that speaks a test sentence (for parents)."
+  },
+  "voiceTestSentence": "שלום! זה הקול של אנסטסיה. שלוש ועוד ארבע שווה 7.",
+  "@voiceTestSentence": {
+    "description": "The test sentence of the voice check. The text is for adults, so it has no gender form. The number 7 tests the number words."
+  },
+  "voiceStatusChecking": "בודקים את הקול…",
+  "@voiceStatusChecking": {
+    "description": "Voice check: the check runs."
+  },
+  "voiceStatusReady": "הקול העברי מוכן.",
+  "@voiceStatusReady": {
+    "description": "Voice check: the Hebrew voice is ready."
+  },
+  "voiceStatusEngineMissing": "המנוע של Google לדיבור (Speech Services by Google) לא מותקן. למנוע הדיבור של Samsung אין קול עברי.",
+  "@voiceStatusEngineMissing": {
+    "description": "Voice check, Android: the Google TTS engine is missing."
+  },
+  "voiceStatusHebrewMissing": "הקול העברי של המערכת חסר.",
+  "@voiceStatusHebrewMissing": {
+    "description": "Voice check: the Hebrew voice is missing."
+  },
+  "voiceStatusFailed": "לא הצלחנו להפעיל את הקול.",
+  "@voiceStatusFailed": {
+    "description": "Voice check: the TTS engine did not start."
+  },
+  "voiceStatusUnsupported": "אין קול במערכת הזאת.",
+  "@voiceStatusUnsupported": {
+    "description": "Voice check: the platform has no voice support."
+  },
+  "voiceTextOnly": "המשחק עובד גם בלי קול. הטקסט מופיע על המסך.",
+  "@voiceTextOnly": {
+    "description": "Voice check: the game works without a voice."
+  },
+  "voiceStepsTitle": "מה לעשות:",
+  "@voiceStepsTitle": {
+    "description": "Title of the list of steps on the voice check screen."
+  },
+  "voiceStepAndroidStore": "התקינו את \"Speech Services by Google\" מחנות Play.",
+  "@voiceStepAndroidStore": {
+    "description": "Voice check step, Android: install the Google TTS engine."
+  },
+  "voiceStepAndroidReturn": "חזרו לאפליקציה. הבדיקה תרוץ שוב.",
+  "@voiceStepAndroidReturn": {
+    "description": "Voice check step: come back to the app. The check runs again."
+  },
+  "voiceStepAndroidInstall": "לחצו על \"התקנת קול\". בחרו עברית (he-IL) והורידו את הקול.",
+  "@voiceStepAndroidInstall": {
+    "description": "Voice check step, Android: install the Hebrew voice data."
+  },
+  "voiceStepAndroidEngine": "אם אין קול, פתחו את \"הגדרות דיבור\" ובחרו במנוע של Google.",
+  "@voiceStepAndroidEngine": {
+    "description": "Voice check step, Android: select the Google engine in the TTS settings."
+  },
+  "voiceStepMacOpen": "פתחו את הגדרות המערכת ← נגישות ← תוכן מדובר.",
+  "@voiceStepMacOpen": {
+    "description": "Voice check step, macOS: open Spoken Content."
+  },
+  "voiceStepMacVoice": "לחצו על \"קול המערכת\" ← \"ניהול קולות\".",
+  "@voiceStepMacVoice": {
+    "description": "Voice check step, macOS: open Manage Voices."
+  },
+  "voiceStepMacCarmit": "בחרו עברית ← כרמית (Carmit) והורידו את הקול.",
+  "@voiceStepMacCarmit": {
+    "description": "Voice check step, macOS: download the Carmit voice."
+  },
+  "voiceStepRecheck": "חזרו לאפליקציה ולחצו על \"בדיקה חוזרת\".",
+  "@voiceStepRecheck": {
+    "description": "Voice check step: come back and run the check again."
+  },
+  "voiceOpenStore": "התקנה מחנות Play",
+  "@voiceOpenStore": {
+    "description": "Button, Android: open the Play Store page of the Google TTS engine."
+  },
+  "voiceInstallData": "התקנת קול",
+  "@voiceInstallData": {
+    "description": "Button, Android: open the voice installer of the system."
+  },
+  "voiceOpenTtsSettings": "הגדרות דיבור",
+  "@voiceOpenTtsSettings": {
+    "description": "Button, Android: open the TTS settings of the system."
+  },
+  "voiceOpenMacSettings": "פתיחת הגדרות המערכת",
+  "@voiceOpenMacSettings": {
+    "description": "Button, macOS: open System Settings."
+  },
+  "voiceRecheck": "בדיקה חוזרת",
+  "@voiceRecheck": {
+    "description": "Button: run the voice check again."
+  },
+  "voiceHeardQuestion": "שמעתם את המשפט?",
+  "@voiceHeardQuestion": {
+    "description": "Voice check: ask the parent if they heard the test sentence."
+  },
+  "yes": "כן",
+  "@yes": {
+    "description": "Yes."
+  },
+  "no": "לא",
+  "@no": {
+    "description": "No."
+  },
+  "voiceHeardThanks": "מצוין. הקול עובד.",
+  "@voiceHeardThanks": {
+    "description": "Voice check: the parent heard the test sentence."
+  },
+  "voiceNotHeardHelp": "בדקו את עוצמת הקול של המכשיר. אם עדיין אין קול, פתחו את הגדרות הדיבור.",
+  "@voiceNotHeardHelp": {
+    "description": "Voice check: the parent did not hear the test sentence."
+  },
+  "voiceContinueWithout": "להמשיך בלי קול",
+  "@voiceContinueWithout": {
+    "description": "Button: close the voice check and play without a voice."
+  },
+  "voiceClose": "סגירה",
+  "@voiceClose": {
+    "description": "Button: close the voice check."
+  },
+  "noVoiceTooltip": "אין קול",
+  "@noVoiceTooltip": {
+    "description": "Tooltip of the no-voice icon."
+  },
+  "speakAgainTooltip": "השמעה",
+  "@speakAgainTooltip": {
+    "description": "Tooltip of the speaker button that speaks the text again."
   }
 }

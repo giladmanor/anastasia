@@ -5,9 +5,21 @@ import 'package:anastasia/core/settings/parent_gate_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_tts.dart';
+
+import 'package:anastasia/core/tts/voice_check_store.dart';
+
+/// The app with a fake voice, so that the tests need no platform code.
+AnastasiaApp testApp({ChildProfile profile = ChildProfile.stub}) =>
+    AnastasiaApp(
+      profile: profile,
+      tts: FakeTtsService(),
+      voiceCheckStore: MemoryVoiceCheckStore(),
+    );
+
 void main() {
   testWidgets('The default layout is Hebrew and RTL', (tester) async {
-    await tester.pumpWidget(const AnastasiaApp());
+    await tester.pumpWidget(testApp());
     await tester.pumpAndSettle();
 
     final context = tester.element(find.byType(Scaffold));
@@ -18,7 +30,7 @@ void main() {
   });
 
   testWidgets('The game list opens the cross math placeholder', (tester) async {
-    await tester.pumpWidget(const AnastasiaApp());
+    await tester.pumpWidget(testApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('game_cross_math')));
@@ -28,7 +40,7 @@ void main() {
   });
 
   testWidgets('The settings button opens the parent gate', (tester) async {
-    await tester.pumpWidget(const AnastasiaApp());
+    await tester.pumpWidget(testApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('settingsButton')));
@@ -41,12 +53,12 @@ void main() {
     tester,
   ) async {
     const boy = ChildProfile(id: 'b', gender: Gender.male);
-    await tester.pumpWidget(const AnastasiaApp(profile: boy));
+    await tester.pumpWidget(testApp(profile: boy));
     await tester.pumpAndSettle();
     expect(find.text('שלום! בוא נפתור תשבץ מספרים.'), findsOneWidget);
 
     const girl = ChildProfile(id: 'g', gender: Gender.female);
-    await tester.pumpWidget(const AnastasiaApp(profile: girl));
+    await tester.pumpWidget(testApp(profile: girl));
     await tester.pumpAndSettle();
     expect(find.text('שלום! בואי נפתור תשבץ מספרים.'), findsOneWidget);
   });

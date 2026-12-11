@@ -913,7 +913,7 @@ Open questions for game 2:
 |---|-----------|--------|
 | M0 | Brief approved | Done (draft 5). Git repository and public GitHub repository. |
 | M1 | Project skeleton | Done. Flutter project, RTL shell, l10n with gender forms, CI for macOS and Android, MIT license, asset license check, secret check. Local unsigned macOS build. |
-| M2 | Voice | `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix. Test on the Tab A9+. |
+| M2 | Voice | Done, except the test on the Tab A9+ (pending). `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix, speech of math expressions. Carmit speaks on macOS. |
 | M3 | Curriculum and puzzle logic | Skill and level loader, cross-math generator (mixed `+` and `−`) and solver, unit tests (one solution, skill rules). No UI. |
 | M4 | Cross-math UI | Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the full feedback table of 5.8. |
 | M5 | Profiles and settings | Profiles, parent gate, settings, progress screen, rules-based adaptation, soft time limit (default 20 minutes). |

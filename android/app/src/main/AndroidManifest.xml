@@ -41,5 +41,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Android 11 and later: the app must declare that it uses a TTS engine.
+             Without this query, the app cannot see the TTS engines.
+             See reference/hebrew_tts/android/AndroidManifest-tts-queries.xml. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 </manifest>

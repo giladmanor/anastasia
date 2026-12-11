@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../tts/tts_scope.dart';
+import 'voice_check_screen.dart';
 
 /// A placeholder for the parent gate. The gate protects the settings.
 ///
-/// M5 adds the real gate: hold the two circles for 3 seconds.
+/// M5 adds the real gate: hold the two circles for 3 seconds. Until then, the
+/// screen has the voice buttons of the settings (brief, section 5.11).
 class ParentGateScreen extends StatelessWidget {
   const ParentGateScreen({super.key});
 
@@ -32,6 +35,31 @@ class ParentGateScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(l10n.comingSoon),
+            const SizedBox(height: 32),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
+              children: [
+                FilledButton.icon(
+                  key: const Key('testVoiceButton'),
+                  icon: const Icon(Icons.volume_up),
+                  label: Text(l10n.voiceTestButton),
+                  onPressed: () =>
+                      TtsScope.of(context).speak(l10n.voiceTestSentence),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('voiceCheckButton'),
+                  icon: const Icon(Icons.record_voice_over),
+                  label: Text(l10n.voiceCheckTitle),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const VoiceCheckScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
