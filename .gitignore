@@ -70,3 +70,6 @@ migrate_working_dir/
 app.*.symbols
 app.*.map.json
 **/dgph
+
+# The worktrees of Claude Code agents.
+.claude/worktrees/

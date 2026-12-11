@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/theme.dart';
 import '../../../core/ui/math_expression.dart';
 import '../logic/puzzle.dart';
 import 'cross_math_controller.dart';
@@ -232,6 +233,18 @@ class _NumberCell extends StatelessWidget {
         ? scheme.surface
         : (isBlank ? scheme.primaryContainer : scheme.surfaceContainerHighest);
 
+    // The edge shows the state (selected, highlighted, open). The stitches
+    // are inside the edge, so they do not hide the state.
+    final edgeWidth = selected || highlighted ? 4.0 : 2.0;
+    final radius = BorderRadius.circular(size * 0.18);
+    final small = ThemePackTheme.of(context).stitches.small;
+    final stitches = ShapeDecoration(
+      shape: StitchedBorder(
+        borderRadius: radius,
+        stitch: small.copyWith(inset: edgeWidth + small.inset),
+      ),
+    );
+
     final tile = TickAnimation(
       tick: waveTick,
       duration: const Duration(milliseconds: 900),
@@ -245,14 +258,14 @@ class _NumberCell extends StatelessWidget {
           margin: EdgeInsets.all(size * 0.04),
           decoration: BoxDecoration(
             color: Color.lerp(fill, Colors.amber.shade300, glow * 0.8),
-            borderRadius: BorderRadius.circular(size * 0.18),
+            borderRadius: radius,
             border: Border.all(
               color: selected
                   ? scheme.primary
                   : highlighted
                   ? Colors.amber.shade700
                   : (open ? scheme.outline : Colors.transparent),
-              width: selected || highlighted ? 4 : 2,
+              width: edgeWidth,
             ),
             boxShadow: selected
                 ? [
@@ -264,6 +277,7 @@ class _NumberCell extends StatelessWidget {
                   ]
                 : null,
           ),
+          foregroundDecoration: stitches,
           child: Center(child: content),
         );
       },

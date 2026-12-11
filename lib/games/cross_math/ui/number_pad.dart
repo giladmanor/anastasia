@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/theme.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// The large number pad: 0–9, delete, and "OK" (brief, section 5.4).
@@ -43,8 +44,11 @@ class NumberPad extends StatelessWidget {
             style: FilledButton.styleFrom(
               padding: EdgeInsets.zero,
               backgroundColor: color,
-              shape: RoundedRectangleBorder(
+              // A light felt key: rose thread, not the cream thread of the
+              // filled buttons.
+              shape: StitchedBorder(
                 borderRadius: BorderRadius.circular(keySize * 0.25),
+                stitch: ThemePackTheme.of(context).stitches.onLight,
               ),
             ),
             onPressed: enabled ? onPressed : null,

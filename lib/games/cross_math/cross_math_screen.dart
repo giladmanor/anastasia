@@ -8,6 +8,7 @@ import '../../core/curriculum/curriculum.dart';
 import '../../core/curriculum/curriculum_assets.dart';
 import '../../core/events/game_event_scope.dart';
 import '../../core/profiles/profile.dart';
+import '../../core/theme/theme.dart';
 import '../../core/tts/speech_text.dart';
 import '../../core/tts/tts_scope.dart';
 import '../../core/ui/child_text.dart';
@@ -336,13 +337,10 @@ class _MessageBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = theme.textTheme.headlineSmall;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(24),
-      ),
+    return Stitched(
+      color: theme.colorScheme.secondaryContainer,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Row(
         children: [
           IconButton(
@@ -436,7 +434,13 @@ class _NextGridButton extends StatelessWidget {
       dimension: size,
       child: FilledButton(
         key: const Key('nextGridButton'),
-        style: FilledButton.styleFrom(shape: const CircleBorder()),
+        // A round felt button. A large radius gives a circle.
+        style: FilledButton.styleFrom(
+          shape: StitchedBorder(
+            borderRadius: BorderRadius.circular(1000),
+            stitch: ThemePackTheme.of(context).stitches.onDark,
+          ),
+        ),
         onPressed: onPressed,
         // In the RTL layout, this arrow points to the left: forward.
         child: Semantics(
@@ -463,17 +467,29 @@ class _StarCounter extends StatelessWidget {
         duration: const Duration(milliseconds: 600),
         builder: (context, t) => Transform.scale(
           scale: 1 + 0.4 * sin(t * pi),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.star_rounded, color: Colors.amber.shade600, size: 36),
-              const SizedBox(width: 4),
-              Text(
-                '$stars',
-                key: const Key('starCount'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ],
+          // A small felt chip with stitches.
+          child: Stitched(
+            color: Theme.of(context).colorScheme.surface,
+            surface: StitchSurface.small,
+            borderRadius: BorderRadius.circular(18),
+            elevation: 1.5,
+            padding: const EdgeInsets.fromLTRB(10, 4, 14, 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.star_rounded,
+                  color: Colors.amber.shade600,
+                  size: 36,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$stars',
+                  key: const Key('starCount'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ],
+            ),
           ),
         ),
       ),
