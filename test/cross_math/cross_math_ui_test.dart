@@ -11,6 +11,7 @@ import 'package:anastasia/games/cross_math/logic/generator.dart';
 import 'package:anastasia/games/cross_math/logic/hints.dart';
 import 'package:anastasia/games/cross_math/logic/puzzle.dart';
 import 'package:anastasia/games/cross_math/logic/solver.dart';
+import 'package:anastasia/games/cross_math/ui/grid_board.dart';
 import 'package:anastasia/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,9 +51,14 @@ class TestGame {
   List<GameEvent> eventsOf(String type) =>
       events.where((e) => e.type == type).toList();
 
-  Future<void> start(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1920, 1200);
-    tester.view.devicePixelRatio = 1.5;
+  /// Starts the game. The default size is the Tab A9+ in landscape.
+  Future<void> start(
+    WidgetTester tester, {
+    Size size = const Size(1920, 1200),
+    double pixelRatio = 1.5,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = pixelRatio;
     addTearDown(tester.view.reset);
     await tts.checkVoice();
     bus.events.listen(events.add);
@@ -83,7 +89,8 @@ class TestGame {
     await tester.pumpAndSettle();
   }
 
-  /// Taps the cell, types the value on the pad, and taps "OK".
+  /// Taps the cell and types the value on the pad. The game checks the value
+  /// at once, with no "OK", when it has the digits of the correct value.
   Future<void> enter(WidgetTester tester, Cell cell, int value) async {
     await tester.tap(find.byKey(Key('cell_${cell.id}')));
     await tester.pump();
@@ -91,8 +98,14 @@ class TestGame {
       await tester.tap(find.byKey(Key('pad_$digit')));
       await tester.pump();
     }
-    await tester.tap(find.byKey(const Key('pad_ok')));
     await tester.pumpAndSettle();
+  }
+
+  /// A wrong value with the same number of digits as the value of [cell].
+  int wrongValue(Cell cell) {
+    final value = puzzle.solution[cell]!;
+    final last = value % 10;
+    return value - last + (last + 1) % 10;
   }
 
   /// The blanks in the order of the solver.
@@ -134,10 +147,20 @@ void main() {
         findsOneWidget,
       );
     }
-    // The first operand of row 0 is on the left of its result.
-    final left = tester.getCenter(find.byKey(const Key('cell_r0c0')));
-    final right = tester.getCenter(find.byKey(const Key('cell_r0c2')));
+    // The first operand of an across equation is on the left of its result.
+    final across = game.puzzle.equations.firstWhere(
+      (e) => e.line.axis == LineAxis.across,
+    );
+    final left = tester.getCenter(
+      find.byKey(Key('cell_${across.cells.first.id}')),
+    );
+    final right = tester.getCenter(
+      find.byKey(Key('cell_${across.cells.last.id}')),
+    );
     expect(left.dx, lessThan(right.dx));
+    // The grid has 10 or more equations.
+    expect(game.puzzle.equations.length, greaterThanOrEqualTo(10));
+    expect(find.byKey(Key('sign_${across.line.id}_0')), findsOneWidget);
     // A subtraction shows U+2212, not the hyphen.
     final hasSub = game.puzzle.equations.any(
       (e) => e.operation == Operation.sub,
@@ -175,7 +198,7 @@ void main() {
     // The first correct value always gets a voice line, never a wrong line.
     expect(game.tts.spoken.length, spokenBefore + 1);
     expect(femaleWrongLines, isNot(contains(game.tts.spoken.last)));
-    if (game.eventsOf(GameEventType.lineComplete).isEmpty) {
+    if (game.eventsOf(GameEventType.equationComplete).isEmpty) {
       expect(femalePraiseLines, contains(game.tts.spoken.last));
     }
   });
@@ -186,7 +209,7 @@ void main() {
     final game = TestGame('level_03', 1);
     await game.start(tester);
     final cell = game.solveOrder.first;
-    final wrong = game.puzzle.solution[cell]! + 1;
+    final wrong = game.wrongValue(cell);
 
     await game.enter(tester, cell, wrong);
     expect(femaleWrongLines, contains(game.tts.spoken.last));
@@ -248,7 +271,7 @@ void main() {
     // A correct value after a hint gets a star and praise for the effort.
     await game.enter(tester, plan.cell, plan.answer);
     expect(find.byKey(Key('star_${plan.cell.id}')), findsOneWidget);
-    if (game.eventsOf(GameEventType.lineComplete).isEmpty) {
+    if (game.eventsOf(GameEventType.equationComplete).isEmpty) {
       expect(game.tts.spoken.last, 'הצלחת! כל הכבוד על ההתמדה.');
     }
   });
@@ -265,7 +288,7 @@ void main() {
     final done = game.eventsOf(GameEventType.gridComplete).single;
     expect(done.data['first_try_correct_pct'], 100);
     expect(done.data['grid'], game.puzzle.id);
-    expect(game.eventsOf(GameEventType.lineComplete), isNotEmpty);
+    expect(game.eventsOf(GameEventType.equationComplete), isNotEmpty);
     expect(game.sounds.played, contains(SoundEffect.gridComplete));
     expect(game.tts.spoken.last, endsWith('רוצה עוד תשבץ? לחצי על החץ.'));
     expect(find.byKey(const Key('starCount')), findsOneWidget);
@@ -322,7 +345,7 @@ void main() {
     final equation = game.puzzle.equations.firstWhere(
       (e) => e.cells.any(game.puzzle.blanks.contains),
     );
-    await tester.tap(find.byKey(Key('speak_${equation.line.id}')));
+    await tester.tap(find.byKey(Key('sign_${equation.line.id}_1')));
     await tester.pumpAndSettle();
     expect(game.tts.spoken.last, contains('כמה'));
     expect(game.tts.spoken.last, endsWith('?'));
@@ -332,7 +355,9 @@ void main() {
   testWidgets('The keyboard enters a value on macOS', (tester) async {
     final game = TestGame('level_03', 1);
     await game.start(tester);
-    final cell = game.solveOrder.first;
+    final cell = game.solveOrder.firstWhere(
+      (c) => game.puzzle.solution[c]! >= 10,
+    );
     await tester.tap(find.byKey(Key('cell_${cell.id}')));
     await tester.pump();
     const digitKeys = [
@@ -354,10 +379,24 @@ void main() {
     for (final digit in '$value'.split('')) {
       await tester.sendKeyEvent(digitKeys[int.parse(digit)]);
     }
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     final answer = game.eventsOf(GameEventType.gridAnswer).single;
     expect(answer.data['correct'], isTrue);
+    // Enter submits a value that is too short.
+    final next = game.solveOrder.firstWhere(
+      (c) => c != cell && game.puzzle.solution[c]! >= 10,
+    );
+    await tester.tap(find.byKey(Key('cell_${next.id}')));
+    await tester.pump();
+    // Only the first digit of the answer: the game waits for Enter.
+    final first = '${game.puzzle.solution[next]!}'[0];
+    await tester.sendKeyEvent(digitKeys[int.parse(first)]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(
+      game.eventsOf(GameEventType.gridAnswer).last.data['correct'],
+      isFalse,
+    );
   });
 
   testWidgets('A boy gets the masculine form', (tester) async {
@@ -365,7 +404,7 @@ void main() {
     await game.start(tester);
     expect(game.tts.spoken.last, 'מלא את המספרים החסרים.');
     final cell = game.solveOrder.first;
-    await game.enter(tester, cell, game.puzzle.solution[cell]! + 1);
+    await game.enter(tester, cell, game.wrongValue(cell));
     expect({
       'כמעט! בוא ננסה שוב.',
       'כמעט! נסה שוב.',
@@ -387,4 +426,50 @@ void main() {
     );
     expect(game.eventsOf(GameEventType.hintUsed), isEmpty);
   });
+
+  testWidgets('The game accepts a correct value with no OK; OK submits a '
+      'short value', (tester) async {
+    final game = TestGame('level_03', 1);
+    await game.start(tester);
+    final cell = game.solveOrder.firstWhere(
+      (c) => game.puzzle.solution[c]! >= 10,
+    );
+    final digits = '${game.puzzle.solution[cell]!}';
+    await tester.tap(find.byKey(Key('cell_${cell.id}')));
+    await tester.pump();
+    await tester.tap(find.byKey(Key('pad_${digits[0]}')));
+    await tester.pump();
+    // One digit of two: no check yet.
+    expect(game.eventsOf(GameEventType.gridAnswer), isEmpty);
+    await tester.tap(find.byKey(const Key('pad_ok')));
+    await tester.pumpAndSettle();
+    final answer = game.eventsOf(GameEventType.gridAnswer).single;
+    expect(answer.data['correct'], isFalse);
+    expect(femaleWrongLines, contains(game.tts.spoken.last));
+
+    await game.enter(tester, cell, int.parse(digits));
+    expect(
+      game.eventsOf(GameEventType.gridAnswer).last.data['correct'],
+      isTrue,
+    );
+  });
+
+  for (final (name, size, ratio) in [
+    ('the smallest Mac window', const Size(960, 600), 1.0),
+    ('a large Mac screen', const Size(3024, 1890), 2.0),
+  ]) {
+    testWidgets('The largest grids fit $name', (tester) async {
+      for (final seed in [0, 1, 2]) {
+        final game = TestGame('level_06', seed);
+        await game.start(tester, size: size, pixelRatio: ratio);
+        expect(tester.takeException(), isNull);
+        final board = tester.getRect(find.byType(GridBoard));
+        final screen = Offset.zero & (size / ratio);
+        expect(screen.contains(board.topLeft), isTrue);
+        expect(screen.contains(board.bottomRight - const Offset(1, 1)), isTrue);
+        final pad = tester.getSize(find.byKey(const Key('pad_5')));
+        expect(pad.width, greaterThanOrEqualTo(56));
+      }
+    });
+  }
 }

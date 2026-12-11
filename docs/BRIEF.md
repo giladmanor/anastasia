@@ -196,57 +196,82 @@ adaptation (section 7) moves the child between difficulty steps inside the allow
 
 ### 5.1 The puzzle
 
-Cross math is a grid. Each row and each column is an equation. Some cells are blank. The child
-fills each blank cell with the correct number.
+Cross math is a crossword of equations. Each equation has the form `a op b = c`. An across
+equation goes from left to right. A down equation goes from top to bottom. Two equations share a
+number where they cross. All the equations make one connected structure. Some numbers are blank.
+The child fills each blank cell with the correct number.
 
-Example (3 × 3 grid of numbers, 2 row equations and 2 column equations):
+Example (a small part of a grid; the real grid has 10 to 15 equations):
 
 ```
  25  +  13  =  38
-  +      −
- 14  +   6  =  20
-  =      =
- 39      7
+  +             −
+ 14             26
+  =             =
+ 39  −  27  =  12
 ```
 
-In the puzzle, some of the numbers are blank. The child completes them.
-
+- One grid has 10 to 15 equations (the level gives the limits).
 - Each cell holds a whole number (one, two, or three digits). A cell is not a single digit.
+- The signs and the "=" cells are fixed. Only number cells can be blank.
 - The operations in v1 are `+` and `−` only. A later version can add `×` and `:`.
 - No negative numbers. All values are from 0 to 999.
-- One grid can mix `+` and `−`.
+- One grid mixes `+` and `−`.
 
 ### 5.2 Grid generation
 
-1. Select a grid template (layout of the equations).
-2. Select the skills of each equation from the current level.
-3. Generate a full solution. Each equation must obey its skill (ranges, carry or borrow).
-4. Select the blank cells.
-5. Run a solver. The solver must find exactly one solution. It fills, again and again, each
-   equation that has only one blank. If cells stay blank, or there are two solutions, go back to
-   step 4.
-6. Keep the generator deterministic with a seed. A test can then repeat each puzzle.
+1. Make a new crossword layout with the number of equations of the level. Start with one across
+   equation. Then add, again and again, an equation that crosses a number of an earlier equation
+   at a right angle. The layout rules:
+   - Two numbers that are next to each other must be in the same equation. Thus the child
+     cannot read a false equation, and two equations do not touch end to end.
+   - Each equation shares at most two of its three cells.
+   - The layout fits in 8 rows × 10 columns of numbers (the tablet screen in landscape).
+2. Fill the full solution. For each equation, select a skill of the current level and values
+   that obey the skill (ranges, carry or borrow, no negative numbers). A search goes back if an
+   equation has no valid value. Equations with a zero or two equal numbers come last.
+3. Remove as many numbers as possible. Try to blank each number cell, in a random order. Keep a
+   blank only if the solver still fills all the blanks. The solver fills, again and again, each
+   equation that has only one blank. Thus the child can always solve the grid step by step,
+   without a guess, and the grid has exactly one solution. Repeat until a pass removes nothing.
+4. If a layout or a fill fails, try a new layout.
+5. Keep the generator deterministic with a seed. A test can then repeat each puzzle.
 
-Unit tests check that each generated puzzle has one solution and obeys its skills.
+Each blank needs its own equation, so a grid has at most one blank for each equation. The
+maximal removal gives this number in almost all grids: 10 to 15 blanks and about 12 to 15 given
+numbers. Unit tests check that each grid has one solution, that the removal is maximal, that
+the layout obeys the rules, and that each equation obeys its skill.
 
 ### 5.3 Difficulty controls
 
 | Control | Easy | Hard |
 |---------|------|------|
-| Grid size | 1 row + 1 column equation (2 equations) | 3 × 3 equations |
-| Number of blanks | 1–2 | 5 or more |
-| Blank position | Result cells only | Operands and results; chains that need an order |
+| Number of equations | 10–11 | 13–15 |
 | Number size | 2-digit | 3-digit |
 | Carry or borrow | None | Required |
-| Hints | Always shown | On request |
+| Hints | Always shown (a first equation at the start) | On request |
+
+The blanks are always the maximal set (see 5.2).
 
 ### 5.4 Input
 
-- The child taps a blank cell. A large number pad opens. The pad has 0–9, delete, and "OK".
+- The child taps a blank cell. A large number pad is on the side of the board. The pad has
+  0–9, delete, and "OK".
 - The cell shows the number while the child types it. The maximum length is 3 digits.
+- The app accepts the number at once when it is correct. The child does not need "OK".
+- When the number has as many digits as the correct number (or 3 digits) and is wrong, the app
+  gives the gentle wrong response at once. "OK" and Enter can also submit a shorter number.
+- After a correct number, the app selects the next cell only if a crossing equation now has one
+  blank. If not, the child selects a cell.
 - On macOS, the keyboard works also: digits, Backspace, Enter, and the arrow keys.
-- The app checks each cell when the child enters it (at "OK" or Enter). Each check gives a
-  response at once (see 5.8).
+- Each check gives a response at once (see 5.8).
+
+### 5.4.1 Full screen
+
+- The game uses the full screen. The board scales to all the space next to the number pad.
+- macOS: the window opens with the size of the visible screen area. Real full screen is
+  available (Control-Command-F).
+- Android: landscape, immersive full screen (the system bars are hidden).
 
 ### 5.5 RTL rule for the grid
 
@@ -258,8 +283,9 @@ Unit tests check that each generated puzzle has one solution and obeys its skill
 
 ### 5.6 Voice
 
-- A tap on the speaker icon of a row or a column reads the equation from left to right. A blank
-  cell is read as "כמה". Example: "עשרים וחמש ועוד כמה שווה שלושים ושמונה?"
+- A tap on a sign or on the "=" of an equation reads the equation, from left to right (across)
+  or from top to bottom (down). A blank cell is read as "כמה". Example: "עשרים וחמש ועוד כמה
+  שווה שלושים ושמונה?"
 - A long press on a cell reads its number.
 - The voice reads each instruction, the feedback, and the hints.
 
@@ -269,7 +295,8 @@ Hints come in steps. Each step gives more help:
 
 1. Highlight an equation that has only one blank. "נתחיל מהשורה הזאת."
 2. Read the equation aloud.
-3. Show a helper: tens and units blocks, or a number line.
+3. Show a helper: the calculation that gives the missing number (for example `38 − 25 = ?`).
+   Tens and units blocks or a number line are a later option.
 4. Show the first digit of the answer.
 
 The game records the hints that the child used. The adaptation uses this data.
@@ -288,7 +315,7 @@ no "buzzer", no red X, no lost points, and no sad character.
 | Second wrong try on the same cell | The game offers a hint (see 5.7). | Soft "boop" | "רוצה רמז? הנה עזרה קטנה." |
 | Hint used | The helper appears with a friendly animation. | Magic sound | "נתחיל מהעשרות." |
 | Cell correct after a hint | The same as a correct cell, plus a small star. | Chime | "הצלחת! כל הכבוד על ההתמדה." |
-| Row or column complete | The full row or column lights up, and a wave of color goes along it. | Short melody | "השורה מוכנה!" |
+| Equation complete | The full equation lights up, and a wave of color goes along it. | Short melody | "התרגיל מוכן!" |
 | Streak (3, 5, 10 correct cells in a row) | A theme character flies across the screen. Bigger effect for a longer streak. | Rising notes | "שלוש ברצף! את אלופה!" |
 | Grid complete | Full-screen celebration from the theme. Stars fly into the star counter. | Fanfare | "פתרת את כל התשבץ! איזה יופי!" |
 | New sticker or decoration | The sticker flies into the album. | Sparkle | "קיבלת מדבקה חדשה!" |
@@ -509,7 +536,7 @@ the app ID, the profile ID, and a small data object.
 | `cell_wrong` | cell, skill, the wrong value, the correct value, try number |
 | `grid_answer` | `correct` (true or false), `expression` with the value of the child (for example `"47 + 38 = 85"`), cell, try number. The app sends it for each answer that the child enters in a cell. |
 | `hint_used` | cell, hint step |
-| `line_complete` | row or column, skill |
+| `equation_complete` | equation, skill |
 | `streak` | length |
 | `grid_complete` | grid ID, correct at first try (%), hints, time |
 | `break_suggested`, `break_taken` | source (`rules` or `tutor`) |
@@ -915,7 +942,7 @@ Open questions for game 2:
 | M1 | Project skeleton | Done. Flutter project, RTL shell, l10n with gender forms, CI for macOS and Android, MIT license, asset license check, secret check. Local unsigned macOS build. |
 | M2 | Voice | Done, except the test on the Tab A9+ (pending). `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix, speech of math expressions. Carmit speaks on macOS. |
 | M3 | Curriculum and puzzle logic | Done. Skill and level loader with validation (`lib/core/curriculum/`), 8 skills and 6 levels in `curriculum/`, cross-math generator (mixed `+` and `−`, grid shapes `l2`, `u3`, `grid4`, `grid6`) and solver, unit tests (one solution, skill rules). No UI. |
-| M4 | Cross-math UI | Done, except the test on the Tab A9+ (pending). Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the feedback table of 5.8 (the sounds are placeholders until M6; the sticker, break, and tutor rows come with M5, M6, and M8), the next grid with a minimal level rule, game events to the log. |
+| M4 | Cross-math UI | Done, except the test on the Tab A9+ (pending). Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the feedback table of 5.8 (the sounds are placeholders until M6; the sticker, break, and tutor rows come with M5, M6, and M8), the next grid with a minimal level rule, game events to the log. After the first try by the user: crossword grids with 10–15 equations and the maximal removal of numbers, the check without "OK", and full screen. |
 | M5 | Profiles and settings | Profiles, parent gate, settings, progress screen, rules-based adaptation, soft time limit (default 20 minutes). |
 | M6 | Theme and audio | Style guide and asset pipeline (phase 1), felt unicorn theme with colors and textures only (AI images with FLUX.1 [schnell], reviewed, recorded in `LICENSES.md`), music, "waiting" song, sound effects, ducking. |
 | M7 | Family test 1 | Test with the child on the Mac and the tablet, with the rules only. Fix problems. |

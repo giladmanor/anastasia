@@ -8,8 +8,7 @@ skills:                   # the skill of each equation comes from this list, by 
   - {id: add_2d_no_carry, weight: 1}
   - {id: sub_2d_no_borrow, weight: 1}
 cross_math:
-  shape: grid4               # l2 | u3 | grid4 | grid6 (see lib/games/cross_math/logic/grid_shape.dart)
-  blanks: {min: 2, max: 3}
-  blank_cells: any          # results | any
-  chain: false               # true: a blank needs a different blank first
-  hints: on_request            # always | on_request
+  # The number of equations in one grid. The game makes a new crossword
+  # layout for each grid, and removes as many numbers as it can.
+  equations: {min: 11, max: 13}
+  hints: on_request             # always | on_request

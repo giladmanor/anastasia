@@ -19,7 +19,7 @@ placeholder, and the spoken greeting on the home screen.
 
 M3 added the curriculum data (`curriculum/skills/`, `curriculum/levels/`), the loader and the
 validation (`lib/core/curriculum/`), and the cross-math logic (`lib/games/cross_math/logic/`):
-the grid shapes, the puzzle model, the generator, and the solver. The logic is pure Dart.
+the layout, the puzzle model, the generator, and the solver. The logic is pure Dart.
 
 M4 added the game screen (`lib/games/cross_math/cross_math_screen.dart` and `ui/`): the LTR
 grid, the number pad, the keyboard on macOS, the check of each cell, the stepped hints, the
@@ -32,6 +32,18 @@ round state is in `logic/round.dart` and `logic/hints.dart`. M4 also added:
   adds the theme sounds. The game already calls `play` at each feedback event.
 - `lib/core/adapt/`: `GridResult` and the minimal `LevelRules` (up, stay, or down after two
   grids). M5 adds the mastery data and the full rules.
+
+After the first try by the user, the game changed (brief, 5.1 to 5.4.1):
+
+- A grid is a crossword of 10 to 15 equations (`logic/layout.dart`,
+  `logic/layout_generator.dart`). Each grid has a new layout from the seed.
+- The generator fills the full solution, then removes as many numbers as possible. A blank stays
+  only if the solver (one blank in an equation, again and again) fills all the blanks.
+- The game accepts a correct number at once, with no "OK". A wrong number gets its response
+  when it has as many digits as the correct number.
+- The game uses the full screen: a maximized window on macOS (`MainFlutterWindow.swift`),
+  immersive landscape on Android (`main.dart`, `AndroidManifest.xml`). The game screen has no
+  app bar. The board scales to the free space (`boardUnits` in `ui/grid_board.dart`).
 
 ## Self-contained repository
 
@@ -98,8 +110,9 @@ This repository is self-contained. Do not reference other local repositories.
 - Puzzle logic (generator, solver) is pure Dart with unit tests. Each puzzle must have exactly
   one solution.
 - A skill file uses `carry` (or `borrow` for `sub`): `none`, `allowed`, or `required`. Addition
-  accepts the operands in the two orders. The `cross_math` section of a level gives the grid
-  shape, the number of blanks, the blank cells (`results` or `any`), `chain`, and `hints`.
+  accepts the operands in the two orders. The `cross_math` section of a level gives the number
+  of equations (`equations: {min, max}`, from 2 to 15) and `hints` (`always` or `on_request`).
+  The blanks are always the maximal set, so the level does not give them.
 - The app finds each YAML file in the asset folders at run time. A new data file needs no code
   change. `Curriculum.parse` gives all the data errors in one exception.
 

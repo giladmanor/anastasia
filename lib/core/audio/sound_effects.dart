@@ -11,7 +11,7 @@ enum SoundEffect {
   correct,
   wrong,
   hint,
-  lineComplete,
+  equationComplete,
   streak,
   gridComplete,
 }

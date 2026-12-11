@@ -168,7 +168,7 @@ class CrossMathController extends ChangeNotifier {
     _emit(GameEventType.gridStart, {
       'grid': puzzle.id,
       'level': _level.id,
-      'shape': puzzle.shape.id,
+      'equations': puzzle.equations.length,
       'skills': [for (final e in puzzle.equations) e.skillId],
       'blanks': puzzle.blanks.length,
     });
@@ -185,7 +185,7 @@ class CrossMathController extends ChangeNotifier {
     _say(Utterance(lines));
   }
 
-  GenderedString _startLine(Line line) => line.axis == LineAxis.row
+  GenderedString _startLine(Line line) => line.axis == LineAxis.across
       ? FeedbackLines.hintStartRow
       : FeedbackLines.hintStartColumn;
 
@@ -230,6 +230,18 @@ class CrossMathController extends ChangeNotifier {
     if (best != null) select(best);
   }
 
+  /// The next cell after a correct value in [cell]: the open cell of an
+  /// equation of [cell], if that equation has only one open cell. The child
+  /// can solve this cell now. If there is no such cell, returns null, and the
+  /// child selects a cell.
+  Cell? _nextAfter(Cell cell) {
+    for (final equation in puzzle.equationsOf(cell)) {
+      final open = equation.cells.where(isOpen).toList();
+      if (open.length == 1) return open.single;
+    }
+    return null;
+  }
+
   Cell? _firstOpen() {
     final open = _round.open.toList()
       ..sort((a, b) => a.row != b.row ? a.row - b.row : a.col - b.col);
@@ -237,12 +249,23 @@ class CrossMathController extends ChangeNotifier {
   }
 
   /// Adds a digit to the selected cell. The maximum is 3 digits.
+  ///
+  /// The game accepts the value at once when it is correct: the child does
+  /// not need "OK". When the value has as many digits as the correct value
+  /// (or 3 digits) and is wrong, the game gives the wrong response.
   void typeDigit(int digit) {
-    if (selected == null || gridComplete) return;
+    final cell = selected;
+    if (cell == null || gridComplete) return;
     if (typed == '0') typed = '';
     if (typed.length >= 3) return;
     typed += '$digit';
     sounds.play(SoundEffect.tap);
+    final expected = puzzle.solution[cell]!;
+    final value = int.parse(typed);
+    if (value == expected || typed.length >= '$expected'.length) {
+      submit();
+      return;
+    }
     notifyListeners();
   }
 
@@ -300,16 +323,14 @@ class CrossMathController extends ChangeNotifier {
 
     for (final equation in outcome.completedLines) {
       lineWaves[equation.line] = ++_tick;
-      _emit(GameEventType.lineComplete, {
-        'line': equation.line.id,
+      _emit(GameEventType.equationComplete, {
+        'equation': equation.line.id,
         'skill': equation.skillId,
       });
-      line = equation.line.axis == LineAxis.row
-          ? FeedbackLines.rowComplete
-          : FeedbackLines.columnComplete;
+      line = FeedbackLines.equationComplete;
     }
     if (outcome.completedLines.isNotEmpty) {
-      sounds.play(SoundEffect.lineComplete);
+      sounds.play(SoundEffect.equationComplete);
     }
     if (highlightedLine != null &&
         puzzle.equationOf(highlightedLine!)!.cells.every((c) => !isOpen(c))) {
@@ -333,7 +354,7 @@ class CrossMathController extends ChangeNotifier {
       return;
     }
     selected = null;
-    final next = _firstOpen();
+    final next = _nextAfter(cell);
     if (next != null) _select(next, sound: false);
     if (line != null) _say(Utterance([line]));
   }
@@ -400,7 +421,7 @@ class CrossMathController extends ChangeNotifier {
   List<String?> _lineTokens(Equation equation) =>
       equation.tokens(_round.values);
 
-  /// Reads an equation aloud (a tap on a sign or on the speaker).
+  /// Reads an equation aloud (a tap on a sign or on "=").
   void readLine(Line line) {
     final equation = puzzle.equationOf(line);
     if (equation == null) return;

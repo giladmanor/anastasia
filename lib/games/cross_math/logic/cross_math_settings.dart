@@ -3,16 +3,6 @@
 library;
 
 import '../../../core/curriculum/level.dart';
-import 'grid_shape.dart';
-
-/// The cells that can be blank.
-enum BlankCells {
-  /// Only the result cells of the equations (easy).
-  results,
-
-  /// Any cell: operands and results.
-  any,
-}
 
 /// When the game shows hints.
 enum HintMode {
@@ -25,27 +15,27 @@ enum HintMode {
 
 /// The difficulty controls of one level (brief, section 5.3).
 ///
-/// The carry and the borrow come from the skills of the level.
+/// The number ranges, the operations, and the carry and the borrow come from
+/// the skills of the level. The generator removes as many numbers as it can,
+/// so the level does not give the number of blanks.
 class CrossMathSettings {
   const CrossMathSettings({
-    required this.shape,
-    required this.blanksMin,
-    required this.blanksMax,
-    required this.blankCells,
-    required this.chain,
+    required this.equationsMin,
+    required this.equationsMax,
     required this.hints,
   });
 
   /// The ID of the level section for this game.
   static const String sectionId = 'cross_math';
 
-  final GridShape shape;
-  final int blanksMin;
-  final int blanksMax;
-  final BlankCells blankCells;
+  /// The limits for the number of equations in one grid.
+  static const int minEquations = 2;
+  static const int maxEquations = 15;
 
-  /// True: at least one blank needs a different blank first.
-  final bool chain;
+  /// The number of equations in a grid, from [equationsMin] to
+  /// [equationsMax].
+  final int equationsMin;
+  final int equationsMax;
   final HintMode hints;
 
   /// Reads the `cross_math` section of [level].
@@ -58,37 +48,20 @@ class CrossMathSettings {
     }
     String where(String field) => 'level ${level.id}: $sectionId.$field';
 
-    final shapeId = data['shape'];
-    if (shapeId is! String) throw FormatException(where('shape'));
-    final GridShape shape;
-    try {
-      shape = GridShape.byId(shapeId);
-    } on ArgumentError {
-      throw FormatException('${where('shape')}: unknown shape "$shapeId"');
+    final equations = data['equations'];
+    if (equations is! Map ||
+        equations['min'] is! int ||
+        equations['max'] is! int) {
+      throw FormatException('${where('equations')}: give "min" and "max"');
     }
-
-    final blanks = data['blanks'];
-    if (blanks is! Map || blanks['min'] is! int || blanks['max'] is! int) {
-      throw FormatException('${where('blanks')}: give "min" and "max"');
-    }
-    final min = blanks['min'] as int;
-    final max = blanks['max'] as int;
-    final cellCount = shape.cells.length;
-    if (min < 1 || max < min || max >= cellCount) {
+    final low = equations['min'] as int;
+    final high = equations['max'] as int;
+    if (low < minEquations || high < low || high > maxEquations) {
       throw FormatException(
-        '${where('blanks')}: give 1 <= min <= max < $cellCount',
+        '${where('equations')}: give $minEquations <= min <= max <= '
+        '$maxEquations',
       );
     }
-
-    final blankCells = switch (data['blank_cells']) {
-      'results' => BlankCells.results,
-      'any' => BlankCells.any,
-      final other => throw FormatException(
-        '${where('blank_cells')}: "$other" is not results or any',
-      ),
-    };
-    final chain = data['chain'] ?? false;
-    if (chain is! bool) throw FormatException(where('chain'));
     final hints = switch (data['hints'] ?? 'on_request') {
       'always' => HintMode.always,
       'on_request' => HintMode.onRequest,
@@ -97,11 +70,8 @@ class CrossMathSettings {
       ),
     };
     return CrossMathSettings(
-      shape: shape,
-      blanksMin: min,
-      blanksMax: max,
-      blankCells: blankCells,
-      chain: chain,
+      equationsMin: low,
+      equationsMax: high,
       hints: hints,
     );
   }

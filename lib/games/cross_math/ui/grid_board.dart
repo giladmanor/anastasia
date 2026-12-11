@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/math_expression.dart';
-import '../../../l10n/app_localizations.dart';
 import '../logic/puzzle.dart';
 import 'cross_math_controller.dart';
 import 'effects.dart';
@@ -12,18 +11,18 @@ import 'effects.dart';
 /// the cell size.
 const double signFactor = 0.5;
 
-/// The size of the speaker column and row, as a part of the cell size.
-const double speakerFactor = 0.7;
+/// The size of the board in cells, for a layout: the numbers, and the signs
+/// between them.
+({double width, double height}) boardUnits(Layout layout) => (
+  width: layout.cols + (layout.cols - 1) * signFactor,
+  height: layout.rows + (layout.rows - 1) * signFactor,
+);
 
-/// The size of the grid in cells: 3 cells, 2 signs, and the speakers.
-const double gridUnits = 3 + 2 * signFactor + speakerFactor;
-
-/// The cross-math grid.
+/// The cross-math board: a crossword of equations.
 ///
-/// The grid is LTR, as in Hebrew schoolbooks (brief, section 5.5). The
-/// numbers are on the even positions of a 5 × 5 layout, and the signs are
-/// between them. The speaker of a row is on its right side. The speaker of a
-/// column is below it.
+/// The board is LTR, as in Hebrew schoolbooks (brief, section 5.5). The
+/// numbers are on the even positions of a token grid, and the signs are
+/// between them. A tap on a sign or on "=" reads the equation.
 class GridBoard extends StatelessWidget {
   const GridBoard({
     super.key,
@@ -37,17 +36,53 @@ class GridBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final puzzle = controller.puzzle;
-    final cells = puzzle.shape.cells;
+    final layout = puzzle.layout;
+    final cells = layout.cells;
     final sign = cellSize * signFactor;
-    final speaker = cellSize * speakerFactor;
+
+    // The sign tokens: (token row, token column) to the equation and the
+    // sign index (0: the operation, 1: "=").
+    final signs = <(int, int), (Equation, int)>{};
+    for (final e in puzzle.equations) {
+      final r = e.line.row * 2;
+      final c = e.line.col * 2;
+      if (e.line.axis == LineAxis.across) {
+        signs[(r, c + 1)] = (e, 0);
+        signs[(r, c + 3)] = (e, 1);
+      } else {
+        signs[(r + 1, c)] = (e, 0);
+        signs[(r + 3, c)] = (e, 1);
+      }
+    }
 
     Widget slot(int r, int c) {
-      final width = c == 5 ? speaker : (c.isEven ? cellSize : sign);
-      final height = r == 5 ? speaker : (r.isEven ? cellSize : sign);
+      Widget? child;
+      if (r.isEven && c.isEven) {
+        final cell = Cell(r ~/ 2, c ~/ 2);
+        if (cells.contains(cell)) {
+          child = _NumberCell(
+            controller: controller,
+            cell: cell,
+            size: cellSize,
+          );
+        }
+      } else {
+        final found = signs[(r, c)];
+        if (found != null) {
+          final (equation, index) = found;
+          child = _Sign(
+            key: Key('sign_${equation.line.id}_$index'),
+            text: index == 0 ? equation.operation.sign : '=',
+            size: cellSize,
+            highlighted: controller.highlightedLine == equation.line,
+            onTap: () => controller.readLine(equation.line),
+          );
+        }
+      }
       return SizedBox(
-        width: width,
-        height: height,
-        child: _content(context, r, c, cells),
+        width: c.isEven ? cellSize : sign,
+        height: r.isEven ? cellSize : sign,
+        child: child,
       );
     }
 
@@ -56,65 +91,31 @@ class GridBoard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var r = 0; r < 6; r++)
+          for (var r = 0; r < layout.rows * 2 - 1; r++)
             Row(
               mainAxisSize: MainAxisSize.min,
-              children: [for (var c = 0; c < 6; c++) slot(r, c)],
+              children: [
+                for (var c = 0; c < layout.cols * 2 - 1; c++) slot(r, c),
+              ],
             ),
         ],
       ),
     );
   }
-
-  Widget? _content(BuildContext context, int r, int c, Set<Cell> cells) {
-    final puzzle = controller.puzzle;
-    // A number cell.
-    if (r < 5 && c < 5 && r.isEven && c.isEven) {
-      final cell = Cell(r ~/ 2, c ~/ 2);
-      if (!cells.contains(cell)) return null;
-      return _NumberCell(controller: controller, cell: cell, size: cellSize);
-    }
-    // A sign of a row equation.
-    if (r < 5 && r.isEven && c.isOdd && c < 5) {
-      final equation = puzzle.equationOf(Line(LineAxis.row, r ~/ 2));
-      if (equation == null) return null;
-      return _Sign(
-        text: c == 1 ? equation.operation.sign : '=',
-        size: cellSize,
-        onTap: () => controller.readLine(equation.line),
-      );
-    }
-    // A sign of a column equation.
-    if (c < 5 && c.isEven && r.isOdd && r < 5) {
-      final equation = puzzle.equationOf(Line(LineAxis.column, c ~/ 2));
-      if (equation == null) return null;
-      return _Sign(
-        text: r == 1 ? equation.operation.sign : '=',
-        size: cellSize,
-        onTap: () => controller.readLine(equation.line),
-      );
-    }
-    // The speaker of a row.
-    if (c == 5 && r < 5 && r.isEven) {
-      final line = Line(LineAxis.row, r ~/ 2);
-      if (puzzle.equationOf(line) == null) return null;
-      return _Speaker(controller: controller, line: line, size: cellSize);
-    }
-    // The speaker of a column.
-    if (r == 5 && c < 5 && c.isEven) {
-      final line = Line(LineAxis.column, c ~/ 2);
-      if (puzzle.equationOf(line) == null) return null;
-      return _Speaker(controller: controller, line: line, size: cellSize);
-    }
-    return null;
-  }
 }
 
 class _Sign extends StatelessWidget {
-  const _Sign({required this.text, required this.size, required this.onTap});
+  const _Sign({
+    super.key,
+    required this.text,
+    required this.size,
+    required this.highlighted,
+    required this.onTap,
+  });
 
   final String text;
   final double size;
+  final bool highlighted;
   final VoidCallback onTap;
 
   @override
@@ -128,34 +129,11 @@ class _Sign extends StatelessWidget {
           style: TextStyle(
             fontSize: size * 0.38,
             fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: highlighted
+                ? Colors.amber.shade800
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Speaker extends StatelessWidget {
-  const _Speaker({
-    required this.controller,
-    required this.line,
-    required this.size,
-  });
-
-  final CrossMathController controller;
-  final Line line;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: IconButton(
-        key: Key('speak_${line.id}'),
-        iconSize: size * 0.34,
-        tooltip: AppLocalizations.of(context).readEquationTooltip,
-        icon: const Icon(Icons.volume_up_rounded),
-        onPressed: () => controller.readLine(line),
       ),
     );
   }

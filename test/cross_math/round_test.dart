@@ -4,7 +4,7 @@ import 'package:anastasia/games/cross_math/logic/round.dart';
 import 'package:anastasia/games/cross_math/logic/solver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// grid4 from the brief, section 5.1:
+// Four equations in a 3 × 3 block (the example of the first brief draft):
 //  25 + 13 = 38
 //   +    −
 //  14 +  6 = 20
@@ -15,12 +15,17 @@ const d = Cell(1, 0), e = Cell(1, 1), f = Cell(1, 2);
 const g = Cell(2, 0), h = Cell(2, 1);
 
 Puzzle briefPuzzle(Set<Cell> blanks) => Puzzle(
-  shape: GridShape.byId('grid4'),
+  layout: Layout(const [
+    Line(LineAxis.across, 0, 0),
+    Line(LineAxis.across, 1, 0),
+    Line(LineAxis.down, 0, 0),
+    Line(LineAxis.down, 0, 1),
+  ]),
   equations: const [
-    Equation(Line(LineAxis.row, 0), Operation.add, 'add'),
-    Equation(Line(LineAxis.row, 1), Operation.add, 'add'),
-    Equation(Line(LineAxis.column, 0), Operation.add, 'add'),
-    Equation(Line(LineAxis.column, 1), Operation.sub, 'sub'),
+    Equation(Line(LineAxis.across, 0, 0), Operation.add, 'add'),
+    Equation(Line(LineAxis.across, 1, 0), Operation.add, 'add'),
+    Equation(Line(LineAxis.down, 0, 0), Operation.add, 'add'),
+    Equation(Line(LineAxis.down, 0, 1), Operation.sub, 'sub'),
   ],
   solution: {a: 25, b: 13, c: 38, d: 14, e: 6, f: 20, g: 39, h: 7},
   blanks: blanks,
@@ -48,7 +53,7 @@ void main() {
       final right = round.enter(c, 38);
       expect(right.correct, isTrue);
       expect(right.tryNumber, 2);
-      expect(right.completedLines.map((e) => e.line.id), ['row0']);
+      expect(right.completedLines.map((e) => e.line.id), ['across_r0c0']);
       expect(right.gridComplete, isFalse);
       expect(round.open, {h});
     });
@@ -75,7 +80,7 @@ void main() {
       final last = round.enter(h, 7);
       expect(last.streak, 1);
       expect(last.gridComplete, isTrue);
-      expect(last.completedLines.map((e) => e.line.id), ['column1']);
+      expect(last.completedLines.map((e) => e.line.id), ['down_r0c1']);
     });
 
     test('the result counts the first tries and the hints', () {
@@ -132,8 +137,8 @@ void main() {
       final values = puzzle.solution;
       HintPlan plan(Cell cell, Line line) =>
           HintPlan(puzzle.equationOf(line)!, cell, values[cell]!);
-      const row0 = Line(LineAxis.row, 0);
-      const column1 = Line(LineAxis.column, 1);
+      const row0 = Line(LineAxis.across, 0, 0);
+      const column1 = Line(LineAxis.down, 0, 1);
       // 25 + ? = 38 gives 38 − 25 = ?.
       expect(plan(b, row0).helperTokens(values), ['38', '−', '25', '=', null]);
       // ? + 13 = 38 gives 38 − 13 = ?.

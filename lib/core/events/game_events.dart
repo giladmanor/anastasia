@@ -14,7 +14,7 @@ abstract final class GameEventType {
   static const String cellWrong = 'cell_wrong';
   static const String gridAnswer = 'grid_answer';
   static const String hintUsed = 'hint_used';
-  static const String lineComplete = 'line_complete';
+  static const String equationComplete = 'equation_complete';
   static const String streak = 'streak';
   static const String gridComplete = 'grid_complete';
 }

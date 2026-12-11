@@ -34,9 +34,8 @@ abstract final class FeedbackLines {
       l.hintStartColumn(g);
   static String hintListen(AppLocalizations l, String g) => l.hintListen(g);
   static String hintHelper(AppLocalizations l, String g) => l.hintHelper(g);
-  static String rowComplete(AppLocalizations l, String g) => l.rowComplete(g);
-  static String columnComplete(AppLocalizations l, String g) =>
-      l.columnComplete(g);
+  static String equationComplete(AppLocalizations l, String g) =>
+      l.equationComplete(g);
   static String nextGridPrompt(AppLocalizations l, String g) =>
       l.nextGridPrompt(g);
   static String levelUp(AppLocalizations l, String g) => l.levelUp(g);

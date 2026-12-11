@@ -206,29 +206,37 @@ class _CrossMathGameState extends State<CrossMathGame> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final c = controller;
     return Focus(
       focusNode: _focus,
       autofocus: true,
       onKeyEvent: _onKey,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.crossMathName),
-          actions: [
-            _StarCounter(stars: c.stars),
-            const SizedBox(width: 16),
-          ],
-        ),
+        // The game uses the full screen: no app bar. The top row has the
+        // back button, the message, and the star counter.
         body: SafeArea(
           child: Stack(
             children: [
               Column(
                 children: [
-                  _MessageBanner(
-                    text: _text(c.message),
-                    tokens: c.message.tokens,
-                    onSpeak: c.repeatMessage,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        BackButton(
+                          onPressed: () => Navigator.maybePop(context),
+                        ),
+                        Expanded(
+                          child: _MessageBanner(
+                            text: _text(c.message),
+                            tokens: c.message.tokens,
+                            onSpeak: c.repeatMessage,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        _StarCounter(stars: c.stars),
+                      ],
+                    ),
                   ),
                   Expanded(child: _board(context)),
                 ],
@@ -253,15 +261,15 @@ class _CrossMathGameState extends State<CrossMathGame> {
     final c = controller;
     return LayoutBuilder(
       builder: (context, box) {
-        // The side panel has the pad (or the next-grid button). The grid
-        // uses the rest of the space.
-        final panelWidth = min(340.0, box.maxWidth * 0.34);
-        final keySize = min(
-          (panelWidth - 24) / 3.4,
-          (box.maxHeight - 32) / 5.8,
-        ).clamp(48.0, 96.0);
-        final gridWidth = box.maxWidth - panelWidth - 32;
-        final cellSize = min(gridWidth, box.maxHeight - 24) / gridUnits;
+        // The side panel has the pad (or the next-grid button). The board
+        // uses all the rest of the space.
+        final keySize = ((box.maxHeight - 24) / 6.0).clamp(56.0, 96.0);
+        final panelWidth = keySize * 3.36 + 32;
+        final units = boardUnits(c.puzzle.layout);
+        final cellSize = min(
+          (box.maxWidth - panelWidth - 24) / units.width,
+          (box.maxHeight - 16) / units.height,
+        ).clamp(32.0, 140.0);
         return Row(
           children: [
             // In the RTL layout, the first child is on the right side.
@@ -302,10 +310,7 @@ class _CrossMathGameState extends State<CrossMathGame> {
             ),
             Expanded(
               child: Center(
-                child: GridBoard(
-                  controller: c,
-                  cellSize: cellSize.clamp(40.0, 160.0),
-                ),
+                child: GridBoard(controller: c, cellSize: cellSize),
               ),
             ),
           ],
@@ -333,7 +338,6 @@ class _MessageBanner extends StatelessWidget {
     final style = theme.textTheme.headlineSmall;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer,

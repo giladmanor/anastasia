@@ -2,10 +2,10 @@
 library;
 
 import '../../../core/curriculum/skill.dart';
-import 'grid_shape.dart';
+import 'layout.dart';
 
 export '../../../core/curriculum/skill.dart' show Operation;
-export 'grid_shape.dart';
+export 'layout.dart';
 
 /// One equation of a puzzle: a line, an operation, and its skill.
 class Equation {
@@ -60,7 +60,7 @@ int? solveFor(
 /// A cross-math puzzle: the equations, the full solution, and the blanks.
 class Puzzle {
   Puzzle({
-    required this.shape,
+    required this.layout,
     required this.equations,
     required this.solution,
     required this.blanks,
@@ -68,7 +68,7 @@ class Puzzle {
     required this.seed,
   });
 
-  final GridShape shape;
+  final Layout layout;
   final List<Equation> equations;
 
   /// The value of each cell.
@@ -104,7 +104,7 @@ class Puzzle {
 
   @override
   String toString() {
-    final buffer = StringBuffer('Puzzle($id, ${shape.id})\n');
+    final buffer = StringBuffer('Puzzle($id, ${equations.length} equations)\n');
     for (final equation in equations) {
       final shown = equation
           .tokens(solution)

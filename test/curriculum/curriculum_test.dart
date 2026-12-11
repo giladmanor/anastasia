@@ -22,7 +22,7 @@ name_he: "ל"
 step: 1
 grades: [2]
 skills: [{id: a, weight: 1}]
-cross_math: {shape: l2, blanks: {min: 1, max: 1}, blank_cells: results}
+cross_math: {equations: {min: 10, max: 12}}
 ''';
 
 List<String> errorsOf(List<String> skills, List<String> levels) {
@@ -232,38 +232,31 @@ void main() {
 
     test('reads the difficulty controls', () {
       final settings = CrossMathSettings.of(
-        level(
-          'cross_math: {shape: grid6, blanks: {min: 4, max: 5}, '
-          'blank_cells: any, chain: true, hints: always}',
-        ),
+        level('cross_math: {equations: {min: 12, max: 15}, hints: always}'),
       );
-      expect(settings.shape.id, 'grid6');
-      expect(settings.blanksMin, 4);
-      expect(settings.blanksMax, 5);
-      expect(settings.blankCells, BlankCells.any);
-      expect(settings.chain, isTrue);
+      expect(settings.equationsMin, 12);
+      expect(settings.equationsMax, 15);
       expect(settings.hints, HintMode.always);
+      final defaults = CrossMathSettings.of(
+        level('cross_math: {equations: {min: 10, max: 10}}'),
+      );
+      expect(defaults.hints, HintMode.onRequest);
     });
 
-    test('refuses an unknown shape and too many blanks', () {
-      expect(
-        () => CrossMathSettings.of(
-          level(
-            'cross_math: {shape: star, blanks: {min: 1, max: 1}, '
-            'blank_cells: any}',
-          ),
-        ),
-        throwsFormatException,
-      );
-      expect(
-        () => CrossMathSettings.of(
-          level(
-            'cross_math: {shape: l2, blanks: {min: 1, max: 5}, '
-            'blank_cells: any}',
-          ),
-        ),
-        throwsFormatException,
-      );
+    test('refuses bad equation counts and a bad hint mode', () {
+      for (final bad in [
+        'cross_math: {equations: {min: 1, max: 5}}',
+        'cross_math: {equations: {min: 12, max: 10}}',
+        'cross_math: {equations: {min: 10, max: 16}}',
+        'cross_math: {equations: 12}',
+        'cross_math: {equations: {min: 10, max: 12}, hints: sometimes}',
+      ]) {
+        expect(
+          () => CrossMathSettings.of(level(bad)),
+          throwsFormatException,
+          reason: bad,
+        );
+      }
     });
   });
 }

@@ -59,8 +59,7 @@
   "hintStartColumn": "{gender, select, male{Let's start with this column.} female{Let's start with this column.} other{Let's start with this column.}}",
   "hintListen": "{gender, select, male{Listen to the equation:} female{Listen to the equation:} other{Listen to the equation:}}",
   "hintHelper": "{gender, select, male{Try to calculate it like this:} female{Try to calculate it like this:} other{Try to calculate it like this:}}",
-  "rowComplete": "{gender, select, male{The row is done!} female{The row is done!} other{The row is done!}}",
-  "columnComplete": "{gender, select, male{The column is done!} female{The column is done!} other{The column is done!}}",
+  "equationComplete": "{gender, select, male{The equation is done!} female{The equation is done!} other{The equation is done!}}",
   "streak3": "{gender, select, male{Three in a row! You are a champion!} female{Three in a row! You are a champion!} other{Three in a row! You are champions!}}",
   "streak5": "{gender, select, male{Five in a row! What power!} female{Five in a row! What power!} other{Five in a row! What power!}}",
   "streak10": "{gender, select, male{Ten in a row! You are simply amazing!} female{Ten in a row! You are simply amazing!} other{Ten in a row! You are simply amazing!}}",
@@ -73,7 +72,6 @@
   "hintTooltip": "Hint",
   "deleteTooltip": "Delete",
   "okTooltip": "OK",
-  "readEquationTooltip": "Read the equation",
   "nextGridTooltip": "Next puzzle",
   "starsTooltip": "Stars",
   "curriculumError": "The exercise data has an error."

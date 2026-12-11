@@ -326,18 +326,9 @@
       }
     }
   },
-  "rowComplete": "{gender, select, male{השורה מוכנה!} female{השורה מוכנה!} other{השורה מוכנה!}}",
-  "@rowComplete": {
-    "description": "Child text. A row is complete.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "columnComplete": "{gender, select, male{הטור מוכן!} female{הטור מוכן!} other{הטור מוכן!}}",
-  "@columnComplete": {
-    "description": "Child text. A column is complete.",
+  "equationComplete": "{gender, select, male{התרגיל מוכן!} female{התרגיל מוכן!} other{התרגיל מוכן!}}",
+  "@equationComplete": {
+    "description": "Child text. An equation is complete.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -439,10 +430,6 @@
   "okTooltip": "אישור",
   "@okTooltip": {
     "description": "Tooltip of the OK key of the number pad."
-  },
-  "readEquationTooltip": "הקראת התרגיל",
-  "@readEquationTooltip": {
-    "description": "Tooltip of the speaker button of an equation."
   },
   "nextGridTooltip": "לתשבץ הבא",
   "@nextGridTooltip": {

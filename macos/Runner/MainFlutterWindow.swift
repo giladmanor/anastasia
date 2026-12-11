@@ -4,9 +4,21 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
+    self.setFrame(self.frame, display: true)
+    self.minSize = NSSize(width: 960, height: 600)
+    // The green button and Control-Command-F give real full screen.
+    self.collectionBehavior.insert(.fullScreenPrimary)
+    // The game uses the full screen: give the window the size of the visible
+    // screen area (without the menu bar and the Dock). The app sets the
+    // frame after the start, because the start resets an earlier frame.
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else { return }
+      let screen = self.screen ?? NSScreen.main
+      if let visible = screen?.visibleFrame {
+        self.setFrame(visible, display: true, animate: false)
+      }
+    }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerTtsSettingsChannel(messenger: flutterViewController.engine.binaryMessenger)
