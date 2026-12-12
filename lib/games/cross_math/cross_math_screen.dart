@@ -264,7 +264,8 @@ class _CrossMathGameState extends State<CrossMathGame>
   }
 
   /// The parts of the screen that a peeking character must not cover: the
-  /// top bar, the number pad, and the equations of the active cell.
+  /// top bar, the number pad, each cell, and the equations of the active
+  /// cell.
   List<Rect> _peekAvoid() {
     Rect? rectOf(GlobalKey? key) {
       final box = key?.currentContext?.findRenderObject();
@@ -273,6 +274,11 @@ class _CrossMathGameState extends State<CrossMathGame>
     }
 
     final rects = <Rect>[?rectOf(_topBarKey), ?rectOf(_padKey)];
+    // Each cell of the board: the character never hides a number.
+    for (final key in _cellKeys.values) {
+      final r = rectOf(key);
+      if (r != null) rects.add(r);
+    }
     final selected = controller.selected;
     if (selected != null) {
       for (final line in controller.puzzle.layout.linesOf(selected)) {

@@ -265,14 +265,24 @@ class _StoreScreenState extends State<StoreScreen>
     return LayoutBuilder(
       builder: (context, box) {
         // About 4 cards in a row on the tablet, at least 2 in a small window.
+        // The cards of two rows fit on the screen, so the child sees most
+        // items with no scroll.
+        const spacing = 24.0;
+        const pad = EdgeInsets.fromLTRB(32, 16, 32, 24);
         final columns = (box.maxWidth / 300).floor().clamp(2, 5);
+        final rows = min(2, (items.length / columns).ceil());
+        final width =
+            (box.maxWidth - pad.horizontal - spacing * (columns - 1)) / columns;
+        final height =
+            (box.maxHeight - pad.vertical - spacing * (rows - 1)) / rows;
+        final ratio = (width / height).clamp(0.62, 1.1);
         return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(32, 16, 32, 32),
+          padding: pad,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisSpacing: 24,
-            crossAxisSpacing: 24,
-            childAspectRatio: 0.8,
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+            childAspectRatio: ratio,
           ),
           itemCount: items.length,
           itemBuilder: (context, i) {
