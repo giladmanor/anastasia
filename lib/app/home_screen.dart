@@ -4,6 +4,7 @@ import '../core/profiles/profile.dart';
 import '../core/profiles/profile_widgets.dart';
 import '../core/progress/progress_scope.dart';
 import '../core/settings/settings_screen.dart';
+import '../core/store/peek_layer.dart';
 import '../core/store/store_screen.dart';
 import '../core/theme/theme.dart';
 import '../core/tts/tts_scope.dart';
@@ -72,6 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _profileId;
   int? _stars;
 
+  /// The IDs of the owned store items. The owned characters peek in.
+  List<String> _owned = const [];
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -100,7 +104,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (id == null) return;
     final progress = await ProgressScope.of(context).load(id);
     if (!mounted || id != _profileId) return;
-    setState(() => _stars = progress.starBalance);
+    setState(() {
+      _stars = progress.starBalance;
+      _owned = List.of(progress.owned);
+    });
   }
 
   void _onVoiceState() {
@@ -136,60 +143,70 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
+      body: Stack(
         children: [
-          Row(
+          ListView(
+            padding: const EdgeInsets.all(24),
             children: [
-              Expanded(
-                child: Text(
-                  homeGreeting(context),
-                  key: const Key('homeGreeting'),
-                  style: Theme.of(context).textTheme.headlineSmall,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      homeGreeting(context),
+                      key: const Key('homeGreeting'),
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  ValueListenableBuilder<VoiceState>(
+                    valueListenable: tts.state,
+                    builder: (context, state, _) => state.canSpeak
+                        ? IconButton(
+                            key: const Key('speakGreetingButton'),
+                            iconSize: 40,
+                            icon: const Icon(Icons.volume_up),
+                            tooltip: l10n.speakAgainTooltip,
+                            onPressed: _speakGreeting,
+                          )
+                        : Tooltip(
+                            message: l10n.noVoiceTooltip,
+                            child: const Icon(
+                              Icons.volume_off,
+                              key: Key('noVoiceIcon'),
+                              size: 40,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 16),
+                  HomeStarChip(
+                    stars: _stars,
+                    onTap: () =>
+                        _open((_) => const StoreScreen(source: 'home')),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const ProfileSwitcher(),
+              const SizedBox(height: 24),
+              Text(
+                l10n.gamesTitle,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              for (final game in games)
+                Card(
+                  child: ListTile(
+                    key: Key('game_${game.id}'),
+                    // The child UI needs touch targets of at least 64 x 64 dp.
+                    minTileHeight: 72,
+                    leading: Icon(game.icon, size: 40),
+                    title: Text(game.name(l10n)),
+                    onTap: () => _open(game.builder),
+                  ),
                 ),
-              ),
-              ValueListenableBuilder<VoiceState>(
-                valueListenable: tts.state,
-                builder: (context, state, _) => state.canSpeak
-                    ? IconButton(
-                        key: const Key('speakGreetingButton'),
-                        iconSize: 40,
-                        icon: const Icon(Icons.volume_up),
-                        tooltip: l10n.speakAgainTooltip,
-                        onPressed: _speakGreeting,
-                      )
-                    : Tooltip(
-                        message: l10n.noVoiceTooltip,
-                        child: const Icon(
-                          Icons.volume_off,
-                          key: Key('noVoiceIcon'),
-                          size: 40,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 16),
-              HomeStarChip(
-                stars: _stars,
-                onTap: () => _open((_) => const StoreScreen(source: 'home')),
-              ),
             ],
           ),
-          const SizedBox(height: 16),
-          const ProfileSwitcher(),
-          const SizedBox(height: 24),
-          Text(l10n.gamesTitle, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          for (final game in games)
-            Card(
-              child: ListTile(
-                key: Key('game_${game.id}'),
-                // The child UI needs touch targets of at least 64 x 64 dp.
-                minTileHeight: 72,
-                leading: Icon(game.icon, size: 40),
-                title: Text(game.name(l10n)),
-                onTap: () => _open(game.builder),
-              ),
-            ),
+          // An owned character peeks in from time to time.
+          Positioned.fill(child: OwnedCharacterPeek(owned: _owned)),
         ],
       ),
     );

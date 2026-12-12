@@ -14,6 +14,7 @@ import '../../core/profiles/profile.dart';
 import '../../core/progress/profile_progress.dart';
 import '../../core/progress/progress_repository.dart';
 import '../../core/progress/progress_scope.dart';
+import '../../core/store/peek_layer.dart';
 import '../../core/store/store_screen.dart';
 import '../../core/theme/theme.dart';
 import '../../core/tts/speech_text.dart';
@@ -198,6 +199,17 @@ class _CrossMathGameState extends State<CrossMathGame>
   /// A new value bumps the counter.
   int _bumpTick = 0;
 
+  /// The parts of the screen that a peeking character must not cover.
+  final GlobalKey _topBarKey = GlobalKey(debugLabel: 'topBar');
+  final GlobalKey _padKey = GlobalKey(debugLabel: 'pad');
+
+  /// The last streak and celebration ticks, and the end of their effect.
+  int _seenStreak = 0;
+  int _seenCelebration = 0;
+  DateTime _effectUntil = DateTime(0);
+
+  DateTime _now() => (widget.clock ?? DateTime.now)();
+
   CrossMathController get controller => _controller!;
 
   @override
@@ -231,7 +243,48 @@ class _CrossMathGameState extends State<CrossMathGame>
     for (final cell in controller.takeNewStars()) {
       _launchStar(cell);
     }
+    final c = controller;
+    if (c.streakTick != _seenStreak || c.celebrationTick != _seenCelebration) {
+      _seenStreak = c.streakTick;
+      _seenCelebration = c.celebrationTick;
+      // The effects take less than 2 seconds. No peek until they end.
+      _effectUntil = _now().add(const Duration(milliseconds: 2500));
+    }
     setState(() {});
+  }
+
+  /// True while a peek must wait: a hint, the intro of the hints, a star
+  /// flight, or a streak or grid celebration.
+  bool _peekBusy() {
+    final c = controller;
+    return c.hintPanelOpen ||
+        c.introVisible ||
+        _inFlight > 0 ||
+        _now().isBefore(_effectUntil);
+  }
+
+  /// The parts of the screen that a peeking character must not cover: the
+  /// top bar, the number pad, and the equations of the active cell.
+  List<Rect> _peekAvoid() {
+    Rect? rectOf(GlobalKey? key) {
+      final box = key?.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+      return box.localToGlobal(Offset.zero) & box.size;
+    }
+
+    final rects = <Rect>[?rectOf(_topBarKey), ?rectOf(_padKey)];
+    final selected = controller.selected;
+    if (selected != null) {
+      for (final line in controller.puzzle.layout.linesOf(selected)) {
+        Rect? union;
+        for (final cell in line.cells) {
+          final r = rectOf(_cellKeys[cell]);
+          if (r != null) union = union == null ? r : union.expandToInclude(r);
+        }
+        if (union != null) rects.add(union);
+      }
+    }
+    return rects;
   }
 
   /// Flies a star from [cell] to the star counter. The counter goes up by 1
@@ -380,6 +433,7 @@ class _CrossMathGameState extends State<CrossMathGame>
               Column(
                 children: [
                   Padding(
+                    key: _topBarKey,
                     padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
                     child: Row(
                       children: [
@@ -416,6 +470,15 @@ class _CrossMathGameState extends State<CrossMathGame>
                 ),
               ),
               Positioned.fill(child: Celebration(tick: c.celebrationTick)),
+              // An owned character peeks in from time to time.
+              Positioned.fill(
+                child: OwnedCharacterPeek(
+                  owned: widget.progress.owned,
+                  busy: _peekBusy,
+                  avoid: _peekAvoid,
+                  clock: widget.clock,
+                ),
+              ),
               if (c.introVisible)
                 Positioned.fill(child: HintIntro(onDone: c.finishIntro)),
             ],
@@ -442,6 +505,7 @@ class _CrossMathGameState extends State<CrossMathGame>
           children: [
             // In the RTL layout, the first child is on the right side.
             SizedBox(
+              key: _padKey,
               width: panelWidth,
               child: Center(
                 child: AnimatedSwitcher(

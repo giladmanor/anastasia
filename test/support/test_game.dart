@@ -44,7 +44,10 @@ class TestGame {
     this.seed, {
     this.gender = Gender.female,
     MemoryProgressRepository? repository,
-  }) : repository = repository ?? MemoryProgressRepository(),
+    StoreData? storeData,
+    this.clock,
+  }) : storeData = storeData ?? StoreData.of(loadStoreCatalogFiles()),
+       repository = repository ?? MemoryProgressRepository(),
        puzzle = PuzzleGenerator(curriculum)
            .generate(curriculum.level(levelId ?? 'level_00'), seed);
 
@@ -59,8 +62,12 @@ class TestGame {
   final RecordingSoundEffects sounds = RecordingSoundEffects();
   final List<GameEvent> events = [];
 
-  /// The store data of the repository (from the files).
-  final StoreData storeData = StoreData.of(loadStoreCatalogFiles());
+  /// The store data. The default is the data of the repository (from the
+  /// files).
+  final StoreData storeData;
+
+  /// The clock of the game. If null, the real time.
+  final DateTime Function()? clock;
 
   /// A new hint store for each test. The child saw the intro of the hints.
   final InMemoryHintProgressStore hintStore = InMemoryHintProgressStore()
@@ -103,6 +110,7 @@ class TestGame {
                       seed: seed,
                       startLevelId: levelId,
                       hintStore: hintStore,
+                      clock: clock,
                     ),
                   ),
                 ),
