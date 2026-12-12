@@ -29,10 +29,15 @@ class GridBoard extends StatelessWidget {
     super.key,
     required this.controller,
     required this.cellSize,
+    this.cellKey,
   });
 
   final CrossMathController controller;
   final double cellSize;
+
+  /// Gives a global key for each number cell. The screen uses the keys to
+  /// find the position of a cell (the start of a flying star).
+  final GlobalKey Function(Cell cell)? cellKey;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +71,8 @@ class GridBoard extends StatelessWidget {
             cell: cell,
             size: cellSize,
           );
+          final key = cellKey?.call(cell);
+          if (key != null) child = KeyedSubtree(key: key, child: child);
         }
       } else {
         final found = signs[(r, c)];

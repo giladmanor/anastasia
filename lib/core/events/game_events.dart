@@ -17,6 +17,7 @@ abstract final class GameEventType {
   static const String equationComplete = 'equation_complete';
   static const String streak = 'streak';
   static const String gridComplete = 'grid_complete';
+  static const String levelChange = 'level_change';
 }
 
 /// One game event.

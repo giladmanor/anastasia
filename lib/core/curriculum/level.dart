@@ -38,6 +38,22 @@ class Level {
   /// The raw settings of each game, by game ID.
   final Map<String, Map<String, Object?>> gameSettings;
 
+  /// Returns a copy of this level with new skill weights.
+  ///
+  /// The adaptation uses this to give more equations of a skill that is hard
+  /// for the child. A skill that is not in [weights] keeps its weight.
+  Level withWeights(Map<String, int> weights) => Level(
+    id: id,
+    nameHe: nameHe,
+    step: step,
+    grades: grades,
+    skills: [
+      for (final s in skills)
+        LevelSkill(s.skillId, weights[s.skillId] ?? s.weight),
+    ],
+    gameSettings: gameSettings,
+  );
+
   @override
   String toString() => 'Level($id, step $step)';
 }

@@ -442,5 +442,92 @@
   "curriculumError": "שגיאה בנתוני התרגילים.",
   "@curriculumError": {
     "description": "The curriculum data has an error. The text is for adults, so it has no gender form."
+  },
+  "progressTitle": "ההתקדמות",
+  "@progressTitle": {
+    "description": "Title of the progress panel for the parents."
+  },
+  "progressLevel": "שלב {step}: {name}",
+  "@progressLevel": {
+    "description": "The current level of the child. For adults, so it has no gender form.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "progressStars": "כוכבים: {count}",
+  "@progressStars": {
+    "description": "The number of stars of the child.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressGrids": "תשבצים שהושלמו: {count}",
+  "@progressGrids": {
+    "description": "The number of complete grids.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressSkillsTitle": "דיוק לפי מיומנות",
+  "@progressSkillsTitle": {
+    "description": "Title of the table of the skills."
+  },
+  "progressNoAnswers": "עדיין אין תשובות.",
+  "@progressNoAnswers": {
+    "description": "The child has no answers yet."
+  },
+  "progressSkillLine": "{percent}% נכון בניסיון הראשון ({firstTry} מתוך {answers}). טעויות: {wrong}. רמזים: {hints}.",
+  "@progressSkillLine": {
+    "description": "The statistics of one skill.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "firstTry": {
+        "type": "int"
+      },
+      "answers": {
+        "type": "int"
+      },
+      "wrong": {
+        "type": "int"
+      },
+      "hints": {
+        "type": "int"
+      }
+    }
+  },
+  "resetProgressButton": "איפוס ההתקדמות",
+  "@resetProgressButton": {
+    "description": "The button that removes the progress of the profile."
+  },
+  "resetProgressTitle": "לאפס את ההתקדמות?",
+  "@resetProgressTitle": {
+    "description": "Title of the dialog that confirms the reset."
+  },
+  "resetProgressBody": "הכוכבים, השלב והנתונים יימחקו. המשחק יתחיל שוב מהשלב הראשון. אי אפשר לבטל את הפעולה.",
+  "@resetProgressBody": {
+    "description": "The text of the dialog that confirms the reset."
+  },
+  "cancelButton": "ביטול",
+  "@cancelButton": {
+    "description": "A button that closes a dialog with no change."
+  },
+  "resetProgressConfirm": "איפוס",
+  "@resetProgressConfirm": {
+    "description": "The button that confirms the reset."
+  },
+  "progressResetDone": "ההתקדמות אופסה.",
+  "@progressResetDone": {
+    "description": "A message after the reset."
   }
 }

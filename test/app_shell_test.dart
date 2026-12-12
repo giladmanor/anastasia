@@ -1,5 +1,6 @@
 import 'package:anastasia/app/app.dart';
 import 'package:anastasia/core/profiles/profile.dart';
+import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/games/cross_math/cross_math_screen.dart';
 import 'package:anastasia/games/cross_math/ui/grid_board.dart';
 import 'package:anastasia/core/settings/parent_gate_screen.dart';
@@ -16,6 +17,7 @@ AnastasiaApp testApp({ChildProfile profile = ChildProfile.stub}) =>
       profile: profile,
       tts: FakeTtsService(),
       voiceCheckStore: MemoryVoiceCheckStore(),
+      progressRepository: MemoryProgressRepository(),
     );
 
 void main() {

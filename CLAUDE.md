@@ -8,7 +8,8 @@ is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 M0 (brief), M1 (project skeleton), M2 (voice), M3 (curriculum and puzzle logic), and M4
 (cross-math UI) are done. The tests of M2 and M4 on the Tab A9+ are pending: no tablet was
-connected. The next milestone is M5 (profiles and settings).
+connected. M5 (profiles and settings) is in progress: the stars, the stored progress, and the
+adaptation are done (see below).
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
@@ -30,8 +31,8 @@ round state is in `logic/round.dart` and `logic/hints.dart`. M4 also added:
   sends the events to the tutor.
 - `lib/core/audio/`: the `SoundEffects` interface. The app uses `SilentSoundEffects` until M6
   adds the theme sounds. The game already calls `play` at each feedback event.
-- `lib/core/adapt/`: `GridResult` and the minimal `LevelRules` (up, stay, or down after two
-  grids). M5 adds the mastery data and the full rules.
+- `lib/core/adapt/`: `GridResult`. M5 replaced the minimal `LevelRules` with
+  `AdaptationRules` (see below).
 
 After the first try by the user, the game changed (brief, 5.1 to 5.4.1):
 
@@ -44,6 +45,27 @@ After the first try by the user, the game changed (brief, 5.1 to 5.4.1):
 - The game uses the full screen: a maximized window on macOS (`MainFlutterWindow.swift`),
   immersive landscape on Android (`main.dart`, `AndroidManifest.xml`). The game screen has no
   app bar. The board scales to the free space (`boardUnits` in `ui/grid_board.dart`).
+
+M5 (first part) added:
+
+- Stars: one star for each correct cell. `ChubbyStar` (`lib/core/ui/chubby_star.dart`) paints a
+  chubby felt star in the `accent` color of the theme, with stitches and a face. `StarFlights`
+  (`lib/core/ui/star_flight.dart`) flies each star in the `Overlay`, from the global position of
+  the cell to the star of the counter (about 1 second). The counter goes up when the star
+  arrives. With "reduce motion", there is no flight.
+- `lib/core/progress/`: `ProfileProgress` (the level, the stars, the statistics of each skill,
+  the grid results; versioned JSON) and `ProgressRepository` (the shared preferences, one key for
+  each profile; `MemoryProgressRepository` for tests). `ProgressScope` gives the repository. The
+  game saves after each answer, each wrong try, each hint, and each grid.
+- `lib/core/adapt/adaptation_rules.dart`: the rules engine (brief, 7.2). It moves the level up or
+  down one step only after sustained success or difficulty over 2 or more grids, with
+  hysteresis. Inside a level, it gives more weight to the skills that are hard for the child.
+  The thresholds are in `curriculum/adaptation.yaml`. The rules are pure Dart.
+- `level_00` (step 0) with the skills `add_2d_small` and `sub_2d_small`. A new profile starts
+  at the first level. The game continues at the saved level after a restart.
+- The progress view in the parent-gate placeholder (`lib/core/settings/progress_panel.dart`):
+  the level, the stars, the accuracy of each skill, and "reset progress" with a confirmation
+  dialog.
 
 ## Self-contained repository
 
@@ -115,10 +137,13 @@ This repository is self-contained. Do not reference other local repositories.
   The blanks are always the maximal set, so the level does not give them.
 - The app finds each YAML file in the asset folders at run time. A new data file needs no code
   change. `Curriculum.parse` gives all the data errors in one exception.
+- The thresholds of the adaptation are in `curriculum/adaptation.yaml` (`AdaptationConfig`). Do
+  not put thresholds in code. `AdaptationConfig.parse` gives all the errors in one exception.
 
 ## Adaptation and the tutor
 
-- A rules engine always decides the level, the next activity, and the breaks.
+- A rules engine always decides the level, the next activity, and the breaks
+  (`AdaptationRules` in `lib/core/adapt/`, brief 7.2).
 - The game works fully without the tutor and without the hub.
 - In v1, the tutor is a Claude Code session. It connects to the MCP server `tools/tutor_mcp/`.
   The MCP server talks to the running app over localhost (macOS) or the LAN (tablet).
@@ -182,6 +207,7 @@ This repository is self-contained. Do not reference other local repositories.
   variant, but never the same line two times in a row.
 - Keep each effect under about 1.5 seconds. `TickAnimation` runs an effect one time and shows
   no effect when the system asks to reduce the motion.
+- Each correct cell gives one star. Use `ChubbyStar` for a reward star, not a Material icon.
 - A wrong answer gets a gentle, encouraging response. A response is never negative.
 
 ## Repository layout (plan)

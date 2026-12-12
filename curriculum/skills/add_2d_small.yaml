@@ -1,0 +1,16 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# The first skill of a new profile: small 2-digit numbers, no carry.
+id: add_2d_small
+name_he: "חיבור מספרים דו-ספרתיים קטנים"
+operation: add            # add | sub
+operands:
+  digits: [2, 2]          # digits of the first and the second operand
+  min: 10
+  max: 49
+result:
+  min: 20
+  max: 59
+carry: none            # none | allowed | required
+grades: [1, 2]
+prerequisites: []
+difficulty: 1             # 1..5

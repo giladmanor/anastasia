@@ -1,0 +1,35 @@
+# The rules of the adaptation (brief, section 7.2).
+# lib/core/adapt/adaptation_config.dart loads and validates this file.
+#
+# An "answer" is one blank cell that the child filled correctly. Its result is
+# one of three: correct at the first try with no hint, correct after a hint,
+# or correct after one or more wrong tries.
+version: 1
+
+level:
+  # The rules look at the last answers at the current level (the window).
+  window: 20
+  up:
+    # Go up one level only after sustained success.
+    min_grids: 2            # complete grids at the current level
+    min_answers: 16         # answers in the window
+    first_try_rate: 0.85    # this part of the window or more: correct at the first try
+    max_hint_rate: 0.10     # this part of the window or less: correct after a hint
+  down:
+    # Go down one level after sustained difficulty.
+    min_grids: 2
+    min_answers: 12
+    first_try_rate: 0.60    # less than this part: correct at the first try
+    hint_rate: 0.50         # or this part or more: correct after a hint
+  # After a move, the window and the grid count start again at the new level.
+  # Thus the next move needs min_grids new grids (the hysteresis).
+
+skills:
+  # Inside a level, a skill that is hard for the child comes more often. Each
+  # skill keeps at least its weight from the level file, so the grid is never
+  # only hard skills.
+  window: 10                # the last answers of each skill
+  min_answers: 5            # fewer answers: the skill keeps its level weight
+  factors:                  # the first rule that agrees multiplies the weight
+    - {below: 0.60, factor: 3}
+    - {below: 0.85, factor: 2}

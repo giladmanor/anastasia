@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../core/adapt/grid_result.dart';
-import '../../../core/adapt/level_rules.dart';
+import '../../../core/adapt/adaptation_rules.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../core/curriculum/curriculum.dart';
 import '../../../core/events/game_events.dart';
+import '../../../core/progress/profile_progress.dart';
 import '../../../core/ui/child_text.dart';
 import '../logic/cross_math_settings.dart';
 import '../logic/generator.dart';
@@ -47,16 +47,21 @@ class WrongEffect {
 /// the feedback of each action (brief, section 5.8): the voice ([speak]), the
 /// sound effects ([sounds]), the game events ([bus]), and the state for the
 /// animations (the ticks).
+///
+/// The controller also records each answer in the [progress] of the profile
+/// (the stars and the statistics), and calls [save] after each change. After
+/// each grid, the [rules] decide the level of the next grid.
 class CrossMathController extends ChangeNotifier {
   CrossMathController({
     required this.curriculum,
     required Level startLevel,
     required int seed,
     required this.speak,
-    required this.profileId,
+    required this.progress,
+    required this.rules,
+    this.save,
     this.sounds = const SilentSoundEffects(),
     this.bus,
-    this.rules = const LevelRules(),
     Random? random,
     DateTime Function()? clock,
   }) : _generator = PuzzleGenerator(curriculum),
@@ -64,15 +69,24 @@ class CrossMathController extends ChangeNotifier {
        _lines = LinePicker(random ?? Random(seed)),
        _clock = clock ?? DateTime.now,
        _level = startLevel {
+    if (progress.levelId != startLevel.id) {
+      progress.moveToLevel(startLevel.id);
+      _save();
+    }
     _startGrid(seed, Utterance([FeedbackLines.fillMissing]));
   }
 
   final Curriculum curriculum;
   final void Function(Utterance utterance) speak;
-  final String profileId;
+
+  /// The progress of the current profile. The controller changes it.
+  final ProfileProgress progress;
+  final AdaptationRules rules;
+
+  /// Saves the progress. If null, the progress stays in memory only.
+  final void Function(ProfileProgress progress)? save;
   final SoundEffects sounds;
   final GameEventBus? bus;
-  final LevelRules rules;
   final PuzzleGenerator _generator;
   final Random _seeds;
   final LinePicker _lines;
@@ -81,7 +95,6 @@ class CrossMathController extends ChangeNotifier {
   Level _level;
   late CrossMathSettings _settings;
   late CrossMathRound _round;
-  final List<GridResult> _history = [];
   int _tick = 0;
   int _correctCount = 0;
   DateTime? _selectedAt;
@@ -121,11 +134,27 @@ class CrossMathController extends ChangeNotifier {
   int celebrationTick = 0;
   int hintTick = 0;
 
-  /// The stars of the session: one for each complete grid.
-  int stars = 0;
+  /// The stars of the profile: one for each correct answer.
+  int get stars => progress.stars;
+
+  final List<Cell> _newStars = [];
 
   /// The level decision after the last complete grid.
-  LevelMove? nextMove;
+  LevelDecision? decision;
+
+  /// The move of [decision], or null.
+  LevelMove? get nextMove => decision?.move;
+
+  /// The random profile ID. Never the name of the child.
+  String get profileId => progress.profileId;
+
+  /// Returns the cells of the new stars since the last call, and clears the
+  /// list. The screen flies a star from each cell to the star counter.
+  List<Cell> takeNewStars() {
+    final cells = List<Cell>.of(_newStars);
+    _newStars.clear();
+    return cells;
+  }
 
   bool get gridComplete => _round.complete;
 
@@ -144,6 +173,8 @@ class CrossMathController extends ChangeNotifier {
     );
   }
 
+  void _save() => save?.call(progress);
+
   void _say(Utterance utterance) {
     message = utterance;
     speak(utterance);
@@ -151,8 +182,10 @@ class CrossMathController extends ChangeNotifier {
 
   void _startGrid(int seed, Utterance greeting) {
     _settings = CrossMathSettings.of(_level);
+    // More equations of the skills that are hard for the child (brief, 7.2).
+    final weighted = rules.weightedLevel(_level, progress);
     _round = CrossMathRound(
-      _generator.generate(_level, seed, settings: _settings),
+      _generator.generate(weighted, seed, settings: _settings),
       clock: _clock,
     );
     selected = null;
@@ -164,12 +197,15 @@ class CrossMathController extends ChangeNotifier {
     wrongEffects.clear();
     lineWaves.clear();
     starredCells.clear();
-    nextMove = null;
+    _newStars.clear();
+    decision = null;
     _emit(GameEventType.gridStart, {
       'grid': puzzle.id,
       'level': _level.id,
+      'step': _level.step,
       'equations': puzzle.equations.length,
       'skills': [for (final e in puzzle.equations) e.skillId],
+      'weights': {for (final s in weighted.skills) s.skillId: s.weight},
       'blanks': puzzle.blanks.length,
     });
     var lines = greeting.lines;
@@ -280,9 +316,9 @@ class CrossMathController extends ChangeNotifier {
   void submit() {
     final cell = selected;
     if (cell == null || typed.isEmpty || gridComplete) return;
+    final skill = _skillOf(cell);
     final outcome = _round.enter(cell, int.parse(typed));
     typed = '';
-    final skill = puzzle.equationsOf(cell).first.skillId;
     _emit(GameEventType.gridAnswer, {
       'correct': outcome.correct,
       'expression': outcome.expression,
@@ -297,20 +333,46 @@ class CrossMathController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The skill of an answer in [cell]: the skill of an equation of [cell]
+  /// that has no other open cell. The child can solve the cell with this
+  /// equation. If there is no such equation, the first equation of [cell].
+  String _skillOf(Cell cell) {
+    final equations = puzzle.equationsOf(cell);
+    for (final equation in equations) {
+      if (equation.cells.every((c) => c == cell || !isOpen(c))) {
+        return equation.skillId;
+      }
+    }
+    return equations.first.skillId;
+  }
+
   void _onCorrect(EntryOutcome outcome, String skill) {
     final cell = outcome.cell;
     final seconds = _selectedAt == null
-        ? 0
+        ? 0.0
         : _clock().difference(_selectedAt!).inMilliseconds / 1000;
     correctTicks[cell] = ++_tick;
     firstDigits.remove(cell);
     if (outcome.afterHint) starredCells.add(cell);
     sounds.play(SoundEffect.correct);
+    // One star for each correct answer. The screen flies it to the counter.
+    progress.stars += 1;
+    _newStars.add(cell);
+    progress.recordAnswer(
+      skill,
+      outcome.afterHint
+          ? AnswerResult.afterHint
+          : (outcome.tryNumber == 1
+                ? AnswerResult.firstTry
+                : AnswerResult.afterWrong),
+      seconds: seconds,
+    );
     _emit(GameEventType.cellCorrect, {
       'cell': cell.id,
       'skill': skill,
       'try': outcome.tryNumber,
       'seconds': seconds,
+      'stars': progress.stars,
     });
 
     GenderedString? line;
@@ -353,6 +415,7 @@ class CrossMathController extends ChangeNotifier {
       _finishGrid();
       return;
     }
+    _save();
     selected = null;
     final next = _nextAfter(cell);
     if (next != null) _select(next, sound: false);
@@ -363,6 +426,8 @@ class CrossMathController extends ChangeNotifier {
     final cell = outcome.cell;
     wrongEffects[cell] = WrongEffect(++_tick, outcome.value);
     sounds.play(SoundEffect.wrong);
+    progress.recordWrong(skill);
+    _save();
     _emit(GameEventType.cellWrong, {
       'cell': cell.id,
       'skill': skill,
@@ -393,6 +458,8 @@ class CrossMathController extends ChangeNotifier {
     highlightedLine = plan.equation.line;
     hintTick = ++_tick;
     sounds.play(SoundEffect.hint);
+    progress.recordHint(plan.equation.skillId);
+    _save();
     _emit(GameEventType.hintUsed, {
       'cell': plan.cell.id,
       'step': given.step.number,
@@ -442,15 +509,30 @@ class CrossMathController extends ChangeNotifier {
     highlightedLine = null;
     helperTokens = null;
     final result = _round.result();
-    _history.add(result);
-    nextMove = rules.decide(_history);
-    stars++;
+    progress.recordGrid(GridRecord.fromResult(puzzle.id, result, _clock()));
+    final made = rules.decide(curriculum, _level, progress);
+    decision = made;
+    if (made.move != LevelMove.stay) {
+      // Save the new level at once, so a restart starts at the new level.
+      progress.moveToLevel(made.level.id);
+      _emit(GameEventType.levelChange, {
+        'from': _level.id,
+        'to': made.level.id,
+        'move': made.move.name,
+        'source': 'rules',
+        'first_try_pct': (made.stats.firstTryRate * 100).round(),
+        'hint_pct': (made.stats.hintRate * 100).round(),
+        'answers': made.stats.count,
+      });
+    }
+    _save();
     celebrationTick = ++_tick;
     sounds.play(SoundEffect.gridComplete);
     _emit(GameEventType.gridComplete, {
       'grid': puzzle.id,
       ...result.toJson(),
-      'next': nextMove!.name,
+      'stars': progress.stars,
+      'next': made.move.name,
     });
     _say(
       Utterance([
@@ -464,19 +546,15 @@ class CrossMathController extends ChangeNotifier {
   /// decision of the rules.
   void nextGrid() {
     if (!gridComplete) return;
-    final move = nextMove ?? LevelMove.stay;
     var greeting = Utterance([FeedbackLines.newGrid]);
-    if (move != LevelMove.stay) {
-      final next = curriculum.neighbour(_level, move.direction);
-      if (next.id != _level.id) {
-        _level = next;
-        _history.clear();
-        if (move == LevelMove.up) {
-          greeting = Utterance([
-            FeedbackLines.levelUp,
-            FeedbackLines.fillMissing,
-          ]);
-        }
+    final made = decision;
+    if (made != null && made.level.id != _level.id) {
+      _level = made.level;
+      if (made.move == LevelMove.up) {
+        greeting = Utterance([
+          FeedbackLines.levelUp,
+          FeedbackLines.fillMissing,
+        ]);
       }
     }
     _startGrid(_seeds.nextInt(1 << 31), greeting);

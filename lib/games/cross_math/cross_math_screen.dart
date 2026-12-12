@@ -3,63 +3,92 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/adapt/adaptation_assets.dart';
+import '../../core/adapt/adaptation_config.dart';
+import '../../core/adapt/adaptation_rules.dart';
 import '../../core/audio/audio_scope.dart';
 import '../../core/curriculum/curriculum.dart';
 import '../../core/curriculum/curriculum_assets.dart';
 import '../../core/events/game_event_scope.dart';
 import '../../core/profiles/profile.dart';
+import '../../core/progress/profile_progress.dart';
+import '../../core/progress/progress_repository.dart';
+import '../../core/progress/progress_scope.dart';
 import '../../core/theme/theme.dart';
 import '../../core/tts/speech_text.dart';
 import '../../core/tts/tts_scope.dart';
+import '../../core/ui/chubby_star.dart';
 import '../../core/ui/child_text.dart';
 import '../../core/ui/math_expression.dart';
+import '../../core/ui/star_flight.dart';
 import '../../l10n/app_localizations.dart';
+import 'logic/puzzle.dart';
 import 'ui/cross_math_controller.dart';
 import 'ui/effects.dart';
 import 'ui/grid_board.dart';
 import 'ui/number_pad.dart';
 
-/// The grade of the stub profile. M5 adds the grade to the profile.
-const int stubGrade = 2;
-
 /// Game 1: cross math.
 ///
-/// The screen loads the curriculum from the assets. Tests give the
-/// [curriculum], the [seed], and the [startLevelId].
+/// The screen loads the curriculum, the adaptation thresholds, and the
+/// progress of the profile. Then it starts the game at the saved level. A new
+/// profile starts at the first (simplest) level. Tests give the
+/// [curriculum], the [adaptation], the [seed], and the [startLevelId].
 class CrossMathScreen extends StatefulWidget {
   const CrossMathScreen({
     super.key,
     this.curriculum,
+    this.adaptation,
     this.seed,
     this.startLevelId,
   });
 
   final Curriculum? curriculum;
 
+  /// The adaptation thresholds. If null, the screen loads them from the
+  /// assets.
+  final AdaptationConfig? adaptation;
+
   /// The seed of the first grid. If null, the screen selects a random seed.
   final int? seed;
 
-  /// The level of the first grid. If null, the default level of the grade.
+  /// The level of the first grid. If null, the saved level of the profile.
   final String? startLevelId;
 
   @override
   State<CrossMathScreen> createState() => _CrossMathScreenState();
 }
 
+/// The data that the game needs before it starts.
+class _GameData {
+  const _GameData(this.curriculum, this.adaptation, this.progress);
+
+  final Curriculum curriculum;
+  final AdaptationConfig adaptation;
+  final ProfileProgress progress;
+}
+
 class _CrossMathScreenState extends State<CrossMathScreen> {
-  Future<Curriculum>? _loading;
+  Future<_GameData>? _loading;
+  late ProgressRepository _repository;
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.curriculum == null) _loading = loadCurriculumFromAssets();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _repository = ProgressScope.of(context);
+    _loading ??= _load(ProfileScope.of(context).id);
+  }
+
+  Future<_GameData> _load(String profileId) async {
+    final curriculum = widget.curriculum ?? await loadCurriculumFromAssets();
+    final adaptation = widget.adaptation ?? await loadAdaptationFromAssets();
+    final progress = await _repository.load(profileId);
+    return _GameData(curriculum, adaptation, progress);
   }
 
   @override
   Widget build(BuildContext context) {
-    final given = widget.curriculum;
-    if (given != null) return _game(given);
-    return FutureBuilder<Curriculum>(
+    return FutureBuilder<_GameData>(
       future: _loading,
       builder: (context, snapshot) {
         if (snapshot.hasData) return _game(snapshot.data!);
@@ -76,13 +105,19 @@ class _CrossMathScreenState extends State<CrossMathScreen> {
     );
   }
 
-  Widget _game(Curriculum curriculum) => CrossMathGame(
-    curriculum: curriculum,
-    seed: widget.seed ?? Random().nextInt(1 << 31),
-    startLevel: widget.startLevelId == null
-        ? curriculum.defaultLevelForGrade(stubGrade)
-        : curriculum.level(widget.startLevelId!),
-  );
+  Widget _game(_GameData data) {
+    final curriculum = data.curriculum;
+    return CrossMathGame(
+      curriculum: curriculum,
+      rules: AdaptationRules(data.adaptation),
+      progress: data.progress,
+      onSave: _repository.save,
+      seed: widget.seed ?? Random().nextInt(1 << 31),
+      startLevel: widget.startLevelId == null
+          ? AdaptationRules.levelOf(curriculum, data.progress)
+          : curriculum.level(widget.startLevelId!),
+    );
+  }
 }
 
 /// The game screen for a loaded curriculum.
@@ -90,21 +125,43 @@ class CrossMathGame extends StatefulWidget {
   const CrossMathGame({
     super.key,
     required this.curriculum,
+    required this.rules,
+    required this.progress,
     required this.seed,
     required this.startLevel,
+    this.onSave,
   });
 
   final Curriculum curriculum;
+  final AdaptationRules rules;
+  final ProfileProgress progress;
   final int seed;
   final Level startLevel;
+
+  /// Saves the progress after each change.
+  final void Function(ProfileProgress progress)? onSave;
 
   @override
   State<CrossMathGame> createState() => _CrossMathGameState();
 }
 
-class _CrossMathGameState extends State<CrossMathGame> {
+class _CrossMathGameState extends State<CrossMathGame>
+    with TickerProviderStateMixin {
   CrossMathController? _controller;
   final FocusNode _focus = FocusNode(debugLabel: 'crossMath');
+  late final StarFlights _flights = StarFlights(this);
+
+  /// The star of the counter: the target of each flying star.
+  final GlobalKey _counterStarKey = GlobalKey(debugLabel: 'counterStar');
+
+  /// The cells of the board: the start of each flying star.
+  final Map<Cell, GlobalKey> _cellKeys = {};
+
+  /// The stars in the air. The counter shows them when they arrive.
+  int _inFlight = 0;
+
+  /// A new value bumps the counter.
+  int _bumpTick = 0;
 
   CrossMathController get controller => _controller!;
 
@@ -115,21 +172,64 @@ class _CrossMathGameState extends State<CrossMathGame> {
       curriculum: widget.curriculum,
       startLevel: widget.startLevel,
       seed: widget.seed,
-      profileId: ProfileScope.of(context).id,
       sounds: AudioScope.of(context),
       bus: GameEventScope.maybeOf(context),
       speak: _speak,
+      progress: widget.progress,
+      rules: widget.rules,
+      save: widget.onSave,
     )..addListener(_changed);
   }
 
   @override
   void dispose() {
+    _flights.dispose();
     _controller?.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    for (final cell in controller.takeNewStars()) {
+      _launchStar(cell);
+    }
+    setState(() {});
+  }
+
+  /// Flies a star from [cell] to the star counter. The counter goes up by 1
+  /// when the star arrives. When the system asks to reduce the motion, there
+  /// is no flight: the counter goes up at once with a small bump.
+  void _launchStar(Cell cell) {
+    RenderBox? boxOf(GlobalKey? key) {
+      final box = key?.currentContext?.findRenderObject();
+      return box is RenderBox && box.attached && box.hasSize ? box : null;
+    }
+
+    final from = boxOf(_cellKeys[cell]);
+    final to = boxOf(_counterStarKey);
+    final overlay = Overlay.maybeOf(context);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) == true;
+    if (reduceMotion || from == null || to == null || overlay == null) {
+      _bumpTick++;
+      return;
+    }
+    Rect rectOf(RenderBox box) => box.localToGlobal(Offset.zero) & box.size;
+    _inFlight++;
+    _flights.launch(
+      overlay: overlay,
+      from: rectOf(from),
+      to: rectOf(to),
+      onArrive: () {
+        if (!mounted) return;
+        setState(() {
+          _inFlight--;
+          _bumpTick++;
+        });
+      },
+    );
+  }
+
+  GlobalKey _cellKey(Cell cell) => _cellKeys.putIfAbsent(cell, GlobalKey.new);
 
   /// The text of an utterance on the screen and for the voice.
   String _text(Utterance utterance) =>
@@ -235,7 +335,11 @@ class _CrossMathGameState extends State<CrossMathGame> {
                           ),
                         ),
                         const SizedBox(width: 16),
-                        _StarCounter(stars: c.stars),
+                        _StarCounter(
+                          stars: c.stars - _inFlight,
+                          bumpTick: _bumpTick,
+                          starKey: _counterStarKey,
+                        ),
                       ],
                     ),
                   ),
@@ -311,7 +415,11 @@ class _CrossMathGameState extends State<CrossMathGame> {
             ),
             Expanded(
               child: Center(
-                child: GridBoard(controller: c, cellSize: cellSize),
+                child: GridBoard(
+                  controller: c,
+                  cellSize: cellSize,
+                  cellKey: _cellKey,
+                ),
               ),
             ),
           ],
@@ -452,47 +560,57 @@ class _NextGridButton extends StatelessWidget {
   }
 }
 
-/// The star counter in the app bar. It grows a little for a new star.
+/// The star counter in the top bar. It bumps when a star arrives.
 class _StarCounter extends StatelessWidget {
-  const _StarCounter({required this.stars});
+  const _StarCounter({
+    required this.stars,
+    required this.bumpTick,
+    required this.starKey,
+  });
 
   final int stars;
+  final int bumpTick;
+
+  /// The key of the star: the target of the flying stars.
+  final GlobalKey starKey;
 
   @override
   Widget build(BuildContext context) {
+    final counter = Stitched(
+      color: Theme.of(context).colorScheme.surface,
+      surface: StitchSurface.small,
+      borderRadius: BorderRadius.circular(18),
+      elevation: 1.5,
+      padding: const EdgeInsets.fromLTRB(8, 4, 14, 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ChubbyStar(key: starKey, size: 44),
+          const SizedBox(width: 6),
+          Text(
+            '$stars',
+            key: const Key('starCount'),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
     return Tooltip(
       message: AppLocalizations.of(context).starsTooltip,
-      child: TickAnimation(
-        tick: stars,
-        duration: const Duration(milliseconds: 600),
-        builder: (context, t) => Transform.scale(
-          scale: 1 + 0.4 * sin(t * pi),
-          // A small felt chip with stitches.
-          child: Stitched(
-            color: Theme.of(context).colorScheme.surface,
-            surface: StitchSurface.small,
-            borderRadius: BorderRadius.circular(18),
-            elevation: 1.5,
-            padding: const EdgeInsets.fromLTRB(10, 4, 14, 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.star_rounded,
-                  color: Colors.amber.shade600,
-                  size: 36,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '$stars',
-                  key: const Key('starCount'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ],
+      // The bump is small and stays in place, so it also runs when the
+      // system asks to reduce the motion. It is the only sign of a new star
+      // then.
+      child: bumpTick == 0
+          ? counter
+          : TweenAnimationBuilder<double>(
+              key: ValueKey(bumpTick),
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 350),
+              builder: (context, t, child) =>
+                  Transform.scale(scale: 1 + 0.18 * sin(t * pi), child: child),
+              child: counter,
             ),
-          ),
-        ),
-      ),
     );
   }
 }

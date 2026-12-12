@@ -74,5 +74,18 @@
   "okTooltip": "OK",
   "nextGridTooltip": "Next puzzle",
   "starsTooltip": "Stars",
-  "curriculumError": "The exercise data has an error."
+  "curriculumError": "The exercise data has an error.",
+  "progressTitle": "Progress",
+  "progressLevel": "Level {step}: {name}",
+  "progressStars": "Stars: {count}",
+  "progressGrids": "Completed puzzles: {count}",
+  "progressSkillsTitle": "Accuracy by skill",
+  "progressNoAnswers": "No answers yet.",
+  "progressSkillLine": "{percent}% correct at the first try ({firstTry} of {answers}). Mistakes: {wrong}. Hints: {hints}.",
+  "resetProgressButton": "Reset progress",
+  "resetProgressTitle": "Reset the progress?",
+  "resetProgressBody": "The stars, the level, and the statistics will be deleted. The game starts again at the first level. You cannot undo this.",
+  "cancelButton": "Cancel",
+  "resetProgressConfirm": "Reset",
+  "progressResetDone": "The progress was reset."
 }

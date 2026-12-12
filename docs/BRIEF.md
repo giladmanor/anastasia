@@ -177,6 +177,8 @@ First skill set (proposal):
 
 | Skill id | Content | Difficulty |
 |----------|---------|------------|
+| `add_2d_small` | 2-digit + 2-digit, operands 10–49, no carry (level 0) | 1 |
+| `sub_2d_small` | 2-digit − 2-digit, operands 10–59, result 10–49, no borrow (level 0) | 1 |
 | `add_2d_no_carry` | 2-digit + 2-digit, no carry | 1 |
 | `sub_2d_no_borrow` | 2-digit − 2-digit, no borrow | 1 |
 | `add_2d_carry` | 2-digit + 2-digit, with carry | 2 |
@@ -191,6 +193,10 @@ First skill set (proposal):
 A level is a data file that lists skills with weights and limits. A profile has a grade. The grade
 selects a default level. The parent can change the level and turn single skills on or off. The
 adaptation (section 7) moves the child between difficulty steps inside the allowed skills.
+
+A new profile starts at the simplest level, `level_00` (step 0): 10 equations with small 2-digit
+numbers, no carry and no borrow, and a first equation that the game shows at the start. Levels 1
+to 6 follow (see `curriculum/levels/`).
 
 ## 5. Game 1 — cross math
 
@@ -310,14 +316,14 @@ no "buzzer", no red X, no lost points, and no sad character.
 | Event | Animation | Sound | Voice (examples, feminine form) |
 |-------|-----------|-------|----------------------------------|
 | Tap a blank cell | The cell glows and grows a little. | Soft tap | — |
-| Correct cell | The number jumps in. Small sparkles from the theme. | Bright chime | "נכון!", "יפה מאוד!" (not every time, to keep it fresh) |
+| Correct cell | The number jumps in. Small sparkles from the theme. A chubby felt star pops out of the cell and flies on a curve to the star counter in the top bar. The counter bumps and goes up by 1 when the star arrives (about 1 second; more stars can fly at the same time). With "reduce motion", no flight: the counter goes up at once with a small bump. | Bright chime | "נכון!", "יפה מאוד!" (not every time, to keep it fresh) |
 | Wrong cell | The cell wobbles gently. The number fades out. The character nods with a smile. | Soft "boop" | "כמעט! בואי ננסה שוב." |
 | Second wrong try on the same cell | The game offers a hint (see 5.7). | Soft "boop" | "רוצה רמז? הנה עזרה קטנה." |
 | Hint used | The helper appears with a friendly animation. | Magic sound | "נתחיל מהעשרות." |
-| Cell correct after a hint | The same as a correct cell, plus a small star. | Chime | "הצלחת! כל הכבוד על ההתמדה." |
+| Cell correct after a hint | The same as a correct cell (also a flying star), plus a small star in the cell. | Chime | "הצלחת! כל הכבוד על ההתמדה." |
 | Equation complete | The full equation lights up, and a wave of color goes along it. | Short melody | "התרגיל מוכן!" |
 | Streak (3, 5, 10 correct cells in a row) | A theme character flies across the screen. Bigger effect for a longer streak. | Rising notes | "שלוש ברצף! את אלופה!" |
-| Grid complete | Full-screen celebration from the theme. Stars fly into the star counter. | Fanfare | "פתרת את כל התשבץ! איזה יופי!" |
+| Grid complete | Full-screen celebration from the theme. (The stars came one for each correct cell.) | Fanfare | "פתרת את כל התשבץ! איזה יופי!" |
 | New sticker or decoration | The sticker flies into the album. | Sparkle | "קיבלת מדבקה חדשה!" |
 | Break suggested | The character yawns and stretches. | Calm melody | "עבדת יפה. בואי ננוח קצת." |
 | Wait for the tutor (after a grid, up to 30 seconds) | The character dances. | The "waiting" song of the theme | — |
@@ -328,6 +334,8 @@ Rules:
 - Keep each effect short (under about 1.5 seconds) so that the game does not slow down.
 - Vary the voice lines. Do not repeat the same praise two times in a row.
 - Praise the effort and the strategy, not only the result.
+- The child gets one star for each correct cell. The star count of each profile stays on the
+  device (section 7.5) and shows in the top bar of the game.
 - Stars open stickers and new decorations of the theme.
 - No timers by default. No streaks that punish a day without play. A streak ends quietly.
 
@@ -412,10 +420,38 @@ try, the hints, the time for each answer, and a mastery value from 0 to 1.
 
 ### 7.2 Rules for the level
 
-- Go up one difficulty step after 2 grids with 90% or more correct at the first try.
-- Go down one step after 2 grids with less than 60% correct, or after many hints.
+The level moves slowly. The thresholds are in `curriculum/adaptation.yaml`, not in code. The
+rules engine is pure Dart in `lib/core/adapt/` (`AdaptationRules`). An "answer" is one blank cell
+that the child filled correctly. Its result is one of three: correct at the first try with no
+hint, correct after a hint, or correct after one or more wrong tries.
+
+The rules decide after each complete grid. They look at the last 20 answers at the current level
+(the window):
+
+| Move | Condition (all must be true) |
+|------|------------------------------|
+| Up one level | 2 or more grids at the level, 16 or more answers in the window, 85% or more correct at the first try, and 10% or less correct after a hint. |
+| Down one level | 2 or more grids at the level, 12 or more answers in the window, and less than 60% correct at the first try or 50% or more correct after a hint. |
+| Stay | All other cases, and at the two ends of the level list. |
+
+Hysteresis: after a move, the window and the grid count start again at the new level. Thus the
+next move needs 2 new grids. The gap between 60% and 85% is a zone where the level stays.
+
+Inside a level, the skill weights adapt. The rules look at the last 10 answers of each skill (5
+or more answers are necessary). A skill with less than 60% at the first try gets 3 times its
+level weight. A skill with less than 85% gets 2 times. All other skills keep the weight of the
+level file. Thus a grid has more equations of the hard skills, but never only hard skills.
+
+Later rules (not yet in the engine):
+
 - Add a new skill only when the mastery of its prerequisites is 0.8 or more.
 - Mix about 20% of the questions from skills that the child already knows.
+
+### 7.2.1 Events of the adaptation
+
+When the level changes, the app sends `level_change` (from, to, move, source `rules`, the rates of
+the window). `grid_start` gives the level, the step, and the skill weights. `cell_correct` and
+`grid_complete` give the star count.
 
 ### 7.3 Next activity
 
@@ -429,6 +465,31 @@ break. When there is more than one game, the rules can also select a different g
   animation and voice.
 - The child can finish the grid, but the app does not start a new grid without the parent gate.
 - The tutor can suggest an earlier break (for example, after many errors in a row).
+
+### 7.5 Stored progress
+
+The app keeps the progress of each profile on the device (`lib/core/progress/`), behind the
+`ProgressRepository` interface. The app uses the shared preferences (one key for each profile,
+`progress.<profile ID>`, with JSON text). Tests use `MemoryProgressRepository`. The game saves
+after each answer, each wrong try, each hint, and each grid. When the app starts again, the game
+continues at the saved level.
+
+The JSON format has a version (`"format": 1`). The app does not read a format that it does not
+know. It then starts a new progress. The fields:
+
+| Field | Content |
+|-------|---------|
+| `profile` | The random profile ID. |
+| `level` | The current level ID. Null for a new profile (the game uses the first level). |
+| `stars` | The total stars (one for each correct cell). |
+| `grids_at_level` | The complete grids at the current level. |
+| `level_window` | The last answers at the current level (at most 50). Codes: 1 first try, 2 after a hint, 0 after a wrong try. |
+| `skills` | For each skill: `answers`, `first_try`, `wrong`, `hints`, `seconds`, `recent` (the last 50 answer codes). |
+| `grids` | The last 100 grid results: grid ID, level, blanks, first try, wrong, hints, seconds, time. |
+
+The parent view (now in the placeholder of the parent gate) shows the current level, the stars,
+the accuracy of each skill at the first try, the wrong tries, and the hints. It has a "reset
+progress" button with a confirmation dialog in the app.
 
 ## 8. Pedagogic tutor (LLM)
 
@@ -943,7 +1004,7 @@ Open questions for game 2:
 | M2 | Voice | Done, except the test on the Tab A9+ (pending). `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix, speech of math expressions. Carmit speaks on macOS. |
 | M3 | Curriculum and puzzle logic | Done. Skill and level loader with validation (`lib/core/curriculum/`), 8 skills and 6 levels in `curriculum/`, cross-math generator (mixed `+` and `−`, grid shapes `l2`, `u3`, `grid4`, `grid6`) and solver, unit tests (one solution, skill rules). No UI. |
 | M4 | Cross-math UI | Done, except the test on the Tab A9+ (pending). Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the feedback table of 5.8 (the sounds are placeholders until M6; the sticker, break, and tutor rows come with M5, M6, and M8), the next grid with a minimal level rule, game events to the log. After the first try by the user: crossword grids with 10–15 equations and the maximal removal of numbers, the check without "OK", and full screen. |
-| M5 | Profiles and settings | Profiles, parent gate, settings, progress screen, rules-based adaptation, soft time limit (default 20 minutes). |
+| M5 | Profiles and settings | In progress. Done: one star for each correct cell with the star flight to the counter, the stored progress of each profile (level, stars, statistics of each skill, grid results; versioned JSON), the rules-based adaptation (section 7.2, thresholds in `curriculum/adaptation.yaml`), level 0 for a new profile, resume at the saved level, and a progress view with a reset in the parent-gate placeholder. To do: real profiles (the app uses the stub profile), the parent gate, the settings, the soft time limit (default 20 minutes). |
 | M6 | Theme and audio | Style guide and asset pipeline (phase 1), felt unicorn theme with colors and textures only (AI images with FLUX.1 [schnell], reviewed, recorded in `LICENSES.md`), music, "waiting" song, sound effects, ducking. |
 | M7 | Family test 1 | Test with the child on the Mac and the tablet, with the rules only. Fix problems. |
 | M8 | Hub and tutor | Hub service, mDNS discovery, pairing, WebSocket. `tools/tutor_mcp/` with the MCP tools, the event stream, and the event gate. Guidelines v1 (Claude draft, user review). Tutor bridge, handover with the 30-second wait and the "waiting" song, decision validator, tutor log. Progress backup on the hub. |

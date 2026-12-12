@@ -1,0 +1,15 @@
+# A level (brief, section 4.3). lib/core/curriculum/ loads and validates this file.
+# The cross_math section is for game 1. lib/games/cross_math/ reads it.
+# A new profile starts here: the smallest grid and small numbers.
+id: level_00
+name_he: "צעד קטן: מספרים קטנים בלי המרה"
+step: 0                  # the order of the levels; the adaptation moves one step
+grades: [1, 2]
+skills:                   # the skill of each equation comes from this list, by weight
+  - {id: add_2d_small, weight: 1}
+  - {id: sub_2d_small, weight: 1}
+cross_math:
+  # The number of equations in one grid. The game makes a new crossword
+  # layout for each grid, and removes as many numbers as it can.
+  equations: {min: 10, max: 10}
+  hints: always             # always | on_request

@@ -5,6 +5,8 @@ import '../core/audio/sound_effects.dart';
 import '../core/events/game_event_scope.dart';
 import '../core/events/game_events.dart';
 import '../core/profiles/profile.dart';
+import '../core/progress/progress_repository.dart';
+import '../core/progress/progress_scope.dart';
 import '../core/settings/voice_check_screen.dart';
 import '../core/theme/theme.dart';
 import '../core/tts/flutter_tts_service.dart';
@@ -37,6 +39,7 @@ class AnastasiaApp extends StatefulWidget {
     this.voiceCheckStore,
     this.eventBus,
     this.soundEffects,
+    this.progressRepository,
   });
 
   /// The UI language. Tests can set a different locale.
@@ -61,6 +64,10 @@ class AnastasiaApp extends StatefulWidget {
   /// theme audio of M6.
   final SoundEffects? soundEffects;
 
+  /// Keeps the progress of each profile. If null, the app uses the shared
+  /// preferences. Tests give a repository in memory.
+  final ProgressRepository? progressRepository;
+
   @override
   State<AnastasiaApp> createState() => _AnastasiaAppState();
 }
@@ -71,6 +78,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   late final bool _ownsTts;
   late final VoiceCheckStore _store;
   late final GameEventBus _bus;
+  late final ProgressRepository _progress;
   GameEventLogger? _eventLogger;
 
   @override
@@ -80,6 +88,8 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
     _tts = widget.tts ?? FlutterTtsService();
     _store = widget.voiceCheckStore ?? const SharedPreferencesVoiceCheckStore();
     _bus = widget.eventBus ?? GameEventBus();
+    _progress =
+        widget.progressRepository ?? SharedPreferencesProgressRepository();
     // M8 sends the events to the tutor. Until then, the app logs them.
     if (widget.eventBus == null) _eventLogger = GameEventLogger(_bus);
     _firstRunVoiceCheck();
@@ -129,18 +139,21 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
         bus: _bus,
         child: AudioScope(
           effects: widget.soundEffects ?? const SilentSoundEffects(),
-          child: ProfileScope(
-            profile: widget.profile,
-            child: MaterialApp(
-              navigatorKey: _navigatorKey,
-              onGenerateTitle: (context) =>
-                  AppLocalizations.of(context).appTitle,
-              debugShowCheckedModeBanner: false,
-              locale: widget.locale,
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: appLocalizationsDelegates,
-              theme: buildAppTheme(feltUnicornPack),
-              home: const HomeScreen(),
+          child: ProgressScope(
+            repository: _progress,
+            child: ProfileScope(
+              profile: widget.profile,
+              child: MaterialApp(
+                navigatorKey: _navigatorKey,
+                onGenerateTitle: (context) =>
+                    AppLocalizations.of(context).appTitle,
+                debugShowCheckedModeBanner: false,
+                locale: widget.locale,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: appLocalizationsDelegates,
+                theme: buildAppTheme(feltUnicornPack),
+                home: const HomeScreen(),
+              ),
             ),
           ),
         ),

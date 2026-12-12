@@ -1,5 +1,6 @@
 import 'package:anastasia/app/app.dart';
 import 'package:anastasia/core/profiles/profile.dart';
+import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/settings/voice_check_screen.dart';
 import 'package:anastasia/core/tts/tts_service.dart';
 import 'package:anastasia/core/tts/voice_check_store.dart';
@@ -13,7 +14,11 @@ void main() {
     testWidgets('The voice speaks the greeting for a girl', (tester) async {
       final tts = FakeTtsService();
       await tester.pumpWidget(
-        AnastasiaApp(tts: tts, voiceCheckStore: MemoryVoiceCheckStore()),
+        AnastasiaApp(
+          tts: tts,
+          voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
+        ),
       );
       await tester.pumpAndSettle();
       expect(tts.spoken, ['שלום! בואי נפתור תשבץ מספרים.']);
@@ -27,6 +32,7 @@ void main() {
           profile: const ChildProfile(id: 'b', gender: Gender.male),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
         ),
       );
       await tester.pumpAndSettle();
@@ -36,7 +42,11 @@ void main() {
     testWidgets('The speaker button speaks the greeting again', (tester) async {
       final tts = FakeTtsService();
       await tester.pumpWidget(
-        AnastasiaApp(tts: tts, voiceCheckStore: MemoryVoiceCheckStore()),
+        AnastasiaApp(
+          tts: tts,
+          voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
+        ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('speakGreetingButton')));
@@ -51,7 +61,13 @@ void main() {
     ) async {
       final tts = FakeTtsService(result: VoiceStatus.hebrewMissing);
       final store = MemoryVoiceCheckStore();
-      await tester.pumpWidget(AnastasiaApp(tts: tts, voiceCheckStore: store));
+      await tester.pumpWidget(
+        AnastasiaApp(
+          tts: tts,
+          voiceCheckStore: store,
+          progressRepository: MemoryProgressRepository(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(VoiceCheckScreen), findsOneWidget);
@@ -80,6 +96,7 @@ void main() {
         AnastasiaApp(
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(dismissed: true),
+          progressRepository: MemoryProgressRepository(),
         ),
       );
       await tester.pumpAndSettle();
@@ -92,6 +109,7 @@ void main() {
         AnastasiaApp(
           tts: FakeTtsService(),
           voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
         ),
       );
       await tester.pumpAndSettle();
@@ -106,7 +124,11 @@ void main() {
         platform: TtsPlatform.android,
       );
       await tester.pumpWidget(
-        AnastasiaApp(tts: tts, voiceCheckStore: MemoryVoiceCheckStore()),
+        AnastasiaApp(
+          tts: tts,
+          voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
+        ),
       );
       await tester.pumpAndSettle();
       expect(
@@ -124,7 +146,11 @@ void main() {
         platform: TtsPlatform.android,
       );
       await tester.pumpWidget(
-        AnastasiaApp(tts: tts, voiceCheckStore: MemoryVoiceCheckStore()),
+        AnastasiaApp(
+          tts: tts,
+          voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('voiceInstallDataButton')), findsOneWidget);
@@ -134,7 +160,11 @@ void main() {
     testWidgets('"Check again" runs the voice check again', (tester) async {
       final tts = FakeTtsService(result: VoiceStatus.hebrewMissing);
       await tester.pumpWidget(
-        AnastasiaApp(tts: tts, voiceCheckStore: MemoryVoiceCheckStore()),
+        AnastasiaApp(
+          tts: tts,
+          voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
+        ),
       );
       await tester.pumpAndSettle();
       expect(tts.checks, 1);
@@ -153,7 +183,11 @@ void main() {
     Future<FakeTtsService> openSettings(WidgetTester tester) async {
       final tts = FakeTtsService();
       await tester.pumpWidget(
-        AnastasiaApp(tts: tts, voiceCheckStore: MemoryVoiceCheckStore()),
+        AnastasiaApp(
+          tts: tts,
+          voiceCheckStore: MemoryVoiceCheckStore(),
+          progressRepository: MemoryProgressRepository(),
+        ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settingsButton')));

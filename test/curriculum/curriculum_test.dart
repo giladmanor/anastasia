@@ -47,8 +47,10 @@ void main() {
   group('The curriculum data of the repository', () {
     final curriculum = loadCurriculumFiles();
 
-    test('has the 8 skills of the brief', () {
+    test('has the 8 skills of the brief and the 2 small first skills', () {
       expect(curriculum.skills.keys.toSet(), {
+        'add_2d_small',
+        'sub_2d_small',
         'add_2d_no_carry',
         'sub_2d_no_borrow',
         'add_2d_carry',
@@ -103,7 +105,9 @@ void main() {
 
     test('selects the default level by grade and moves by one step', () {
       final first = curriculum.defaultLevelForGrade(2);
-      expect(first.id, 'level_01');
+      // Level 0 is the simplest level: the start of a new profile.
+      expect(first.id, 'level_00');
+      expect(curriculum.levels.first, first);
       expect(curriculum.defaultLevelForGrade(3).grades, contains(3));
       expect(curriculum.defaultLevelForGrade(9), curriculum.levels.first);
       expect(curriculum.neighbour(first, -1), first);

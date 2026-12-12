@@ -1,0 +1,17 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# The first skill of a new profile: small 2-digit numbers, no borrow, and a
+# 2-digit result.
+id: sub_2d_small
+name_he: "חיסור מספרים דו-ספרתיים קטנים"
+operation: sub            # add | sub
+operands:
+  digits: [2, 2]          # digits of the first and the second operand
+  min: 10
+  max: 59
+result:
+  min: 10
+  max: 49
+borrow: none            # (the carry of sub) none | allowed | required
+grades: [1, 2]
+prerequisites: []
+difficulty: 1             # 1..5
