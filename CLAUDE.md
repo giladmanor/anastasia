@@ -9,7 +9,8 @@ is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 M0 (brief), M1 (project skeleton), M2 (voice), M3 (curriculum and puzzle logic), and M4
 (cross-math UI) are done. The tests of M2 and M4 on the Tab A9+ are pending: no tablet was
 connected. M5 (profiles and settings) is in progress: the stars, the stored progress, the
-adaptation, and the child profiles are done (see below).
+adaptation, and the child profiles are done (see below). The star store with 7 characters and the
+peeking character are done (see below).
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
@@ -103,6 +104,30 @@ The hints teach the method (brief, 5.7; design in `docs/pedagogy/hints.md`):
 - `tools/screenshots/hint_screenshots_test.dart` makes screenshots of the hints. Run it with
   `--dart-define=SHOTS=<folder>`. It loads a macOS system font at run time. Do not commit the
   font.
+
+The star store and the characters (brief, 5.12, 5.13, 9.7):
+
+- `assets/characters/`: 7 character sprites (`<id>.png` 1x, `2.0x/<id>.png`). The line drawings
+  are public-domain line art (source unknown). A child in the family of the project author
+  colored them (never write a name). The source photos are in `art/source/characters/`. Photos of
+  brand characters stay in `art/excluded/` (ignored by git). Do not commit them.
+- `tools/art/`: `clean_sprite.py` (photo of a drawing to a transparent sprite),
+  `build_characters.sh` (the options of each drawing), `contact_sheet.py` (check the
+  transparency on felt and on a checkerboard). Python with Pillow, numpy, scipy
+  (`tools/art/requirements.txt`).
+- `store/items/*.yaml`: the store catalog (id, type, Hebrew name, image, price, order). To add an
+  item, edit the data. `StoreCatalog.parse` validates it. `store/peek.yaml`: the peek settings.
+- `lib/core/store/`: `store_catalog.dart`, `store_rules.dart` (balance and purchase, pure Dart),
+  `store_screen.dart` (the store UI), `peek_scheduler.dart` (pure Dart), `peek_layer.dart` (the
+  peeking character), `store_scope.dart` (`StoreScope` gives the catalog and the peek settings;
+  tests give `StoreData.of(catalog)`).
+- Progress format 3: `stars` stays the earned total. `stars_spent` and `owned` are new. The
+  counters show `starBalance` (earned minus spent). The game gives its own progress object to
+  `StoreScreen`, so the next save of the game keeps the purchase.
+- There is no "active" character. Each peek selects a random owned character, never the same
+  one two times in a row.
+- Events: `store_open`, `item_bought`.
+- `tools/screenshots/store_screenshots_test.dart` makes screenshots of the store and a peek.
 
 ## Self-contained repository
 
@@ -223,6 +248,7 @@ This repository is self-contained. Do not reference other local repositories.
 - Keep the copyright and license notice in each copy of the code.
 - Give attribution for each third-party asset in the `LICENSES.md` file of its folder.
 - Use only third-party assets with CC0, CC-BY 4.0, or OFL (fonts). Do not use NC or ND licenses.
+- Never commit art of brand characters (from films, TV, or toys), also if a child colored it.
 
 ## Themes and assets
 
@@ -231,8 +257,9 @@ This repository is self-contained. Do not reference other local repositories.
 - Each theme has a style guide (`style.md`): prompt template, palette, texture, export sizes.
 - The first theme is felt unicorns: cloth cut-out (felt applique) style, pink, unicorns, fairies,
   princesses. Use original characters only, not characters from films or brands.
-- Start with colors and textures only (felt backgrounds, tiles, buttons, frames). Characters
-  and animation layers come later.
+- Start with colors and textures only (felt backgrounds, tiles, buttons, frames). The store
+  characters are colored public-domain line art (see above). AI characters and animation layers
+  come later.
 - The art is AI-generated, with FLUX.1 [schnell] run locally on the Mac (confirmed). The user reviews each image. Record the tool, the prompt, the date,
   and the license (CC-BY 4.0) of each image in the `LICENSES.md` of the theme.
 - A check script fails if an asset has no entry in `LICENSES.md`.
@@ -253,9 +280,12 @@ This repository is self-contained. Do not reference other local repositories.
 
 ```
 lib/app/         app shell
-lib/core/        ui, tts, audio, theme, settings, profiles, progress, curriculum, adapt
+lib/core/        ui, tts, audio, theme, settings, profiles, progress, curriculum, adapt, store
 lib/games/       one folder for each game (cross_math first)
 curriculum/      skill and level data
+store/           store catalog and peek settings
+assets/          shared assets (characters/)
+art/source/      source images (not in the app build)
 themes/          theme packs
 tutor/guidelines versioned tutor prompts
 l10n/            ARB files
@@ -276,7 +306,8 @@ A game uses `core` only through its public interface. A game does not import a d
 - Write prose (docs, comments, commit messages) in Simplified Technical English (ASD-STE100).
 - Lint rules: `flutter_lints` (see `analysis_options.yaml`). Format the code with `dart format`.
 - Before you finish a change, run these commands. Each command must pass:
-  `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`.
+  `dart format --output=none --set-exit-if-changed lib test tools`, `flutter analyze`,
+  `flutter test`.
 - CI (`.github/workflows/ci.yml`) runs the secret check (gitleaks), the asset license check
   (`tools/check_asset_licenses.py`), format, analyze, test, and the Android and macOS builds.
 - Local macOS build: if `xcode-select -p` shows the CommandLineTools, `flutter build macos`

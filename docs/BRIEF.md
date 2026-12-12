@@ -366,7 +366,8 @@ Rules:
 - Praise the effort and the strategy, not only the result.
 - The child gets one star for each correct cell. The star count of each profile stays on the
   device (section 7.5). It shows in the top bar of the game and in a felt chip on the home screen.
-- Stars open stickers and new decorations of the theme.
+- The child spends stars in the star store (section 5.12). Later, stars also open stickers and
+  new decorations of the theme.
 - No timers by default. No streaks that punish a day without play. A streak ends quietly.
 
 ### 5.9 Hebrew text with gender
@@ -422,6 +423,59 @@ Settings:
 - The tutor: on or off for the full app, the pairing with the hub (see 8 and 12).
 - The voice check (see 3.3).
 - The progress screen, and a reset of the progress.
+
+### 5.12 Star store
+
+The child spends stars in the star store ("חנות הכוכבים"). A tap on the star counter of the game
+or on the star chip of the home screen opens the store.
+
+- The catalog is data: YAML files in `store/items/`. The app finds each file through the asset
+  manifest, as for the curriculum. A new item or a new file needs no code change. Each item has:
+  `id`, `type` (`character` now; `background` and `sticker` later), `name` (Hebrew), `image` (an
+  asset path), `price` (stars), and `order` (the place in the store).
+  `StoreCatalog.parse` (`lib/core/store/store_catalog.dart`) gives all the data errors in one
+  exception.
+- The first items are 7 characters (section 9.7). The prices go up by 3 stars for each group of 3
+  items: 17, 17, 17, 20, 20, 20, 23. The order goes from the simplest and cutest character to the
+  most special one.
+- Balance: the progress keeps the earned stars (`stars`) and the spent stars (`stars_spent`)
+  separately (section 7.5). The counters show the balance (earned minus spent). The progress
+  also keeps the owned items (`owned`). "Reset progress" also removes the purchases. The confirm
+  text says so.
+- The store screen (`lib/core/store/store_screen.dart`) is a grid of stitched felt cards: the
+  sprite, the Hebrew name, and the price with `ChubbyStar`. The states of a card:
+  - affordable: the price shows;
+  - need more stars: the card is gently dimmed and shows how many more stars ("עוד 3 ותוכלי
+    לקנות!"). The text is encouraging, never negative;
+  - owned: a heart and "שלך!".
+- Buy: a tap opens an in-app confirm dialog. After "yes", the balance goes down, stars fly from
+  the balance into the item (the star flight of the game), the card bounces with sparkles, and
+  the voice speaks a gendered line ("יש! עינון הצטרף אלייך!"). A tap on a card that costs more
+  gives an encouraging voice line. There is no "active" character: all the owned characters
+  peek in (section 5.13).
+- The game gives its own progress object to the store, so the next save of the game keeps the
+  purchase.
+- Events: `store_open` and `item_bought` (section 8.4).
+
+### 5.13 Peeking character
+
+When the child owns one or more characters, a character peeks in from time to time, in the game
+and on the home screen.
+
+- Each peek selects a random owned character. With 2 or more characters, the same character
+  never peeks two times in a row.
+- The character slides in partly from the left, the right, or the bottom edge, tilted. It stays
+  1.5 to 3 seconds with a small wiggle and bounce. Then it slides out. The interval is random,
+  from 40 to 90 seconds.
+- No peek during a hint, the intro of the hints, a star flight, or a celebration. No peek when a
+  different screen is on top. The character never covers the top bar, the number pad, a cell of
+  the board, or the equations of the active cell. If no place is free, the peek waits.
+- A tap makes the character bounce and giggle ("הִי הִי! מצאת אותי!"), at most one voice line
+  each 30 seconds.
+- With "reduce motion", the character fades in and out in place.
+- The settings are in `store/peek.yaml` (`PeekConfig`). `PeekScheduler` (pure Dart) decides the
+  time, the character, the edge, and the place. `PeekLayer` paints one image, so the peek is
+  light on the tablet.
 
 ## 6. Child profiles
 
@@ -528,14 +582,17 @@ The app keeps the progress of each profile on the device (`lib/core/progress/`),
 after each answer, each wrong try, each hint, and each grid. When the app starts again, the game
 continues at the saved level.
 
-The JSON format has a version (`"format": 1`). The app does not read a format that it does not
+The JSON format has a version (`"format": 3`). Version 2 added the hint data. Version 3 added
+`stars_spent` and `owned`. The app reads version 1 and 2 records (migration with default values). The app does not read a format that it does not
 know. It then starts a new progress. The fields:
 
 | Field | Content |
 |-------|---------|
 | `profile` | The random profile ID. |
 | `level` | The current level ID. Null for a new profile (the game uses the first level). |
-| `stars` | The total stars (one for each correct cell). |
+| `stars` | The total earned stars (one for each correct cell). The store does not change it. |
+| `stars_spent` | The stars that the child spent in the star store. The balance is `stars` − `stars_spent`. |
+| `owned` | The IDs of the store items that the child bought. |
 | `grids_at_level` | The complete grids at the current level. |
 | `level_window` | The last answers at the current level (at most 50). Codes: 1 first try, 2 after a hint, 0 after a wrong try. |
 | `skills` | For each skill: `answers`, `first_try`, `wrong`, `hints`, `seconds`, `recent` (the last 50 answer codes). |
@@ -659,6 +716,8 @@ the app ID, the profile ID, and a small data object.
 | `idle` | seconds without input |
 | `decision_applied`, `decision_rejected` | decision ID, reasons |
 | `tutor_connected`, `tutor_disconnected` | — |
+| `store_open` | source (`home` or the game ID), balance, number of owned items |
+| `item_bought` | item ID, type, price, balance after the purchase |
 
 The MCP server has an event gate. The gate is a configuration file in the repository:
 `tools/tutor_mcp/event_gate.yaml`. The user can edit it. For each event type, the gate selects one
@@ -892,6 +951,28 @@ Phase 1 (v1): textures only. Phase 2 (later): characters and animation layers.
 - Fonts: Hebrew fonts with the SIL Open Font License (OFL), for example Rubik, Heebo, or Varela
   Round.
 
+### 9.7 Characters from colored line art
+
+The first characters of the store come from photos of colored drawings. The line drawings are
+public-domain line art (the original source is not known). A child in the family of the project
+author colored them. The colored and cleaned images are released under CC-BY 4.0 by the
+Anastasia project.
+
+- Privacy: no image shows a face, a name, handwriting, or a home background. Never write the name
+  of a child in the repository.
+- Do not use drawings of brand characters (for example from films or TV). Two photos showed
+  brand characters. They stay out of the repository (`art/excluded/`, ignored by git).
+- The source photos are in `art/source/characters/` (not in the app build).
+- `tools/art/clean_sprite.py` cleans a photo: it flattens the light and sets the white balance
+  (a smooth surface fitted to the paper), removes the paper to transparency (flood fill from the
+  borders, so the white areas inside the lines stay), gives soft edges with no white fringe,
+  removes specks and the pencil lines of the ground, corrects the colors a little, trims, and
+  pads evenly. `tools/art/build_characters.sh` gives the options of each drawing.
+  `tools/art/contact_sheet.py` makes a sheet on felt and on a checkerboard to check the result.
+- The sprites are in `assets/characters/`: `<id>.png` (1x, longest side 400 px) and
+  `2.0x/<id>.png` (800 px), PNG with a palette of 256 colors (about 25 to 140 KB each).
+- `assets/characters/LICENSES.md` records each image.
+
 ## 10. Audio
 
 - Three audio channels: voice, music, and sound effects. Each has its own volume control.
@@ -1063,6 +1144,7 @@ Open questions for game 2:
 | M7 | Family test 1 | Test with the child on the Mac and the tablet, with the rules only. Fix problems. |
 | M8 | Hub and tutor | Hub service, mDNS discovery, pairing, WebSocket. `tools/tutor_mcp/` with the MCP tools, the event stream, and the event gate. Guidelines v1 (Claude draft, user review). Tutor bridge, handover with the 30-second wait and the "waiting" song, decision validator, tutor log. Progress backup on the hub. |
 | M9 | Family test 2 and v1 | Test with the tutor and the hub. Estimate the API cost from the tutor log. Release v1 by side-load. |
+| M5b | Star store and characters | Done. 7 character sprites from colored public-domain line art (section 9.7), the star store with the catalog as data (section 5.12), the balance (earned minus spent) and the owned items in the progress (format 3), the peeking character (section 5.13). |
 | Later | Theme phase 2 | Characters and animation layers from the AI tool. |
 
 ## 16. Open questions
