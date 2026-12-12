@@ -9,6 +9,8 @@
 ///    For each equation, the generator selects a skill of the level and
 ///    values that obey the skill (ranges, carry or borrow, no negative
 ///    numbers). A search goes back if an equation has no valid value.
+///    No equation comes two times in one puzzle (see [equationKey]): the
+///    search refuses values that repeat an earlier equation.
 /// 3. Remove as many numbers as it can: try to blank each cell, in a random
 ///    order. Keep a blank only if the solver still fills all the blanks.
 ///    The solver fills, again and again, each equation with only one blank.
@@ -139,6 +141,9 @@ class _Filler {
   final Random random;
   final Map<Cell, int> values = {};
   final List<Skill?> chosen = [];
+
+  /// The keys of the equations that the search filled (see [equationKey]).
+  final Set<EquationKey> used = {};
   late final List<Line> order = _order();
   int budget = PuzzleGenerator.fillBudget;
 
@@ -174,6 +179,9 @@ class _Filler {
     if (--budget < 0) return false;
     final cells = order[index].cells;
     for (final (skill, triple) in _options(cells)) {
+      final key = equationKey(skill.operation, triple[0], triple[1], triple[2]);
+      // Refuse an equation that is already in the puzzle.
+      if (!used.add(key)) continue;
       final added = [
         for (var p = 0; p < 3; p++)
           if (!values.containsKey(cells[p])) cells[p],
@@ -186,6 +194,7 @@ class _Filler {
       for (final cell in added) {
         values.remove(cell);
       }
+      used.remove(key);
       if (budget < 0) return false;
     }
     return false;

@@ -13,6 +13,9 @@ import '../support/curriculum_files.dart';
 /// The number of seeds for each level.
 const int seedsPerLevel = 60;
 
+/// The number of seeds for each level in the test of repeated equations.
+const int extraSeedsPerLevel = 300;
+
 /// Checks the rules of a valid layout (see `layout_generator.dart`), with an
 /// implementation that is independent of the generator.
 void expectValidLayout(Layout layout, {int maxRows = 8, int maxCols = 10}) {
@@ -59,6 +62,19 @@ void expectValidLayout(Layout layout, {int maxRows = 8, int maxCols = 10}) {
     }
   }
   expect(reached.length, lines.length, reason: 'not connected\n$layout');
+}
+
+/// The keys of the equations of [puzzle] that come two times or more (see
+/// [equationKey]).
+List<EquationKey> repeatedEquations(Puzzle puzzle) {
+  final seen = <EquationKey>{};
+  final repeated = <EquationKey>[];
+  for (final equation in puzzle.equations) {
+    final [a, b, r] = [for (final c in equation.cells) puzzle.solution[c]!];
+    final key = equationKey(equation.operation, a, b, r);
+    if (!seen.add(key)) repeated.add(key);
+  }
+  return repeated;
 }
 
 void main() {
@@ -153,6 +169,37 @@ void main() {
         }
       });
 
+      test('no equation comes two times in one puzzle', () {
+        for (var seed = 0; seed < extraSeedsPerLevel; seed++) {
+          final puzzle = seed < puzzles.length
+              ? puzzles[seed]
+              : generator.generate(level, seed);
+          expect(repeatedEquations(puzzle), isEmpty, reason: '$puzzle');
+        }
+      });
+
+      test('a large skill weight still gives puzzles with no repeated '
+          'equation, and more equations of that skill', () {
+        // The adaptation factor (up to 3) times the practice factor of a
+        // hint that showed the answer (3).
+        for (final heavy in level.skills) {
+          final weighted = level.withWeights({heavy.skillId: heavy.weight * 9});
+          var plain = 0;
+          var more = 0;
+          for (var seed = 0; seed < 40; seed++) {
+            final puzzle = generator.generate(weighted, seed);
+            expect(repeatedEquations(puzzle), isEmpty, reason: '$puzzle');
+            more += puzzle.equations
+                .where((e) => e.skillId == heavy.skillId)
+                .length;
+            plain += puzzles[seed].equations
+                .where((e) => e.skillId == heavy.skillId)
+                .length;
+          }
+          expect(more, greaterThan(plain), reason: heavy.skillId);
+        }
+      });
+
       test('a grid mixes + and − if the level has the two', () {
         final operations = {
           for (final s in level.skills) curriculum.skill(s.skillId).operation,
@@ -224,6 +271,28 @@ void main() {
     test('the 3-digit levels use 3-digit numbers', () {
       final puzzle = generator.generate(curriculum.levels.last, 7);
       expect(puzzle.solution.values.any((v) => v >= 100), isTrue);
+    });
+
+    test('the equation key: a commuted addition is the same equation, a '
+        'fact family is not', () {
+      final key = equationKey(Operation.add, 25, 34, 59);
+      expect(equationKey(Operation.add, 25, 34, 59), key);
+      expect(equationKey(Operation.add, 34, 25, 59), key);
+      expect(equationKey(Operation.sub, 59, 34, 25), isNot(key));
+      expect(equationKey(Operation.sub, 59, 25, 34), isNot(key));
+      expect(
+        equationKey(Operation.sub, 59, 34, 25),
+        isNot(equationKey(Operation.sub, 59, 25, 34)),
+      );
+      // A subtraction is not commutative.
+      expect(
+        equationKey(Operation.sub, 59, 34, 25),
+        isNot(equationKey(Operation.sub, 34, 59, 25)),
+      );
+      expect(
+        equationKey(Operation.add, 25, 34, 59),
+        isNot(equationKey(Operation.add, 25, 35, 60)),
+      );
     });
 
     test('maximal removal keeps one blank for each equation in a chain', () {

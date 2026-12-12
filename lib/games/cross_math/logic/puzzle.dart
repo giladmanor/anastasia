@@ -57,6 +57,20 @@ int? solveFor(
   return value >= 0 && value <= maxValue ? value : null;
 }
 
+/// The key of an equation for the rule "no equation two times in one
+/// puzzle". Two equations with the same key are the same equation.
+typedef EquationKey = (Operation, int, int, int);
+
+/// The key of the equation `left op right = result`.
+///
+/// Addition is commutative, so `25 + 34 = 59` and `34 + 25 = 59` get the
+/// same key. Equations of the same fact family with a different operation
+/// (`59 − 34 = 25`) get a different key.
+EquationKey equationKey(Operation op, int left, int right, int result) =>
+    op == Operation.add && right < left
+    ? (op, right, left, result)
+    : (op, left, right, result);
+
 /// A cross-math puzzle: the equations, the full solution, and the blanks.
 class Puzzle {
   Puzzle({

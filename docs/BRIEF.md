@@ -236,6 +236,11 @@ Example (a small part of a grid; the real grid has 10 to 15 equations):
 2. Fill the full solution. For each equation, select a skill of the current level and values
    that obey the skill (ranges, carry or borrow, no negative numbers). A search goes back if an
    equation has no valid value. Equations with a zero or two equal numbers come last.
+   - No equation comes two times in one grid. The same numbers with the same operation are the
+     same equation. An addition with the operands in the other order is also the same equation:
+     `25 + 34 = 59` and `34 + 25 = 59`. Equations of the same fact family with a different
+     operation are permitted: `25 + 34 = 59` and `59 − 34 = 25`. The search refuses the values
+     that repeat an earlier equation, and goes back if necessary.
 3. Remove as many numbers as possible. Try to blank each number cell, in a random order. Keep a
    blank only if the solver still fills all the blanks. The solver fills, again and again, each
    equation that has only one blank. Thus the child can always solve the grid step by step,
@@ -246,7 +251,8 @@ Example (a small part of a grid; the real grid has 10 to 15 equations):
 Each blank needs its own equation, so a grid has at most one blank for each equation. The
 maximal removal gives this number in almost all grids: 10 to 15 blanks and about 12 to 15 given
 numbers. Unit tests check that each grid has one solution, that the removal is maximal, that
-the layout obeys the rules, and that each equation obeys its skill.
+the layout obeys the rules, that each equation obeys its skill, and that no equation comes two
+times.
 
 ### 5.3 Difficulty controls
 

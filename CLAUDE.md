@@ -40,6 +40,9 @@ After the first try by the user, the game changed (brief, 5.1 to 5.4.1):
   `logic/layout_generator.dart`). Each grid has a new layout from the seed.
 - The generator fills the full solution, then removes as many numbers as possible. A blank stays
   only if the solver (one blank in an equation, again and again) fills all the blanks.
+- No equation comes two times in one grid (`equationKey` in `logic/puzzle.dart`). A commuted
+  addition (`25 + 34 = 59`, `34 + 25 = 59`) is the same equation. A fact family with a different
+  operation (`59 − 34 = 25`) is permitted. The fill search refuses a repeated equation.
 - The game accepts a correct number at once, with no "OK". A wrong number gets its response
   when it has as many digits as the correct number.
 - The game uses the full screen: a maximized window on macOS (`MainFlutterWindow.swift`),
