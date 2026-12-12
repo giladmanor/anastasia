@@ -73,3 +73,7 @@ app.*.map.json
 
 # The worktrees of Claude Code agents.
 .claude/worktrees/
+
+# Source images that must not go into the public repository (for example
+# drawings of brand characters). They stay on the local disk only.
+art/excluded/
