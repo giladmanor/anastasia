@@ -11,6 +11,7 @@ import 'package:anastasia/core/progress/progress_scope.dart';
 import 'package:anastasia/core/tts/tts_scope.dart';
 import 'package:anastasia/games/cross_math/cross_math_screen.dart';
 import 'package:anastasia/games/cross_math/logic/generator.dart';
+import 'package:anastasia/games/cross_math/logic/hint_progress.dart';
 import 'package:anastasia/games/cross_math/logic/puzzle.dart';
 import 'package:anastasia/games/cross_math/logic/solver.dart';
 import 'package:anastasia/l10n/app_localizations.dart';
@@ -56,6 +57,10 @@ class TestGame {
   final RecordingSoundEffects sounds = RecordingSoundEffects();
   final List<GameEvent> events = [];
 
+  /// A new hint store for each test. The child saw the intro of the hints.
+  final InMemoryHintProgressStore hintStore = InMemoryHintProgressStore()
+    ..markIntroSeen('p1');
+
   List<GameEvent> eventsOf(String type) =>
       events.where((e) => e.type == type).toList();
 
@@ -90,6 +95,7 @@ class TestGame {
                     adaptation: adaptation,
                     seed: seed,
                     startLevelId: levelId,
+                    hintStore: hintStore,
                   ),
                 ),
               ),

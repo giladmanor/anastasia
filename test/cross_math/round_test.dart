@@ -87,7 +87,7 @@ void main() {
       var now = DateTime(2026, 1, 1, 10);
       final round = CrossMathRound(briefPuzzle({c, f, h}), clock: () => now);
       round.enter(c, 38);
-      round.nextHint(selected: f);
+      round.recordHint(f, HintStage.nudge);
       round.enter(f, 20); // After a hint: not a first-try value.
       round.enter(h, 9);
       round.enter(h, 7);
@@ -108,19 +108,18 @@ void main() {
   });
 
   group('Hints', () {
-    test('the steps go from highlight to the first digit, then stay', () {
-      final round = CrossMathRound(briefPuzzle({c}));
-      final steps = [
-        for (var i = 0; i < 5; i++) round.nextHint(selected: c)!.step,
-      ];
-      expect(steps, [
-        HintStep.highlight,
-        HintStep.read,
-        HintStep.helper,
-        HintStep.firstDigit,
-        HintStep.firstDigit,
-      ]);
-      expect(round.hintsUsed, 5);
+    test('the round keeps the highest stage of each cell', () {
+      final round = CrossMathRound(briefPuzzle({c, f}));
+      expect(round.hintStageOf(c), isNull);
+      round.recordHint(c, HintStage.nudge);
+      round.recordHint(c, HintStage.model);
+      round.recordHint(c, HintStage.nudge);
+      expect(round.hintStageOf(c), HintStage.model);
+      expect(round.hintsUsed, 3);
+      expect(round.answerShown, isEmpty);
+      round.recordHint(c, HintStage.answer);
+      expect(round.answerShown, {c});
+      expect(round.hintStageOf(f), isNull);
     });
 
     test('a hint uses a different equation if the selected cell has no '
@@ -132,31 +131,16 @@ void main() {
       expect(plan.equation.cells.where(puzzle.blanks.contains), [plan.cell]);
     });
 
-    test('the helper gives the calculation of the missing number', () {
-      final puzzle = briefPuzzle({a, b, h, c});
+    test('the plan gives the problem of the missing number', () {
+      final puzzle = briefPuzzle({a, b, c});
       final values = puzzle.solution;
-      HintPlan plan(Cell cell, Line line) =>
-          HintPlan(puzzle.equationOf(line)!, cell, values[cell]!);
       const row0 = Line(LineAxis.across, 0, 0);
-      const column1 = Line(LineAxis.down, 0, 1);
-      // 25 + ? = 38 gives 38 − 25 = ?.
-      expect(plan(b, row0).helperTokens(values), ['38', '−', '25', '=', null]);
-      // ? + 13 = 38 gives 38 − 13 = ?.
-      expect(plan(a, row0).helperTokens(values), ['38', '−', '13', '=', null]);
-      // 25 + 13 = ? stays.
-      expect(plan(c, row0).helperTokens(values), ['25', '+', '13', '=', null]);
-      // ? − 6 = 7 gives 7 + 6 = ?.
-      expect(plan(b, column1).helperTokens(values), ['7', '+', '6', '=', null]);
-      // 13 − ? = 7 gives 13 − 7 = ?.
-      const e1 = Cell(1, 1);
-      expect(plan(e1, column1).helperTokens(values), [
-        '13',
-        '−',
-        '7',
-        '=',
-        null,
-      ]);
-      expect(plan(c, row0).firstDigit, '3');
+      final plan = HintPlan(puzzle.equationOf(row0)!, b, values[b]!);
+      // 25 + ? = 38: a missing addend.
+      final p = plan.problem(values);
+      expect(p.kind, EquationKind.addendUnknown);
+      expect(p.answer, 13);
+      expect(p.c, 38);
     });
   });
 }

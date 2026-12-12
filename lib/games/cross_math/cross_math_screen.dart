@@ -22,10 +22,13 @@ import '../../core/ui/child_text.dart';
 import '../../core/ui/math_expression.dart';
 import '../../core/ui/star_flight.dart';
 import '../../l10n/app_localizations.dart';
+import 'logic/hint_progress.dart';
 import 'logic/puzzle.dart';
 import 'ui/cross_math_controller.dart';
 import 'ui/effects.dart';
 import 'ui/grid_board.dart';
+import 'ui/hint_intro.dart';
+import 'ui/hint_panel.dart';
 import 'ui/number_pad.dart';
 
 /// Game 1: cross math.
@@ -41,6 +44,9 @@ class CrossMathScreen extends StatefulWidget {
     this.adaptation,
     this.seed,
     this.startLevelId,
+    this.hintStore,
+    this.firstPuzzle,
+    this.clock,
   });
 
   final Curriculum? curriculum;
@@ -48,6 +54,17 @@ class CrossMathScreen extends StatefulWidget {
   /// The adaptation thresholds. If null, the screen loads them from the
   /// assets.
   final AdaptationConfig? adaptation;
+
+  /// The clock of the game, for tests. If null, the game uses the real time.
+  final DateTime Function()? clock;
+
+  /// The fade levels of the hints. If null, the game keeps them in memory
+  /// while the app runs.
+  final HintProgressStore? hintStore;
+
+  /// The puzzle of the first grid, for tests and screenshots. If null, the
+  /// generator makes it.
+  final Puzzle? firstPuzzle;
 
   /// The seed of the first grid. If null, the screen selects a random seed.
   final int? seed;
@@ -112,6 +129,9 @@ class _CrossMathScreenState extends State<CrossMathScreen> {
       rules: AdaptationRules(data.adaptation),
       progress: data.progress,
       onSave: _repository.save,
+      hintStore: widget.hintStore,
+      firstPuzzle: widget.firstPuzzle,
+      clock: widget.clock,
       seed: widget.seed ?? Random().nextInt(1 << 31),
       startLevel: widget.startLevelId == null
           ? AdaptationRules.levelOf(curriculum, data.progress)
@@ -130,6 +150,9 @@ class CrossMathGame extends StatefulWidget {
     required this.seed,
     required this.startLevel,
     this.onSave,
+    this.hintStore,
+    this.firstPuzzle,
+    this.clock,
   });
 
   final Curriculum curriculum;
@@ -137,6 +160,9 @@ class CrossMathGame extends StatefulWidget {
   final ProfileProgress progress;
   final int seed;
   final Level startLevel;
+  final HintProgressStore? hintStore;
+  final Puzzle? firstPuzzle;
+  final DateTime Function()? clock;
 
   /// Saves the progress after each change.
   final void Function(ProfileProgress progress)? onSave;
@@ -178,6 +204,9 @@ class _CrossMathGameState extends State<CrossMathGame>
       progress: widget.progress,
       rules: widget.rules,
       save: widget.onSave,
+      hintStore: widget.hintStore,
+      firstPuzzle: widget.firstPuzzle,
+      clock: widget.clock,
     )..addListener(_changed);
   }
 
@@ -235,10 +264,16 @@ class _CrossMathGameState extends State<CrossMathGame>
   String _text(Utterance utterance) =>
       utterance.lines.map((line) => ChildText.resolve(context, line)).join(' ');
 
+  /// The text of the lines after the expression.
+  String _trailing(Utterance utterance) => utterance.trailing
+      .map((line) => ChildText.resolve(context, line))
+      .join(' ');
+
   void _speak(Utterance utterance) {
     final parts = [
       _text(utterance),
       if (utterance.tokens != null) mathCellsToSpeech(utterance.tokens!),
+      _trailing(utterance),
       if (utterance.number != null) '${utterance.number}',
     ].where((part) => part.isNotEmpty);
     if (parts.isEmpty) return;
@@ -331,6 +366,7 @@ class _CrossMathGameState extends State<CrossMathGame>
                           child: _MessageBanner(
                             text: _text(c.message),
                             tokens: c.message.tokens,
+                            trailing: _trailing(c.message),
                             onSpeak: c.repeatMessage,
                           ),
                         ),
@@ -355,6 +391,8 @@ class _CrossMathGameState extends State<CrossMathGame>
                 ),
               ),
               Positioned.fill(child: Celebration(tick: c.celebrationTick)),
+              if (c.introVisible)
+                Positioned.fill(child: HintIntro(onDone: c.finishIntro)),
             ],
           ),
         ),
@@ -414,17 +452,65 @@ class _CrossMathGameState extends State<CrossMathGame>
               ),
             ),
             Expanded(
-              child: Center(
-                child: GridBoard(
-                  controller: c,
-                  cellSize: cellSize,
-                  cellKey: _cellKey,
+              child: LayoutBuilder(
+                builder: (context, area) => Stack(
+                  children: [
+                    Center(
+                      child: GridBoard(
+                        controller: c,
+                        cellSize: cellSize,
+                        cellKey: _cellKey,
+                      ),
+                    ),
+                    if (c.hintPanelOpen && c.hintShow != null)
+                      Positioned.fromRect(
+                        rect: _panelRect(area.biggest, cellSize),
+                        child: HintPanel(
+                          show: c.hintShow!,
+                          onClose: () {
+                            TtsScope.of(context).stop();
+                            c.closeHint();
+                          },
+                          onReplay: c.replayHint,
+                          onStop: c.onHintStopped,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
           ],
         );
       },
+    );
+  }
+
+  /// The place of the hint panel in the board area: next to the
+  /// highlighted equation, and never on it.
+  Rect _panelRect(Size area, double cellSize) {
+    final c = controller;
+    final units = boardUnits(c.puzzle.layout);
+    final origin = Offset(
+      (area.width - units.width * cellSize) / 2,
+      (area.height - units.height * cellSize) / 2,
+    );
+    final step = cellSize * (1 + signFactor);
+    final line = c.highlightedLine;
+    var avoid = Rect.fromCenter(
+      center: area.center(Offset.zero),
+      width: 0,
+      height: 0,
+    );
+    if (line != null) {
+      final start = origin + Offset(line.col * step, line.row * step);
+      final long = cellSize * 3 + cellSize * signFactor * 2;
+      avoid = line.axis == LineAxis.across
+          ? Rect.fromLTWH(start.dx, start.dy, long, cellSize)
+          : Rect.fromLTWH(start.dx, start.dy, cellSize, long);
+    }
+    return placeHintPanel(
+      area: (Offset.zero & area).deflate(8),
+      avoid: avoid.inflate(6),
     );
   }
 }
@@ -434,11 +520,13 @@ class _MessageBanner extends StatelessWidget {
   const _MessageBanner({
     required this.text,
     required this.tokens,
+    required this.trailing,
     required this.onSpeak,
   });
 
   final String text;
   final List<String?>? tokens;
+  final String trailing;
   final VoidCallback onSpeak;
 
   @override
@@ -463,7 +551,7 @@ class _MessageBanner extends StatelessWidget {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               child: Wrap(
-                key: ValueKey('$text$tokens'),
+                key: ValueKey('$text$tokens$trailing'),
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 16,
                 children: [
@@ -473,6 +561,12 @@ class _MessageBanner extends StatelessWidget {
                       tokens!.map((t) => t ?? '?').join(' '),
                       key: const Key('messageExpression'),
                       style: style?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  if (trailing.isNotEmpty)
+                    Text(
+                      trailing,
+                      key: const Key('messageTrailing'),
+                      style: style,
                     ),
                 ],
               ),

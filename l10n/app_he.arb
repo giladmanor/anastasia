@@ -424,15 +424,6 @@
       }
     }
   },
-  "hintHelper": "{gender, select, male{נסה לחשב כך:} female{נסי לחשב כך:} other{נסו לחשב כך:}}",
-  "@hintHelper": {
-    "description": "Child text. Hint step 3: the game shows the calculation that gives the missing number.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
   "equationComplete": "{gender, select, male{התרגיל מוכן!} female{התרגיל מוכן!} other{התרגיל מוכן!}}",
   "@equationComplete": {
     "description": "Child text. An equation is complete.",
@@ -514,18 +505,6 @@
       }
     }
   },
-  "hintFirstDigit": "{gender, select, male{הספרה הראשונה היא {digit}.} female{הספרה הראשונה היא {digit}.} other{הספרה הראשונה היא {digit}.}}",
-  "@hintFirstDigit": {
-    "description": "Child text. Hint step 4: the game shows the first digit of the answer.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      },
-      "digit": {
-        "type": "String"
-      }
-    }
-  },
   "hintTooltip": "רמז",
   "@hintTooltip": {
     "description": "Tooltip of the hint button."
@@ -549,6 +528,1045 @@
   "curriculumError": "שגיאה בנתוני התרגילים.",
   "@curriculumError": {
     "description": "The curriculum data has an error. The text is for adults, so it has no gender form."
+  },
+  "hintBlocksBuild": "{gender, select, male{נבנה את המספרים מעשרות ויחידות.} female{נבנה את המספרים מעשרות ויחידות.} other{נבנה את המספרים מעשרות ויחידות.}}",
+  "@hintBlocksBuild": {
+    "description": "Child text. Hint, blocks: the numbers appear as tens and units.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBlocksBuild3": "{gender, select, male{נסדר מאות, עשרות ויחידות.} female{נסדר מאות, עשרות ויחידות.} other{נסדר מאות, עשרות ויחידות.}}",
+  "@hintBlocksBuild3": {
+    "description": "Child text. Hint, blocks: the numbers appear in three columns.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintUnitsSum": "{gender, select, male{נתחיל מהיחידות: {n1} ועוד {n2}.} female{נתחיל מהיחידות: {n1} ועוד {n2}.} other{נתחיל מהיחידות: {n1} ועוד {n2}.}}",
+  "@hintUnitsSum": {
+    "description": "Child text. Hint, blocks: add the units first.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTensSum": "{gender, select, male{עכשיו העשרות: {n1} ועוד {n2}.} female{עכשיו העשרות: {n1} ועוד {n2}.} other{עכשיו העשרות: {n1} ועוד {n2}.}}",
+  "@hintTensSum": {
+    "description": "Child text. Hint, blocks: add the tens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTensSumNew": "{gender, select, male{עכשיו העשרות: {n1}, ועוד {n2}, ועוד העשרת החדשה.} female{עכשיו העשרות: {n1}, ועוד {n2}, ועוד העשרת החדשה.} other{עכשיו העשרות: {n1}, ועוד {n2}, ועוד העשרת החדשה.}}",
+  "@hintTensSumNew": {
+    "description": "Child text. Hint, blocks: add the tens and the new ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTensOne": "{gender, select, male{עכשיו העשרות: {n1}.} female{עכשיו העשרות: {n1}.} other{עכשיו העשרות: {n1}.}}",
+  "@hintTensOne": {
+    "description": "Child text. Hint, blocks: the tens of one number only.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTensOneNew": "{gender, select, male{עכשיו העשרות: {n1}, ועוד העשרת החדשה.} female{עכשיו העשרות: {n1}, ועוד העשרת החדשה.} other{עכשיו העשרות: {n1}, ועוד העשרת החדשה.}}",
+  "@hintTensOneNew": {
+    "description": "Child text. Hint, blocks: the tens of one number and the new ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTensOnlyNew": "{gender, select, male{עכשיו העשרות: רק העשרת החדשה.} female{עכשיו העשרות: רק העשרת החדשה.} other{עכשיו העשרות: רק העשרת החדשה.}}",
+  "@hintTensOnlyNew": {
+    "description": "Child text. Hint, blocks: only the new ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintHundredsSum": "{gender, select, male{עכשיו המאות: {n1} ועוד {n2}.} female{עכשיו המאות: {n1} ועוד {n2}.} other{עכשיו המאות: {n1} ועוד {n2}.}}",
+  "@hintHundredsSum": {
+    "description": "Child text. Hint, blocks: add the hundreds.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintHundredsSumNew": "{gender, select, male{עכשיו המאות: {n1}, ועוד {n2}, ועוד המאה החדשה.} female{עכשיו המאות: {n1}, ועוד {n2}, ועוד המאה החדשה.} other{עכשיו המאות: {n1}, ועוד {n2}, ועוד המאה החדשה.}}",
+  "@hintHundredsSumNew": {
+    "description": "Child text. Hint, blocks: add the hundreds and the new hundred.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintHundredsOne": "{gender, select, male{עכשיו המאות: {n1}.} female{עכשיו המאות: {n1}.} other{עכשיו המאות: {n1}.}}",
+  "@hintHundredsOne": {
+    "description": "Child text. Hint, blocks: the hundreds of one number only.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintHundredsOneNew": "{gender, select, male{עכשיו המאות: {n1}, ועוד המאה החדשה.} female{עכשיו המאות: {n1}, ועוד המאה החדשה.} other{עכשיו המאות: {n1}, ועוד המאה החדשה.}}",
+  "@hintHundredsOneNew": {
+    "description": "Child text. Hint, blocks: the hundreds of one number and the new hundred.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintHundredsOnlyNew": "{gender, select, male{עכשיו המאות: רק המאה החדשה.} female{עכשיו המאות: רק המאה החדשה.} other{עכשיו המאות: רק המאה החדשה.}}",
+  "@hintHundredsOnlyNew": {
+    "description": "Child text. Hint, blocks: only the new hundred.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSumFact": "{gender, select, male{{n1} ועוד {n2} זה {n3}.} female{{n1} ועוד {n2} זה {n3}.} other{{n1} ועוד {n2} זה {n3}.}}",
+  "@hintSumFact": {
+    "description": "Child text. Hint: a sum of two digits.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      },
+      "n3": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJoinTen": "{gender, select, male{עשר יחידות הופכות לעשרת אחת. נשארו עוד {n1}.} female{עשר יחידות הופכות לעשרת אחת. נשארו עוד {n1}.} other{עשר יחידות הופכות לעשרת אחת. נשארו עוד {n1}.}}",
+  "@hintJoinTen": {
+    "description": "Child text. Hint, blocks: ten units join into one ten (המרה).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJoinTenNone": "{gender, select, male{עשר יחידות הופכות לעשרת אחת. לא נשארו יחידות.} female{עשר יחידות הופכות לעשרת אחת. לא נשארו יחידות.} other{עשר יחידות הופכות לעשרת אחת. לא נשארו יחידות.}}",
+  "@hintJoinTenNone": {
+    "description": "Child text. Hint, blocks: ten units join into one ten, no unit stays.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJoinHundred": "{gender, select, male{עשר עשרות הופכות למאה אחת. נשארו עוד {n1}.} female{עשר עשרות הופכות למאה אחת. נשארו עוד {n1}.} other{עשר עשרות הופכות למאה אחת. נשארו עוד {n1}.}}",
+  "@hintJoinHundred": {
+    "description": "Child text. Hint, blocks: ten tens join into one hundred.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJoinHundredNone": "{gender, select, male{עשר עשרות הופכות למאה אחת. לא נשארו עשרות.} female{עשר עשרות הופכות למאה אחת. לא נשארו עשרות.} other{עשר עשרות הופכות למאה אחת. לא נשארו עשרות.}}",
+  "@hintJoinHundredNone": {
+    "description": "Child text. Hint, blocks: ten tens join into one hundred, no ten stays.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintStopTens": "{gender, select, male{כמה עשרות יש? כתוב את התשובה.} female{כמה עשרות יש? כתבי את התשובה.} other{כמה עשרות יש? כתבו את התשובה.}}",
+  "@hintStopTens": {
+    "description": "Child text. Hint, blocks: the model stops; the child counts the tens and types the answer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintStopHundreds": "{gender, select, male{כמה מאות יש עכשיו? כתוב את התשובה.} female{כמה מאות יש עכשיו? כתבי את התשובה.} other{כמה מאות יש עכשיו? כתבו את התשובה.}}",
+  "@hintStopHundreds": {
+    "description": "Child text. Hint, blocks: the model stops; the child counts the hundreds and types the answer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintStopTotal": "{gender, select, male{כמה יש בסך הכול? כתוב את התשובה.} female{כמה יש בסך הכול? כתבי את התשובה.} other{כמה יש בסך הכול? כתבו את התשובה.}}",
+  "@hintStopTotal": {
+    "description": "Child text. Hint, blocks: the model stops; the child counts all and types the answer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSubBuild": "{gender, select, male{נבנה את {n1} מעשרות ויחידות.} female{נבנה את {n1} מעשרות ויחידות.} other{נבנה את {n1} מעשרות ויחידות.}}",
+  "@hintSubBuild": {
+    "description": "Child text. Hint, blocks: the first number of a subtraction appears.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSubBuild3": "{gender, select, male{נבנה את {n1} ממאות, עשרות ויחידות.} female{נבנה את {n1} ממאות, עשרות ויחידות.} other{נבנה את {n1} ממאות, עשרות ויחידות.}}",
+  "@hintSubBuild3": {
+    "description": "Child text. Hint, blocks: the first number of a subtraction appears in three columns.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCheckUnitsShort": "{gender, select, male{ביחידות צריך להוריד {n1}. יש רק {n2}.} female{ביחידות צריך להוריד {n1}. יש רק {n2}.} other{ביחידות צריך להוריד {n1}. יש רק {n2}.}}",
+  "@hintCheckUnitsShort": {
+    "description": "Child text. Hint, blocks: the check; there are not enough units.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCheckUnitsOk": "{gender, select, male{ביחידות צריך להוריד {n1}. יש {n2}. מספיק!} female{ביחידות צריך להוריד {n1}. יש {n2}. מספיק!} other{ביחידות צריך להוריד {n1}. יש {n2}. מספיק!}}",
+  "@hintCheckUnitsOk": {
+    "description": "Child text. Hint, blocks: the check; there are enough units.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCheckTensShort": "{gender, select, male{בעשרות צריך להוריד {n1}. יש רק {n2}.} female{בעשרות צריך להוריד {n1}. יש רק {n2}.} other{בעשרות צריך להוריד {n1}. יש רק {n2}.}}",
+  "@hintCheckTensShort": {
+    "description": "Child text. Hint, blocks: the check; there are not enough tens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCheckTensOk": "{gender, select, male{בעשרות צריך להוריד {n1}. יש {n2}. מספיק!} female{בעשרות צריך להוריד {n1}. יש {n2}. מספיק!} other{בעשרות צריך להוריד {n1}. יש {n2}. מספיק!}}",
+  "@hintCheckTensOk": {
+    "description": "Child text. Hint, blocks: the check; there are enough tens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBreakTen": "{gender, select, male{נפרוט עשרת אחת לעשר יחידות. עכשיו יש {n1}.} female{נפרוט עשרת אחת לעשר יחידות. עכשיו יש {n1}.} other{נפרוט עשרת אחת לעשר יחידות. עכשיו יש {n1}.}}",
+  "@hintBreakTen": {
+    "description": "Child text. Hint, blocks: one ten breaks into ten units (פריטה).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBreakHundred": "{gender, select, male{נפרוט מאה אחת לעשר עשרות. עכשיו יש {n1}.} female{נפרוט מאה אחת לעשר עשרות. עכשיו יש {n1}.} other{נפרוט מאה אחת לעשר עשרות. עכשיו יש {n1}.}}",
+  "@hintBreakHundred": {
+    "description": "Child text. Hint, blocks: one hundred breaks into ten tens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTakeAway": "{gender, select, male{{n1} פחות {n2} זה {n3}.} female{{n1} פחות {n2} זה {n3}.} other{{n1} פחות {n2} זה {n3}.}}",
+  "@hintTakeAway": {
+    "description": "Child text. Hint: a subtraction of one column.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      },
+      "n3": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSubStopTens": "{gender, select, male{עכשיו הורד {n1} מהעשרות. כמה נשאר?} female{עכשיו הורידי {n1} מהעשרות. כמה נשאר?} other{עכשיו הורידו {n1} מהעשרות. כמה נשאר?}}",
+  "@hintSubStopTens": {
+    "description": "Child text. Hint, blocks: the model stops; the child takes away the tens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSubStopHundreds": "{gender, select, male{עכשיו הורד {n1} מהמאות. כמה נשאר?} female{עכשיו הורידי {n1} מהמאות. כמה נשאר?} other{עכשיו הורידו {n1} מהמאות. כמה נשאר?}}",
+  "@hintSubStopHundreds": {
+    "description": "Child text. Hint, blocks: the model stops; the child takes away the hundreds.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSubStopTensNone": "{gender, select, male{בעשרות אין מה להוריד. כמה נשאר? כתוב את התשובה.} female{בעשרות אין מה להוריד. כמה נשאר? כתבי את התשובה.} other{בעשרות אין מה להוריד. כמה נשאר? כתבו את התשובה.}}",
+  "@hintSubStopTensNone": {
+    "description": "Child text. Hint, blocks: the model stops; no tens to take away.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSubStopHundredsNone": "{gender, select, male{במאות אין מה להוריד. כמה נשאר? כתוב את התשובה.} female{במאות אין מה להוריד. כמה נשאר? כתבי את התשובה.} other{במאות אין מה להוריד. כמה נשאר? כתבו את התשובה.}}",
+  "@hintSubStopHundredsNone": {
+    "description": "Child text. Hint, blocks: the model stops; no hundreds to take away.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBarHave": "{gender, select, male{יש לנו {n1}. כמה חסר עד {n2}?} female{יש לנו {n1}. כמה חסר עד {n2}?} other{יש לנו {n1}. כמה חסר עד {n2}?}}",
+  "@hintBarHave": {
+    "description": "Child text. Hint, bar model: the known part and the whole.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBarRemovedSome": "{gender, select, male{מ־{n1} הורדנו משהו, ונשארו {n2}.} female{מ־{n1} הורדנו משהו, ונשארו {n2}.} other{מ־{n1} הורדנו משהו, ונשארו {n2}.}}",
+  "@hintBarRemovedSome": {
+    "description": "Child text. Hint, bar model: something was taken away from the whole.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBarRemovedLeft": "{gender, select, male{הורדנו {n1}, ונשארו {n2}.} female{הורדנו {n1}, ונשארו {n2}.} other{הורדנו {n1}, ונשארו {n2}.}}",
+  "@hintBarRemovedLeft": {
+    "description": "Child text. Hint, bar model: the part that was taken away and the part that stayed.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBarJoin": "{gender, select, male{בהתחלה היו שני החלקים יחד. נחבר אותם.} female{בהתחלה היו שני החלקים יחד. נחבר אותם.} other{בהתחלה היו שני החלקים יחד. נחבר אותם.}}",
+  "@hintBarJoin": {
+    "description": "Child text. Hint, bar model: the two parts join into the whole.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCountUpFrom": "{gender, select, male{נקפוץ מ־{n1} עד {n2}.} female{נקפוץ מ־{n1} עד {n2}.} other{נקפוץ מ־{n1} עד {n2}.}}",
+  "@hintCountUpFrom": {
+    "description": "Child text. Hint, number line: jump from the part to the whole.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintLineHowMuch": "{gender, select, male{כמה חסר מ־{n1} עד {n2}?} female{כמה חסר מ־{n1} עד {n2}?} other{כמה חסר מ־{n1} עד {n2}?}}",
+  "@hintLineHowMuch": {
+    "description": "Child text. Hint, number line: how much is missing from the small number to the large number.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJumpToTen": "{gender, select, male{{n1}, ואנחנו ב־{n2}. עשרת שלמה.} female{{n1}, ואנחנו ב־{n2}. עשרת שלמה.} other{{n1}, ואנחנו ב־{n2}. עשרת שלמה.}}",
+  "@hintJumpToTen": {
+    "description": "Child text. Hint, number line: a jump to a whole ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJumpToHundred": "{gender, select, male{{n1}, ואנחנו ב־{n2}. מאה שלמה.} female{{n1}, ואנחנו ב־{n2}. מאה שלמה.} other{{n1}, ואנחנו ב־{n2}. מאה שלמה.}}",
+  "@hintJumpToHundred": {
+    "description": "Child text. Hint, number line: a jump to a whole hundred.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJumpBy": "{gender, select, male{קפיצה של {n1}, ל־{n2}.} female{קפיצה של {n1}, ל־{n2}.} other{קפיצה של {n1}, ל־{n2}.}}",
+  "@hintJumpBy": {
+    "description": "Child text. Hint, number line: one jump.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintJumpLast": "{gender, select, male{ועוד {n1}, ל־{n2}.} female{ועוד {n1}, ל־{n2}.} other{ועוד {n1}, ל־{n2}.}}",
+  "@hintJumpLast": {
+    "description": "Child text. Hint, number line: the last jump.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSumJumpsStop": "{gender, select, male{כמה קפצנו בסך הכול? חבר את הקפיצות.} female{כמה קפצנו בסך הכול? חברי את הקפיצות.} other{כמה קפצנו בסך הכול? חברו את הקפיצות.}}",
+  "@hintSumJumpsStop": {
+    "description": "Child text. Hint, number line: the model stops; the child adds the jumps.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSumJumpsRemovedStop": "{gender, select, male{כמה הורדנו? חבר את הקפיצות.} female{כמה הורדנו? חברי את הקפיצות.} other{כמה הורדנו? חברו את הקפיצות.}}",
+  "@hintSumJumpsRemovedStop": {
+    "description": "Child text. Hint, number line: the model stops; the child adds the jumps (how much was taken away).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCountUpYourTurn": "{gender, select, male{עכשיו תורך: קפוץ עד {n1}.} female{עכשיו תורך: קפצי עד {n1}.} other{עכשיו תורכם: קפצו עד {n1}.}}",
+  "@hintCountUpYourTurn": {
+    "description": "Child text. Hint, number line, short form: the child jumps to the end.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAddJump": "{gender, select, male{{n1}, ועוד {n2}: {n3}.} female{{n1}, ועוד {n2}: {n3}.} other{{n1}, ועוד {n2}: {n3}.}}",
+  "@hintAddJump": {
+    "description": "Child text. Hint, number line: the first jump of an addition.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      },
+      "n3": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAddJumpTen": "{gender, select, male{ועוד {n1}: {n2}. עשרת שלמה.} female{ועוד {n1}: {n2}. עשרת שלמה.} other{ועוד {n1}: {n2}. עשרת שלמה.}}",
+  "@hintAddJumpTen": {
+    "description": "Child text. Hint, number line: a jump of an addition to a whole ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAddJumpMore": "{gender, select, male{ועוד {n1}: {n2}.} female{ועוד {n1}: {n2}.} other{ועוד {n1}: {n2}.}}",
+  "@hintAddJumpMore": {
+    "description": "Child text. Hint, number line: one more jump of an addition.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAddLastUnknown": "{gender, select, male{נשאר עוד {n1}. לאן נגיע?} female{נשאר עוד {n1}. לאן נגיע?} other{נשאר עוד {n1}. לאן נגיע?}}",
+  "@hintAddLastUnknown": {
+    "description": "Child text. Hint, number line: the model stops before the last jump.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAddYourTurn": "{gender, select, male{עכשיו תורך: חבר {n1} ועוד {n2}.} female{עכשיו תורך: חברי {n1} ועוד {n2}.} other{עכשיו תורכם: חברו {n1} ועוד {n2}.}}",
+  "@hintAddYourTurn": {
+    "description": "Child text. Hint, bar model, short form: the child adds the two parts.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintColumnWrite": "{gender, select, male{נכתוב את התרגיל במאונך.} female{נכתוב את התרגיל במאונך.} other{נכתוב את התרגיל במאונך.}}",
+  "@hintColumnWrite": {
+    "description": "Child text. Hint, column form: the equation in columns.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintColumnCarryTen": "{gender, select, male{{n1} ועוד {n2} זה {n3}. נכתוב {n4}, והעשרת עוברת לעשרות.} female{{n1} ועוד {n2} זה {n3}. נכתוב {n4}, והעשרת עוברת לעשרות.} other{{n1} ועוד {n2} זה {n3}. נכתוב {n4}, והעשרת עוברת לעשרות.}}",
+  "@hintColumnCarryTen": {
+    "description": "Child text. Hint, column form: the units and the small mark for the new ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      },
+      "n3": {
+        "type": "String"
+      },
+      "n4": {
+        "type": "String"
+      }
+    }
+  },
+  "hintColumnBorrow": "{gender, select, male{אי אפשר להוריד {n1} מ־{n2}. נפרוט עשרת: עכשיו יש {n3}.} female{אי אפשר להוריד {n1} מ־{n2}. נפרוט עשרת: עכשיו יש {n3}.} other{אי אפשר להוריד {n1} מ־{n2}. נפרוט עשרת: עכשיו יש {n3}.}}",
+  "@hintColumnBorrow": {
+    "description": "Child text. Hint, column form: the crossed digit for the broken ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      },
+      "n3": {
+        "type": "String"
+      }
+    }
+  },
+  "hintYourTurnAddTens": "{gender, select, male{עכשיו תורך: חבר את העשרות.} female{עכשיו תורך: חברי את העשרות.} other{עכשיו תורכם: חברו את העשרות.}}",
+  "@hintYourTurnAddTens": {
+    "description": "Child text. Hint, short form: the child adds the tens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintYourTurnAddTensHundreds": "{gender, select, male{עכשיו תורך: חבר את העשרות ואת המאות.} female{עכשיו תורך: חברי את העשרות ואת המאות.} other{עכשיו תורכם: חברו את העשרות ואת המאות.}}",
+  "@hintYourTurnAddTensHundreds": {
+    "description": "Child text. Hint, short form: the child adds the tens and the hundreds.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintYourTurnSub": "{gender, select, male{עכשיו תורך: הורד ומצא כמה נשאר.} female{עכשיו תורך: הורידי ומצאי כמה נשאר.} other{עכשיו תורכם: הורידו ומצאו כמה נשאר.}}",
+  "@hintYourTurnSub": {
+    "description": "Child text. Hint, short form: the child takes away the rest.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintYourTurn": "{gender, select, male{עכשיו תורך. מה אתה חושב?} female{עכשיו תורך. מה את חושבת?} other{עכשיו תורכם. מה אתם חושבים?}}",
+  "@hintYourTurn": {
+    "description": "Child text. Hint: the guided last step.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAnswerIs": "{gender, select, male{התשובה היא {n1}. כתוב {n1}.} female{התשובה היא {n1}. כתבי {n1}.} other{התשובה היא {n1}. כתבו {n1}.}}",
+  "@hintAnswerIs": {
+    "description": "Child text. Hint stage 4: the answer, after two more wrong tries. The child types it.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeAddUnits": "{gender, select, male{חבר קודם את היחידות. כמה זה {n1} ועוד {n2}?} female{חברי קודם את היחידות. כמה זה {n1} ועוד {n2}?} other{חברו קודם את היחידות. כמה זה {n1} ועוד {n2}?}}",
+  "@hintNudgeAddUnits": {
+    "description": "Child text. Hint stage 1, type A: add the units first.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeAddPlain": "{gender, select, male{עשרות עם עשרות, יחידות עם יחידות.} female{עשרות עם עשרות, יחידות עם יחידות.} other{עשרות עם עשרות, יחידות עם יחידות.}}",
+  "@hintNudgeAddPlain": {
+    "description": "Child text. Hint stage 1, type A with no new ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeSubCheck": "{gender, select, male{בדוק: יש מספיק יחידות כדי להוריד {n1}?} female{בדקי: יש מספיק יחידות כדי להוריד {n1}?} other{בדקו: יש מספיק יחידות כדי להוריד {n1}?}}",
+  "@hintNudgeSubCheck": {
+    "description": "Child text. Hint stage 1, type B: the check.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeMissingAdd": "{gender, select, male{כמה צריך להוסיף ל־{n1} כדי להגיע ל־{n2}?} female{כמה צריך להוסיף ל־{n1} כדי להגיע ל־{n2}?} other{כמה צריך להוסיף ל־{n1} כדי להגיע ל־{n2}?}}",
+  "@hintNudgeMissingAdd": {
+    "description": "Child text. Hint stage 1, type C.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeMissingSub": "{gender, select, male{כמה צריך להוריד מ־{n1} כדי להגיע ל־{n2}?} female{כמה צריך להוריד מ־{n1} כדי להגיע ל־{n2}?} other{כמה צריך להוריד מ־{n1} כדי להגיע ל־{n2}?}}",
+  "@hintNudgeMissingSub": {
+    "description": "Child text. Hint stage 1, type D.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeStart": "{gender, select, male{הורידו {n1} ונשארו {n2}. כמה היה בהתחלה?} female{הורידו {n1} ונשארו {n2}. כמה היה בהתחלה?} other{הורידו {n1} ונשארו {n2}. כמה היה בהתחלה?}}",
+  "@hintNudgeStart": {
+    "description": "Child text. Hint stage 1, type E.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrNoCarry": "{gender, select, male{שים לב: {n1} ועוד {n2} זה יותר מ־10.} female{שימי לב: {n1} ועוד {n2} זה יותר מ־10.} other{שימו לב: {n1} ועוד {n2} זה יותר מ־10.}}",
+  "@hintErrNoCarry": {
+    "description": "Child text. Targeted nudge: the new ten was not added.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrSmallerFromLargerUnits": "{gender, select, male{שים לב ליחידות: אפשר להוריד {n1} מ־{n2}?} female{שימי לב ליחידות: אפשר להוריד {n1} מ־{n2}?} other{שימו לב ליחידות: אפשר להוריד {n1} מ־{n2}?}}",
+  "@hintErrSmallerFromLargerUnits": {
+    "description": "Child text. Targeted nudge: the smaller digit was taken from the larger digit in the units.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrSmallerFromLargerTens": "{gender, select, male{שים לב לעשרות: אפשר להוריד {n1} מ־{n2}?} female{שימי לב לעשרות: אפשר להוריד {n1} מ־{n2}?} other{שימו לב לעשרות: אפשר להוריד {n1} מ־{n2}?}}",
+  "@hintErrSmallerFromLargerTens": {
+    "description": "Child text. Targeted nudge: the smaller digit was taken from the larger digit in the tens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrWrongOpAdd": "{gender, select, male{בדוק: {n1} ועוד {n2}, זה {n3}?} female{בדקי: {n1} ועוד {n2}, זה {n3}?} other{בדקו: {n1} ועוד {n2}, זה {n3}?}}",
+  "@hintErrWrongOpAdd": {
+    "description": "Child text. Targeted nudge: the wrong operation in type C.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      },
+      "n3": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrWrongOpSub": "{gender, select, male{בדוק: {n1} פחות {n2}, זה {n3}?} female{בדקי: {n1} פחות {n2}, זה {n3}?} other{בדקו: {n1} פחות {n2}, זה {n3}?}}",
+  "@hintErrWrongOpSub": {
+    "description": "Child text. Targeted nudge: the wrong operation in type D.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      },
+      "n3": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrWrongOpStart": "{gender, select, male{בדוק: {n1} פחות {n2}, זה אפשרי?} female{בדקי: {n1} פחות {n2}, זה אפשרי?} other{בדקו: {n1} פחות {n2}, זה אפשרי?}}",
+  "@hintErrWrongOpStart": {
+    "description": "Child text. Targeted nudge: the wrong operation in type E.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintIntroStart": "{gender, select, male{לפני הרמז, נכיר שלוש מילים.} female{לפני הרמז, נכיר שלוש מילים.} other{לפני הרמז, נכיר שלוש מילים.}}",
+  "@hintIntroStart": {
+    "description": "Child text. The one-time intro of the hints: the start.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintIntroUnit": "{gender, select, male{זאת יחידה: קובייה אחת.} female{זאת יחידה: קובייה אחת.} other{זאת יחידה: קובייה אחת.}}",
+  "@hintIntroUnit": {
+    "description": "Child text. The intro of the hints: a unit.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintIntroTen": "{gender, select, male{זאת עשרת: עשר יחידות יחד.} female{זאת עשרת: עשר יחידות יחד.} other{זאת עשרת: עשר יחידות יחד.}}",
+  "@hintIntroTen": {
+    "description": "Child text. The intro of the hints: a ten.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintIntroJump": "{gender, select, male{וזאת קפיצה על ציר המספרים.} female{וזאת קפיצה על ציר המספרים.} other{וזאת קפיצה על ציר המספרים.}}",
+  "@hintIntroJump": {
+    "description": "Child text. The intro of the hints: a jump.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintIntroReady": "{gender, select, male{עכשיו אתה מוכן! בוא נתחיל.} female{עכשיו את מוכנה! בואי נתחיל.} other{עכשיו אתם מוכנים! בואו נתחיל.}}",
+  "@hintIntroReady": {
+    "description": "Child text. The intro of the hints: the end.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintIntroSkip": "{gender, select, male{דלג} female{דלגי} other{דלגו}}",
+  "@hintIntroSkip": {
+    "description": "Child text. The intro of the hints: the skip button.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintIntroGo": "{gender, select, male{בוא נתחיל} female{בואי נתחיל} other{בואו נתחיל}}",
+  "@hintIntroGo": {
+    "description": "Child text. The intro of the hints: the start button at the end.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWordUnit": "יחידה",
+  "@hintWordUnit": {
+    "description": "A word in the hint intro: one unit (a cube). The same for a boy and a girl."
+  },
+  "hintWordTen": "עשרת",
+  "@hintWordTen": {
+    "description": "A word in the hint intro: one ten (a stick). The same for a boy and a girl."
+  },
+  "hintWordJump": "קפיצה",
+  "@hintWordJump": {
+    "description": "A word in the hint intro: a jump on the number line. The same for a boy and a girl."
+  },
+  "hintPlaceUnits": "יחידות",
+  "@hintPlaceUnits": {
+    "description": "The title of the units column in the hint blocks."
+  },
+  "hintPlaceTens": "עשרות",
+  "@hintPlaceTens": {
+    "description": "The title of the tens column in the hint blocks."
+  },
+  "hintPlaceHundreds": "מאות",
+  "@hintPlaceHundreds": {
+    "description": "The title of the hundreds column in the hint blocks."
+  },
+  "hintBarLeft": "נשארו",
+  "@hintBarLeft": {
+    "description": "The caption of the bar part that stayed."
+  },
+  "hintBarRemoved": "הורדנו",
+  "@hintBarRemoved": {
+    "description": "The caption of the bar part that was taken away."
+  },
+  "hintReplayTooltip": "שוב",
+  "@hintReplayTooltip": {
+    "description": "Tooltip of the replay button of the hint panel."
+  },
+  "hintCloseTooltip": "סגור",
+  "@hintCloseTooltip": {
+    "description": "Tooltip of the close button of the hint panel."
   },
   "progressTitle": "ההתקדמות",
   "@progressTitle": {

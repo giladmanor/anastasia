@@ -58,14 +58,6 @@ class EntryOutcome {
   bool get offerHint => !correct && tryNumber >= 2;
 }
 
-/// A hint that the game gave.
-class GivenHint {
-  const GivenHint(this.plan, this.step);
-
-  final HintPlan plan;
-  final HintStep step;
-}
-
 /// The state of one grid.
 class CrossMathRound {
   CrossMathRound(this.puzzle, {DateTime Function()? clock})
@@ -81,7 +73,8 @@ class CrossMathRound {
   final Map<Cell, int> filled = {};
 
   final Map<Cell, int> _tries = {};
-  final Map<Cell, HintStep> _hintSteps = {};
+  final Map<Cell, HintStage> _hintStages = {};
+  final Set<Cell> _answerShown = {};
   int _streak = 0;
   int _firstTryCorrect = 0;
   int _wrong = 0;
@@ -101,7 +94,13 @@ class CrossMathRound {
   int triesOf(Cell cell) => _tries[cell] ?? 0;
 
   /// True if the child used a hint for [cell].
-  bool hintedCell(Cell cell) => _hintSteps.containsKey(cell);
+  bool hintedCell(Cell cell) => _hintStages.containsKey(cell);
+
+  /// The highest hint stage that the child got for [cell], or null.
+  HintStage? hintStageOf(Cell cell) => _hintStages[cell];
+
+  /// The cells where the hint showed the answer (stage 4).
+  Set<Cell> get answerShown => Set.unmodifiable(_answerShown);
 
   /// Checks [value] for the blank [cell].
   EntryOutcome enter(Cell cell, int value) {
@@ -117,7 +116,7 @@ class CrossMathRound {
       filled[cell] = value;
       _streak++;
       // A value after a hint is not a correct value at the first try.
-      if (tryNumber == 1 && !_hintSteps.containsKey(cell)) _firstTryCorrect++;
+      if (tryNumber == 1 && !_hintStages.containsKey(cell)) _firstTryCorrect++;
       for (final equation in puzzle.equationsOf(cell)) {
         final hadBlank = equation.cells.any(puzzle.blanks.contains);
         if (hadBlank && !equation.cells.any(open.contains)) {
@@ -134,7 +133,7 @@ class CrossMathRound {
       expected: expected,
       correct: correct,
       tryNumber: tryNumber,
-      afterHint: _hintSteps.containsKey(cell),
+      afterHint: _hintStages.containsKey(cell),
       completedLines: completed,
       streak: _streak,
       gridComplete: complete,
@@ -148,19 +147,17 @@ class CrossMathRound {
     return equation.tokens(shown).map((t) => t ?? '?').join(' ');
   }
 
-  /// Gives the next hint step. Returns null if there is no hint.
-  ///
-  /// The hint uses [selected] if an equation of [selected] has only one open
-  /// cell. If not, it uses a different equation. Each call for the same cell
-  /// gives the next step.
-  GivenHint? nextHint({Cell? selected}) {
-    final plan = planHint(puzzle, open, preferred: selected);
-    if (plan == null) return null;
-    final earlier = _hintSteps[plan.cell];
-    final step = earlier == null ? HintStep.highlight : earlier.next;
-    _hintSteps[plan.cell] = step;
+  /// Records that the game gave the hint [stage] for [cell]. The round keeps
+  /// the highest stage of each cell (brief: "The game records the hints that
+  /// the child used").
+  void recordHint(Cell cell, HintStage stage) {
+    if (!open.contains(cell)) return;
+    final earlier = _hintStages[cell];
+    if (earlier == null || stage.index > earlier.index) {
+      _hintStages[cell] = stage;
+    }
+    if (stage == HintStage.answer) _answerShown.add(cell);
     _hints++;
-    return GivenHint(plan, step);
   }
 
   /// The result of the grid, for the adaptation and the events.

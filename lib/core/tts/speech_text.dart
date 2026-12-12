@@ -83,13 +83,26 @@ final RegExp _mathSign = RegExp(
   '(?<=[\\d\\s])([+=\u2212]|(?<=\\s)[-\u2013](?=\\s))(?=[\\d\\s])',
 );
 
+// A one-letter Hebrew prefix (ב, ה, ו, כ, ל, מ, ש) with a maqaf before a
+// number, for example "ל־85". The prefix is a separate word only before
+// digits.
+final RegExp _prefixedNumber = RegExp(
+  '(?<![\u05D0-\u05EA])([\u05D1\u05D4\u05D5\u05DB\u05DC\u05DE\u05E9])'
+  '[\u05BE-](\\d+)',
+);
+
 /// Prepares a text for the TTS engine.
 ///
 /// 1. Applies the geresh fix ([fixGeresh]).
-/// 2. Changes the math signs between numbers to words.
-/// 3. Changes each number to Hebrew words in the feminine form.
+/// 2. Joins a one-letter prefix to a number: "ל־85" gives "לשמונים וחמש".
+/// 3. Changes the math signs between numbers to words.
+/// 4. Changes each number to Hebrew words in the feminine form.
 String prepareForSpeech(String text) {
   var result = fixGeresh(text);
+  result = result.replaceAllMapped(
+    _prefixedNumber,
+    (match) => '${match.group(1)}${_numberWords(match.group(2)!)}',
+  );
   result = result.replaceAllMapped(_mathSign, (match) {
     final sign = match.group(1)!;
     final word = switch (sign) {

@@ -50,6 +50,9 @@ class FlutterTtsService implements TtsService {
     VoiceState result;
     try {
       _setHandlers();
+      // The future of `speak` then ends when the speech ends. The hints wait
+      // for it before the next beat.
+      await _tts.awaitSpeakCompletion(true);
       result = switch (_platform) {
         TtsPlatform.android => await _checkAndroid(),
         TtsPlatform.macos => await _checkMac(),

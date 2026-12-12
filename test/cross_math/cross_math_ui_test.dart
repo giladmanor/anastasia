@@ -128,50 +128,57 @@ void main() {
       findsNothing,
     );
 
-    await game.enter(tester, cell, wrong);
-    expect(game.tts.spoken.last, startsWith('רוצה רמז? הנה עזרה קטנה.'));
-    expect(game.eventsOf(GameEventType.hintUsed), hasLength(1));
+    // A new child gets the model of the method at once (L3).
+    await tester.tap(find.byKey(Key('cell_${cell.id}')));
+    await tester.pump();
+    for (final digit in '$wrong'.split('')) {
+      await tester.tap(find.byKey(Key('pad_$digit')));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      game.tts.spoken.any((t) => t.startsWith('רוצה רמז? הנה עזרה קטנה.')),
+      isTrue,
+    );
+    expect(find.byKey(const Key('hintPanel')), findsOneWidget);
+    final hint = game.eventsOf(GameEventType.hintUsed).single;
+    expect(hint.data['step'], HintStage.model.number);
+    expect(hint.data['level'], 'l3');
     expect(game.sounds.played, contains(SoundEffect.hint));
+    await tester.tap(find.byKey(const Key('hintCloseButton')));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 
-  testWidgets('The hint button gives the hint steps', (tester) async {
+  testWidgets('The hint button gives the model; a correct value after a '
+      'hint gets a star', (tester) async {
     final game = TestGame('level_03', 1);
     await game.start(tester);
     final plan = planHint(game.puzzle, game.puzzle.blanks)!;
     await tester.tap(find.byKey(Key('cell_${plan.cell.id}')));
     await tester.pump();
 
-    Future<void> hint() async {
-      await tester.tap(find.byKey(const Key('hintButton')));
-      await tester.pumpAndSettle();
-    }
-
-    await hint();
-    expect(
-      game.tts.spoken.last,
-      anyOf('נתחיל מהשורה הזאת.', 'נתחיל מהטור הזה.'),
-    );
-    await hint();
-    expect(game.tts.spoken.last, startsWith('הקשיבי לתרגיל:'));
-    expect(game.tts.spoken.last, contains('כמה'));
-    await hint();
-    expect(game.tts.spoken.last, startsWith('נסי לחשב כך:'));
-    expect(find.byKey(const Key('messageExpression')), findsOneWidget);
-    await hint();
-    expect(game.tts.spoken.last, 'הספרה הראשונה היא ${plan.firstDigit}.');
-    expect(find.byKey(Key('firstDigit_${plan.cell.id}')), findsOneWidget);
-
-    final steps = [
-      for (final e in game.eventsOf(GameEventType.hintUsed)) e.data['step'],
-    ];
-    expect(steps, [1, 2, 3, 4]);
+    await tester.tap(find.byKey(const Key('hintButton')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('hintPanel')), findsOneWidget);
+    final hint = game.eventsOf(GameEventType.hintUsed).single;
+    expect(hint.data['step'], HintStage.model.number);
+    expect(hint.data['family'], plan.problem(game.puzzle.solution).family);
 
     // A correct value after a hint gets a star and praise for the effort.
-    await game.enter(tester, plan.cell, plan.answer);
+    await tester.tap(find.byKey(Key('cell_${plan.cell.id}')));
+    await tester.pump();
+    for (final digit in '${plan.answer}'.split('')) {
+      await tester.tap(find.byKey(Key('pad_$digit')));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(Key('star_${plan.cell.id}')), findsOneWidget);
+    expect(find.byKey(const Key('hintPanel')), findsNothing);
     if (game.eventsOf(GameEventType.equationComplete).isEmpty) {
       expect(game.tts.spoken.last, 'הצלחת! כל הכבוד על ההתמדה.');
     }
+    await tester.pumpAndSettle();
   });
 
   testWidgets('A complete grid gives a celebration and a next grid', (

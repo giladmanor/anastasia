@@ -10,17 +10,28 @@ import '../../../core/progress/profile_progress.dart';
 import '../../../core/ui/child_text.dart';
 import '../logic/cross_math_settings.dart';
 import '../logic/generator.dart';
+import '../logic/hint_errors.dart';
+import '../logic/hint_models.dart';
+import '../logic/hint_progress.dart';
+import '../logic/hint_scripts.dart';
 import '../logic/hints.dart';
 import '../logic/puzzle.dart';
 import '../logic/round.dart';
 import 'feedback_lines.dart';
+import 'hint_line_text.dart';
+import 'hint_panel.dart';
 
 /// The ID of game 1 in the game events.
 const String crossMathGameId = 'cross_math';
 
 /// A text for the voice and the message banner.
 class Utterance {
-  const Utterance(this.lines, {this.tokens, this.number});
+  const Utterance(
+    this.lines, {
+    this.tokens,
+    this.number,
+    this.trailing = const [],
+  });
 
   /// The child text lines, in order.
   final List<GenderedString> lines;
@@ -28,6 +39,9 @@ class Utterance {
   /// An expression to show and to read after the lines. A null token is a
   /// blank ("כמה").
   final List<String?>? tokens;
+
+  /// The child text lines after the expression.
+  final List<GenderedString> trailing;
 
   /// A number to read (a long press on a cell).
   final int? number;
@@ -62,19 +76,30 @@ class CrossMathController extends ChangeNotifier {
     this.save,
     this.sounds = const SilentSoundEffects(),
     this.bus,
+    HintProgressStore? hintStore,
+    Puzzle? firstPuzzle,
     Random? random,
     DateTime Function()? clock,
   }) : _generator = PuzzleGenerator(curriculum),
        _seeds = Random(seed),
        _lines = LinePicker(random ?? Random(seed)),
        _clock = clock ?? DateTime.now,
-       _level = startLevel {
+       _level = startLevel,
+       hintStore = hintStore ?? InMemoryHintProgressStore.shared {
     if (progress.levelId != startLevel.id) {
       progress.moveToLevel(startLevel.id);
       _save();
     }
+    _firstPuzzle = firstPuzzle;
+    _fading = HintFading(this.hintStore, profileId, clock: _clock);
     _startGrid(seed, Utterance([FeedbackLines.fillMissing]));
   }
+
+  /// The fade levels of the hints and the intro flag. The app can connect
+  /// this store to the persistent progress of the profile.
+  final HintProgressStore hintStore;
+  late final HintFading _fading;
+  Puzzle? _firstPuzzle;
 
   final Curriculum curriculum;
   final void Function(Utterance utterance) speak;
@@ -113,11 +138,33 @@ class CrossMathController extends ChangeNotifier {
   /// The line that a hint highlights, or null.
   Line? highlightedLine;
 
-  /// The helper expression of hint step 3, or null.
-  List<String?>? helperTokens;
+  /// The model hint that the panel plays, or null.
+  HintShow? hintShow;
 
-  /// The first digit that hint step 4 shows in a cell.
-  final Map<Cell, String> firstDigits = {};
+  /// True if the hint panel is on the screen.
+  bool hintPanelOpen = false;
+
+  /// True if the one-time intro of the hints is on the screen.
+  bool introVisible = false;
+
+  /// The hint stages of each cell.
+  final Map<Cell, HintFlow> _flows = {};
+
+  /// The scripts of the model hints, for the answer stage.
+  final Map<Cell, HintScript> _scripts = {};
+
+  /// The wrong values that got a targeted nudge, for each cell.
+  final Map<Cell, Set<int>> _nudged = {};
+
+  /// The cell of [hintShow].
+  Cell? _hintCell;
+  int _playId = 0;
+  VoidCallback? _afterIntro;
+
+  /// The skills of the equations where a hint showed the answer. The next
+  /// grid has more equations of these skills (a similar equation comes
+  /// later).
+  final Set<String> _practiceSkills = {};
 
   /// The text of the message banner.
   Utterance message = const Utterance([]);
@@ -182,17 +229,22 @@ class CrossMathController extends ChangeNotifier {
 
   void _startGrid(int seed, Utterance greeting) {
     _settings = CrossMathSettings.of(_level);
-    // More equations of the skills that are hard for the child (brief, 7.2).
-    final weighted = rules.weightedLevel(_level, progress);
-    _round = CrossMathRound(
-      _generator.generate(weighted, seed, settings: _settings),
-      clock: _clock,
-    );
+    // More equations of the skills that are hard for the child (brief, 7.2),
+    // and of the skills where a hint showed the answer.
+    final weighted = _practiceLevel(rules.weightedLevel(_level, progress));
+    final puzzle =
+        _firstPuzzle ??
+        _generator.generate(weighted, seed, settings: _settings);
+    _firstPuzzle = null;
+    _practiceSkills.clear();
+    _round = CrossMathRound(puzzle, clock: _clock);
     selected = null;
     typed = '';
     highlightedLine = null;
-    helperTokens = null;
-    firstDigits.clear();
+    _closeHint();
+    _flows.clear();
+    _scripts.clear();
+    _nudged.clear();
     correctTicks.clear();
     wrongEffects.clear();
     lineWaves.clear();
@@ -219,6 +271,17 @@ class CrossMathController extends ChangeNotifier {
       }
     }
     _say(Utterance(lines));
+  }
+
+  /// The level for the next grid. A skill where a hint showed the answer
+  /// gets three times its weight in [level] (the level with the weights of
+  /// the adaptation rules).
+  Level _practiceLevel(Level level) {
+    if (_practiceSkills.isEmpty) return level;
+    return level.withWeights({
+      for (final s in level.skills)
+        if (_practiceSkills.contains(s.skillId)) s.skillId: s.weight * 3,
+    });
   }
 
   GenderedString _startLine(Line line) => line.axis == LineAxis.across
@@ -317,6 +380,9 @@ class CrossMathController extends ChangeNotifier {
     final cell = selected;
     if (cell == null || typed.isEmpty || gridComplete) return;
     final skill = _skillOf(cell);
+    // The equation of the cell where it is the only open cell, before the
+    // value fills it.
+    final plan = _planFor(cell);
     final outcome = _round.enter(cell, int.parse(typed));
     typed = '';
     _emit(GameEventType.gridAnswer, {
@@ -326,9 +392,9 @@ class CrossMathController extends ChangeNotifier {
       'try': outcome.tryNumber,
     });
     if (outcome.correct) {
-      _onCorrect(outcome, skill);
+      _onCorrect(outcome, skill, plan);
     } else {
-      _onWrong(outcome, skill);
+      _onWrong(outcome, skill, plan);
     }
     notifyListeners();
   }
@@ -346,14 +412,24 @@ class CrossMathController extends ChangeNotifier {
     return equations.first.skillId;
   }
 
-  void _onCorrect(EntryOutcome outcome, String skill) {
+  void _onCorrect(EntryOutcome outcome, String skill, HintPlan? plan) {
     final cell = outcome.cell;
     final seconds = _selectedAt == null
         ? 0.0
         : _clock().difference(_selectedAt!).inMilliseconds / 1000;
     correctTicks[cell] = ++_tick;
-    firstDigits.remove(cell);
+    // An answer after a hint still gets a star (also after stage 4).
     if (outcome.afterHint) starredCells.add(cell);
+    if (plan != null) {
+      if (!outcome.afterHint) {
+        _fading.correctWithoutHint(plan.problem(puzzle.solution).family);
+      }
+      if (_round.answerShown.contains(cell)) {
+        _practiceSkills.add(plan.equation.skillId);
+      }
+    }
+    _flows.remove(cell);
+    if (_hintCell == cell) _closeHint();
     sounds.play(SoundEffect.correct);
     // One star for each correct answer. The screen flies it to the counter.
     progress.stars += 1;
@@ -398,7 +474,6 @@ class CrossMathController extends ChangeNotifier {
         puzzle.equationOf(highlightedLine!)!.cells.every((c) => !isOpen(c))) {
       highlightedLine = null;
     }
-    helperTokens = null;
 
     if (outcome.streakMilestone) {
       streakTick = ++_tick;
@@ -422,7 +497,7 @@ class CrossMathController extends ChangeNotifier {
     if (line != null) _say(Utterance([line]));
   }
 
-  void _onWrong(EntryOutcome outcome, String skill) {
+  void _onWrong(EntryOutcome outcome, String skill, HintPlan? plan) {
     final cell = outcome.cell;
     wrongEffects[cell] = WrongEffect(++_tick, outcome.value);
     sounds.play(SoundEffect.wrong);
@@ -435,53 +510,255 @@ class CrossMathController extends ChangeNotifier {
       'correct_value': outcome.expected,
       'try': outcome.tryNumber,
     });
-    if (outcome.offerHint) {
-      // The second wrong try gives more help (brief, section 5.8).
-      _giveHint(prefix: FeedbackLines.offerHint);
-    } else {
-      _say(Utterance([_lines.pick(FeedbackLines.wrong)]));
+    final flow = _flows[cell];
+    final problem = plan?.problem(puzzle.solution);
+
+    // A known error gets a targeted nudge, one time for each value
+    // (docs/pedagogy/hints.md, section 4.4).
+    final nudge = problem == null
+        ? null
+        : targetedNudge(problem, outcome.value);
+    if (nudge != null && (_nudged[cell] ??= {}).add(outcome.value)) {
+      final auto = flow?.wrongTry();
+      if (auto == HintStage.answer) {
+        _struggled(flow!, problem!);
+        _giveStage(plan!, flow, auto!);
+      } else {
+        _emit(GameEventType.hintUsed, {
+          'cell': cell.id,
+          'step': 'targeted',
+          'value': outcome.value,
+        });
+        _say(Utterance([hintLineText(nudge)]));
+      }
+      return;
     }
+
+    if (flow != null && plan != null) {
+      final auto = flow.wrongTry();
+      if (flow.wrongAfterModel == HintFlow.wrongToAnswer) {
+        _struggled(flow, problem!);
+      }
+      if (auto != null) {
+        _giveStage(plan, flow, auto, prefix: _lines.pick(FeedbackLines.wrong));
+      } else {
+        _say(Utterance([_lines.pick(FeedbackLines.wrong)]));
+      }
+      return;
+    }
+
+    if (outcome.offerHint) {
+      // The second wrong try gives more help (brief, section 5.8). At L0,
+      // the child asks with the hint button.
+      final target = planHint(puzzle, _round.open, preferred: cell);
+      if (target != null) {
+        final level = _fading.levelOf(target.problem(puzzle.solution).family);
+        if (level != HintLevel.l0) {
+          if (!_needsIntro(() => _autoHint(target))) _autoHint(target);
+          return;
+        }
+      }
+    }
+    _say(Utterance([_lines.pick(FeedbackLines.wrong)]));
   }
 
-  /// Gives the next hint step (the hint button).
-  void hint() {
-    if (gridComplete) return;
-    _giveHint();
+  void _struggled(HintFlow flow, HintProblem problem) {
+    if (flow.modelGiven) _fading.struggled(problem.family);
+  }
+
+  /// The hint of the second wrong try: the first stage of the level, with
+  /// "רוצה רמז? הנה עזרה קטנה."
+  void _autoHint(HintPlan plan) {
+    final flow = _flowFor(plan);
+    _giveStage(plan, flow, flow.firstStage, prefix: FeedbackLines.offerHint);
+  }
+
+  /// The hint plan of [cell] if an equation of [cell] has only this open
+  /// cell. If not, returns null.
+  HintPlan? _planFor(Cell cell) {
+    final plan = planHint(puzzle, _round.open, preferred: cell);
+    return plan?.cell == cell ? plan : null;
+  }
+
+  HintFlow _flowFor(HintPlan plan) => _flows.putIfAbsent(
+    plan.cell,
+    () => HintFlow(_fading.levelOf(plan.problem(puzzle.solution).family)),
+  );
+
+  /// Shows the one-time intro before the first hint. Returns true if the
+  /// intro is on the screen; [then] runs after the intro.
+  bool _needsIntro(VoidCallback then) {
+    if (hintStore.introSeen(profileId)) return false;
+    introVisible = true;
+    _afterIntro = then;
+    return true;
+  }
+
+  /// The child skipped the intro or finished it.
+  void finishIntro() {
+    if (!introVisible) return;
+    hintStore.markIntroSeen(profileId);
+    introVisible = false;
+    final then = _afterIntro;
+    _afterIntro = null;
+    then?.call();
     notifyListeners();
   }
 
-  void _giveHint({GenderedString? prefix}) {
-    final given = _round.nextHint(selected: selected);
-    if (given == null) return;
-    final plan = given.plan;
+  /// Gives the next hint stage (the hint button). The next stage comes only
+  /// after one more try or a short wait. Before that, the button shows the
+  /// current stage again.
+  void hint() {
+    if (gridComplete) return;
+    final plan = planHint(puzzle, _round.open, preferred: selected);
+    if (plan == null) return;
+    if (_needsIntro(hint)) {
+      notifyListeners();
+      return;
+    }
+    final flow = _flowFor(plan);
+    switch (flow.request(_clock())) {
+      case GiveStage(:final stage):
+        _giveStage(plan, flow, stage);
+      case RepeatStage(:final stage):
+        _repeatStage(plan, stage);
+    }
+    notifyListeners();
+  }
+
+  String _equationText(HintPlan plan) =>
+      _lineTokens(plan.equation).map((t) => t ?? '?').join(' ');
+
+  void _giveStage(
+    HintPlan plan,
+    HintFlow flow,
+    HintStage stage, {
+    GenderedString? prefix,
+  }) {
+    final problem = plan.problem(puzzle.solution);
+    final lead = <GenderedString>[?prefix];
+    if (flow.stage == null) {
+      // Stage 0: the game highlights the equation. The line is necessary only
+      // if the child did not select the cell.
+      if (selected != plan.cell) lead.add(_startLine(plan.equation.line));
+      _fading.hintUsed(problem.family);
+    }
     if (selected != plan.cell) _select(plan.cell, sound: false);
     highlightedLine = plan.equation.line;
     hintTick = ++_tick;
     sounds.play(SoundEffect.hint);
+    flow.give(stage, _clock());
+    _round.recordHint(plan.cell, stage);
     progress.recordHint(plan.equation.skillId);
     _save();
     _emit(GameEventType.hintUsed, {
       'cell': plan.cell.id,
-      'step': given.step.number,
+      'step': stage.number,
+      'method': problem.method.name,
+      'family': problem.family,
+      'level': flow.level.name,
     });
-    final lines = <GenderedString>[?prefix];
-    List<String?>? tokens;
-    switch (given.step) {
-      case HintStep.highlight:
-        lines.add(_startLine(plan.equation.line));
-      case HintStep.read:
-        lines.add(FeedbackLines.hintListen);
-        tokens = _lineTokens(plan.equation);
-      case HintStep.helper:
-        helperTokens = plan.helperTokens(_round.values);
-        lines.add(FeedbackLines.hintHelper);
-        tokens = helperTokens;
-      case HintStep.firstDigit:
-        firstDigits[plan.cell] = plan.firstDigit;
-        lines.add(FeedbackLines.hintFirstDigit(plan.firstDigit));
+    switch (stage) {
+      case HintStage.highlight:
+      case HintStage.guided:
+      case HintStage.nudge:
+        _closeHint();
+        _say(
+          Utterance(
+            [...lead, FeedbackLines.hintListen],
+            tokens: _lineTokens(plan.equation),
+            trailing: [hintLineText(nudgeLine(problem))],
+          ),
+        );
+      case HintStage.model:
+        final script = buildHintScript(problem, level: flow.level);
+        _scripts[plan.cell] = script;
+        _openHint(
+          plan,
+          HintShow(
+            beats: script.beats,
+            playId: ++_playId,
+            equation: _equationText(plan),
+            lead: lead,
+          ),
+        );
+      case HintStage.answer:
+        final script =
+            _scripts[plan.cell] ?? buildHintScript(problem, level: flow.level);
+        _scripts[plan.cell] = script;
+        _openHint(
+          plan,
+          HintShow(
+            beats: [script.answerBeat],
+            startModel: script.beats.last.model,
+            playId: ++_playId,
+            equation: _equationText(plan),
+            lead: lead,
+          ),
+        );
     }
-    _say(Utterance(lines, tokens: tokens));
   }
+
+  void _repeatStage(HintPlan plan, HintStage stage) {
+    if (selected != plan.cell) _select(plan.cell, sound: false);
+    highlightedLine = plan.equation.line;
+    hintTick = ++_tick;
+    if (stage == HintStage.nudge || stage == HintStage.highlight) {
+      _say(Utterance([hintLineText(nudgeLine(plan.problem(puzzle.solution)))]));
+    } else if (hintShow != null && _hintCell == plan.cell) {
+      replayHint();
+    }
+  }
+
+  void _openHint(HintPlan plan, HintShow show) {
+    _hintCell = plan.cell;
+    hintShow = show;
+    hintPanelOpen = true;
+    if (show.lead.isNotEmpty) message = Utterance(show.lead);
+  }
+
+  void _closeHint() {
+    hintShow = null;
+    hintPanelOpen = false;
+    _hintCell = null;
+  }
+
+  /// Closes the hint panel. The hint stage stays.
+  void closeHint() {
+    hintPanelOpen = false;
+    notifyListeners();
+  }
+
+  /// Plays the hint of the panel again from the start.
+  void replayHint() {
+    final show = hintShow;
+    if (show == null) return;
+    hintShow = HintShow(
+      beats: show.beats,
+      startModel: show.startModel,
+      playId: ++_playId,
+      equation: show.equation,
+    );
+    hintPanelOpen = true;
+    notifyListeners();
+  }
+
+  /// The model reached its stop beat: stage 3, the child does the last step.
+  void onHintStopped() {
+    final cell = _hintCell;
+    if (cell == null) return;
+    final flow = _flows[cell];
+    if (flow == null || flow.stage != HintStage.model) return;
+    flow.reachGuided();
+    _round.recordHint(cell, HintStage.guided);
+    _emit(GameEventType.hintUsed, {
+      'cell': cell.id,
+      'step': HintStage.guided.number,
+    });
+  }
+
+  /// The current hint stage of [cell], for the tests.
+  HintStage? hintStageOf(Cell cell) => _flows[cell]?.stage;
 
   /// The tokens of an equation with the values that the child sees. An open
   /// blank gives null.
@@ -507,7 +784,7 @@ class CrossMathController extends ChangeNotifier {
   void _finishGrid() {
     selected = null;
     highlightedLine = null;
-    helperTokens = null;
+    _closeHint();
     final result = _round.result();
     progress.recordGrid(GridRecord.fromResult(puzzle.id, result, _clock()));
     final made = rules.decide(curriculum, _level, progress);
