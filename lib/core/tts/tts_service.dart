@@ -85,7 +85,9 @@ abstract class TtsService {
   /// Speaks the text. The text goes through `prepareForSpeech` first.
   ///
   /// A new text stops the current text. If the voice is not ready, this
-  /// function does nothing.
+  /// function does nothing. The future ends when the speech ends (or when a
+  /// new text or [stop] stops it). Do not depend on it alone: some engines do
+  /// not send the end event, so use a timer as a fallback.
   Future<void> speak(String text);
 
   /// Stops the speech.

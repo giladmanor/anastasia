@@ -291,13 +291,34 @@ The blanks are always the maximal set (see 5.2).
 
 ### 5.7 Hints
 
-Hints come in steps. Each step gives more help:
+A hint teaches the method on the real numbers of the equation. The research and the design are
+in `docs/pedagogy/hints.md`. A hint comes in stages. Each stage gives more help:
 
 1. Highlight an equation that has only one blank. "נתחיל מהשורה הזאת."
-2. Read the equation aloud.
-3. Show a helper: the calculation that gives the missing number (for example `38 − 25 = ?`).
-   Tens and units blocks or a number line are a later option.
-4. Show the first digit of the answer.
+2. A spoken nudge: the voice reads the equation and gives one short question (for example
+   "בדקי: יש מספיק יחידות כדי להוריד 8?").
+3. A model animation on the real numbers, with voice. The animation stops before the last
+   step.
+4. The guided last step: the child does the last step and types the answer.
+5. After 2 more wrong tries, the model shows the answer. The child types it.
+
+Rules:
+
+- The method depends on the type of the equation: base-ten blocks for `a + b = ?` and
+  `a − b = ?`; a count-up on the number line for numbers near a whole ten or a small
+  difference; a bar model and a count-up for `a + ? = c` and `a − ? = c`; a bar model and an
+  addition for `? − b = c`. The hints support numbers with 3 digits.
+- The next stage comes only after one more try or a wait of 5 seconds. Before that, the hint
+  button shows the current stage again.
+- A known error (for example 75 for 47 + 38, or 53 for 85 − 38) gets a targeted nudge.
+- The hints fade for each child and each method and type: L3 (the full model) to L0 (no
+  automatic hint). Three correct answers in a row without a hint go down one level. The column
+  form comes only at L1 and L0.
+- The panel of the model does not cover the equation. It has a close button and a replay
+  button. It respects the "reduce motion" setting of the system.
+- The first hint comes after a short intro of three words: "יחידה", "עשרת", and "קפיצה".
+- An answer after a hint gets a star. An equation with a shown answer gets more weight in the
+  next grid.
 
 The game records the hints that the child used. The adaptation uses this data.
 
@@ -313,7 +334,7 @@ no "buzzer", no red X, no lost points, and no sad character.
 | Correct cell | The number jumps in. Small sparkles from the theme. | Bright chime | "נכון!", "יפה מאוד!" (not every time, to keep it fresh) |
 | Wrong cell | The cell wobbles gently. The number fades out. The character nods with a smile. | Soft "boop" | "כמעט! בואי ננסה שוב." |
 | Second wrong try on the same cell | The game offers a hint (see 5.7). | Soft "boop" | "רוצה רמז? הנה עזרה קטנה." |
-| Hint used | The helper appears with a friendly animation. | Magic sound | "נתחיל מהעשרות." |
+| Hint used | The equation glows. The model panel opens next to it and plays the animation. | Magic sound | "נתחיל מהיחידות: 7 ועוד 8." |
 | Cell correct after a hint | The same as a correct cell, plus a small star. | Chime | "הצלחת! כל הכבוד על ההתמדה." |
 | Equation complete | The full equation lights up, and a wave of color goes along it. | Short melody | "התרגיל מוכן!" |
 | Streak (3, 5, 10 correct cells in a row) | A theme character flies across the screen. Bigger effect for a longer streak. | Rising notes | "שלוש ברצף! את אלופה!" |
@@ -535,7 +556,7 @@ the app ID, the profile ID, and a small data object.
 | `cell_correct` | cell, skill, try number, time in seconds |
 | `cell_wrong` | cell, skill, the wrong value, the correct value, try number |
 | `grid_answer` | `correct` (true or false), `expression` with the value of the child (for example `"47 + 38 = 85"`), cell, try number. The app sends it for each answer that the child enters in a cell. |
-| `hint_used` | cell, hint step |
+| `hint_used` | cell, hint stage (0–4, or `targeted`), method, hint family, fade level |
 | `equation_complete` | equation, skill |
 | `streak` | length |
 | `grid_complete` | grid ID, correct at first try (%), hints, time |

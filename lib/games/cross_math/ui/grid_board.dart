@@ -190,19 +190,10 @@ class _NumberCell extends StatelessWidget {
     } else if (selected && c.typed.isNotEmpty) {
       content = Text(c.typed, style: textStyle);
     } else {
-      final digit = c.firstDigits[cell];
       final wrong = c.wrongEffects[cell];
       content = Stack(
         alignment: Alignment.center,
         children: [
-          if (digit != null)
-            Text(
-              '$digit…',
-              key: Key('firstDigit_${cell.id}'),
-              style: textStyle.copyWith(
-                color: scheme.primary.withValues(alpha: 0.35),
-              ),
-            ),
           if (wrong != null)
             // The wrong number wobbles gently and fades out.
             TickAnimation(

@@ -88,6 +88,17 @@ void main() {
       expect(prepareForSpeech('שלב 12'), 'שלב שתים עשרה');
     });
 
+    test('A one-letter prefix with a maqaf joins the number', () {
+      expect(
+        prepareForSpeech('נקפוץ מ־47 עד 85.'),
+        'נקפוץ מארבעים ושבע עד שמונים וחמש.',
+      );
+      expect(prepareForSpeech('ואנחנו ב־50.'), 'ואנחנו בחמישים.');
+      expect(prepareForSpeech('יותר מ־10.'), 'יותר מעשר.');
+      // A word that ends with one of the letters is not a prefix.
+      expect(prepareForSpeech('שלום־3'), 'שלום־שלוש');
+    });
+
     test('Math signs between numbers become words', () {
       expect(prepareForSpeech('3 + 4 = 7'), 'שלוש ועוד ארבע שווה שבע');
       expect(

@@ -45,6 +45,18 @@ After the first try by the user, the game changed (brief, 5.1 to 5.4.1):
   immersive landscape on Android (`main.dart`, `AndroidManifest.xml`). The game screen has no
   app bar. The board scales to the free space (`boardUnits` in `ui/grid_board.dart`).
 
+The hints teach the method (brief, 5.7; design in `docs/pedagogy/hints.md`):
+
+- `logic/hint_problem.dart` (the type A–E and the method), `logic/hint_scripts.dart` (the beats
+  of each model, pure Dart), `logic/hint_errors.dart` (the targeted nudges),
+  `logic/hint_flow.dart` (the stages), and `logic/hint_progress.dart` (the fade levels behind
+  `HintProgressStore`; the default store is in memory).
+- `ui/hint_painters.dart` (one `CustomPainter` for each model), `ui/hint_panel.dart` (the
+  panel, the beat timing, close and replay), and `ui/hint_intro.dart` (the one-time intro).
+- `tools/screenshots/hint_screenshots_test.dart` makes screenshots of the hints. Run it with
+  `--dart-define=SHOTS=<folder>`. It loads a macOS system font at run time. Do not commit the
+  font.
+
 ## Self-contained repository
 
 This repository is self-contained. Do not reference other local repositories.

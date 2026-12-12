@@ -33,7 +33,6 @@ abstract final class FeedbackLines {
   static String hintStartColumn(AppLocalizations l, String g) =>
       l.hintStartColumn(g);
   static String hintListen(AppLocalizations l, String g) => l.hintListen(g);
-  static String hintHelper(AppLocalizations l, String g) => l.hintHelper(g);
   static String equationComplete(AppLocalizations l, String g) =>
       l.equationComplete(g);
   static String nextGridPrompt(AppLocalizations l, String g) =>
@@ -41,9 +40,6 @@ abstract final class FeedbackLines {
   static String levelUp(AppLocalizations l, String g) => l.levelUp(g);
   static String newGrid(AppLocalizations l, String g) => l.newGrid(g);
   static String fillMissing(AppLocalizations l, String g) => l.fillMissing(g);
-
-  static GenderedString hintFirstDigit(String digit) =>
-      (l, g) => l.hintFirstDigit(g, digit);
 
   /// The line for a streak of [length] correct cells.
   static GenderedString streak(int length) => switch (length) {
