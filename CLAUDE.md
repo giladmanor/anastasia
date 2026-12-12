@@ -239,6 +239,8 @@ This repository is self-contained. Do not reference other local repositories.
 - Each action of the child gets a motivating response (animation, sound, voice). See brief, 5.8.
 - Put each voice line in `ui/feedback_lines.dart` and in the ARB files. `LinePicker` selects a
   variant, but never the same line two times in a row.
+- A correct cell (every second time) and a complete equation (each time) get a random
+  compliment from `FeedbackLines.compliments` ("מעולה!", "נהדר!", "אלוף!/אלופה!", ...).
 - Keep each effect under about 1.5 seconds. `TickAnimation` runs an effect one time and shows
   no effect when the system asks to reduce the motion.
 - Each correct cell gives one star. Use `ChubbyStar` for a reward star, not a Material icon.

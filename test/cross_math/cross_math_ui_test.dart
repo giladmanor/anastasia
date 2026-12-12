@@ -18,7 +18,21 @@ const femaleWrongLines = {
   'עוד ניסיון קטן, את בדרך הנכונה.',
 };
 
+/// The compliments for a correct cell and a complete equation.
 const femalePraiseLines = {
+  'מעולה!',
+  'נהדר!',
+  'כל הכבוד!',
+  'יופי!',
+  'מצוין!',
+  'אלופה!',
+  'וואו!',
+  'איזה יופי!',
+  'בדיוק!',
+  'גאונה!',
+  'ממש טוב!',
+  'את תותחית!',
+  'סופר!',
   'נכון!',
   'יפה מאוד!',
   'מצוינת! צדקת.',
@@ -96,9 +110,7 @@ void main() {
     // The first correct value always gets a voice line, never a wrong line.
     expect(game.tts.spoken.length, spokenBefore + 1);
     expect(femaleWrongLines, isNot(contains(game.tts.spoken.last)));
-    if (game.eventsOf(GameEventType.equationComplete).isEmpty) {
-      expect(femalePraiseLines, contains(game.tts.spoken.last));
-    }
+    expect(femalePraiseLines, contains(game.tts.spoken.last));
   });
 
   testWidgets('A wrong value is gentle; the second wrong try gives a hint', (
@@ -196,6 +208,17 @@ void main() {
     expect(game.eventsOf(GameEventType.equationComplete), isNotEmpty);
     expect(game.sounds.played, contains(SoundEffect.gridComplete));
     expect(game.tts.spoken.last, endsWith('רוצה עוד תשבץ? לחצי על החץ.'));
+    // A complete equation gets a random compliment, not a fixed line. The
+    // same compliment never comes two times in a row.
+    expect(game.tts.spoken, isNot(contains('התרגיל מוכן!')));
+    final compliments = [
+      for (final line in game.tts.spoken)
+        if (femalePraiseLines.contains(line)) line,
+    ];
+    expect(compliments.length, greaterThan(2));
+    for (var i = 1; i < compliments.length; i++) {
+      expect(compliments[i], isNot(compliments[i - 1]));
+    }
     // One star for each correct answer.
     final blanks = game.puzzle.blanks.length;
     expect(

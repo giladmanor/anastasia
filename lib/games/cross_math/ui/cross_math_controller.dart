@@ -451,12 +451,22 @@ class CrossMathController extends ChangeNotifier {
       'stars': progress.stars,
     });
 
+    final helped = outcome.afterHint || outcome.tryNumber > 1;
+    // Not every correct cell gets a voice line, to keep it fresh.
+    final praiseTurn = !helped && _correctCount++ % 2 == 0;
+    final completed = outcome.completedLines.isNotEmpty;
     GenderedString? line;
-    if (outcome.afterHint || outcome.tryNumber > 1) {
+    if (outcome.gridComplete) {
+      // The celebration of the grid has its own line.
+    } else if (outcome.streakMilestone) {
+      line = FeedbackLines.streak(outcome.streak);
+    } else if (completed || praiseTurn) {
+      // A random compliment, never the same one two times in a row. A
+      // complete equation always gets one. The game selects only a line
+      // that it speaks, so the rule applies to the spoken lines.
+      line = _lines.pick(FeedbackLines.compliments);
+    } else if (helped) {
       line = FeedbackLines.praiseAfterHint;
-    } else if (_correctCount++ % 2 == 0) {
-      // Not every correct cell gets a voice line, to keep it fresh.
-      line = _lines.pick(FeedbackLines.praise);
     }
 
     for (final equation in outcome.completedLines) {
@@ -465,11 +475,8 @@ class CrossMathController extends ChangeNotifier {
         'equation': equation.line.id,
         'skill': equation.skillId,
       });
-      line = FeedbackLines.equationComplete;
     }
-    if (outcome.completedLines.isNotEmpty) {
-      sounds.play(SoundEffect.equationComplete);
-    }
+    if (completed) sounds.play(SoundEffect.equationComplete);
     if (highlightedLine != null &&
         puzzle.equationOf(highlightedLine!)!.cells.every((c) => !isOpen(c))) {
       highlightedLine = null;
@@ -483,7 +490,6 @@ class CrossMathController extends ChangeNotifier {
         SoundEffect.streak,
         intensity: streakMilestones.indexOf(outcome.streak) + 1,
       );
-      line = FeedbackLines.streak(outcome.streak);
     }
 
     if (outcome.gridComplete) {

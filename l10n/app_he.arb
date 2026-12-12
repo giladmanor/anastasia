@@ -361,6 +361,123 @@
       }
     }
   },
+  "complimentGreat": "{gender, select, male{מעולה!} female{מעולה!} other{מעולה!}}",
+  "@complimentGreat": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentWonderful": "{gender, select, male{נהדר!} female{נהדר!} other{נהדר!}}",
+  "@complimentWonderful": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentWellDone": "{gender, select, male{כל הכבוד!} female{כל הכבוד!} other{כל הכבוד!}}",
+  "@complimentWellDone": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentNice": "{gender, select, male{יופי!} female{יופי!} other{יופי!}}",
+  "@complimentNice": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentExcellent": "{gender, select, male{מצוין!} female{מצוין!} other{מצוין!}}",
+  "@complimentExcellent": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentChampion": "{gender, select, male{אלוף!} female{אלופה!} other{אלופים!}}",
+  "@complimentChampion": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentWow": "{gender, select, male{וואו!} female{וואו!} other{וואו!}}",
+  "@complimentWow": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentHowNice": "{gender, select, male{איזה יופי!} female{איזה יופי!} other{איזה יופי!}}",
+  "@complimentHowNice": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentExactly": "{gender, select, male{בדיוק!} female{בדיוק!} other{בדיוק!}}",
+  "@complimentExactly": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentGenius": "{gender, select, male{גאון!} female{גאונה!} other{גאונים!}}",
+  "@complimentGenius": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentReallyGood": "{gender, select, male{ממש טוב!} female{ממש טוב!} other{ממש טוב!}}",
+  "@complimentReallyGood": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentAce": "{gender, select, male{אתה תותח!} female{את תותחית!} other{אתם תותחים!}}",
+  "@complimentAce": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "complimentSuper": "{gender, select, male{סופר!} female{סופר!} other{סופר!}}",
+  "@complimentSuper": {
+    "description": "Child text. A short compliment for a correct cell or a complete equation (variant).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
   "praiseAfterHint": "{gender, select, male{הצלחת! כל הכבוד על ההתמדה.} female{הצלחת! כל הכבוד על ההתמדה.} other{הצלחתם! כל הכבוד על ההתמדה.}}",
   "@praiseAfterHint": {
     "description": "Child text. Response to a correct cell after a hint or a wrong try. Praises the effort.",
@@ -418,15 +535,6 @@
   "hintListen": "{gender, select, male{הקשב לתרגיל:} female{הקשיבי לתרגיל:} other{הקשיבו לתרגיל:}}",
   "@hintListen": {
     "description": "Child text. Hint step 2: the voice reads the equation.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "equationComplete": "{gender, select, male{התרגיל מוכן!} female{התרגיל מוכן!} other{התרגיל מוכן!}}",
-  "@equationComplete": {
-    "description": "Child text. An equation is complete.",
     "placeholders": {
       "gender": {
         "type": "String"

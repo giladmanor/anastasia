@@ -337,12 +337,12 @@ no "buzzer", no red X, no lost points, and no sad character.
 | Event | Animation | Sound | Voice (examples, feminine form) |
 |-------|-----------|-------|----------------------------------|
 | Tap a blank cell | The cell glows and grows a little. | Soft tap | — |
-| Correct cell | The number jumps in. Small sparkles from the theme. A chubby felt star pops out of the cell and flies on a curve to the star counter in the top bar. The counter bumps and goes up by 1 when the star arrives (about 1 second; more stars can fly at the same time). With "reduce motion", no flight: the counter goes up at once with a small bump. | Bright chime | "נכון!", "יפה מאוד!" (not every time, to keep it fresh) |
+| Correct cell | The number jumps in. Small sparkles from the theme. A chubby felt star pops out of the cell and flies on a curve to the star counter in the top bar. The counter bumps and goes up by 1 when the star arrives (about 1 second; more stars can fly at the same time). With "reduce motion", no flight: the counter goes up at once with a small bump. | Bright chime | A random compliment: "מעולה!", "נהדר!", "כל הכבוד!", "אלופה!", "גאונה!", "את תותחית!" (not every time, to keep it fresh) |
 | Wrong cell | The cell wobbles gently. The number fades out. The character nods with a smile. | Soft "boop" | "כמעט! בואי ננסה שוב." |
 | Second wrong try on the same cell | The game offers a hint (see 5.7). | Soft "boop" | "רוצה רמז? הנה עזרה קטנה." |
 | Hint used | The equation glows. The model panel opens next to it and plays the animation. | Magic sound | "נתחיל מהיחידות: 7 ועוד 8." |
 | Cell correct after a hint | The same as a correct cell, also a flying star, plus a small star in the cell. | Chime | "הצלחת! כל הכבוד על ההתמדה." |
-| Equation complete | The full equation lights up, and a wave of color goes along it. | Short melody | "התרגיל מוכן!" |
+| Equation complete | The full equation lights up, and a wave of color goes along it. | Short melody | A random compliment from the same list (each time): "מצוין!", "וואו!", "בדיוק!" |
 | Streak (3, 5, 10 correct cells in a row) | A theme character flies across the screen. Bigger effect for a longer streak. | Rising notes | "שלוש ברצף! את אלופה!" |
 | Grid complete | Full-screen celebration from the theme. (The stars came one for each correct cell.) | Fanfare | "פתרת את כל התשבץ! איזה יופי!" |
 | New sticker or decoration | The sticker flies into the album. | Sparkle | "קיבלת מדבקה חדשה!" |
@@ -354,6 +354,9 @@ Rules:
 
 - Keep each effect short (under about 1.5 seconds) so that the game does not slow down.
 - Vary the voice lines. Do not repeat the same praise two times in a row.
+- The compliments for a correct cell and for a complete equation come from one list of about 18
+  short lines (`FeedbackLines.compliments`). The game selects one at random. The same compliment
+  never comes two times in a row.
 - Praise the effort and the strategy, not only the result.
 - The child gets one star for each correct cell. The star count of each profile stays on the
   device (section 7.5). It shows in the top bar of the game and in a felt chip on the home screen.

@@ -6,7 +6,22 @@ import '../../../l10n/app_localizations.dart';
 /// The voice lines of cross math (brief, section 5.8). Each line has the
 /// masculine and the feminine form in the ARB files.
 abstract final class FeedbackLines {
-  static final List<GenderedString> praise = [
+  /// The compliments for a correct cell and for a complete equation. The
+  /// game selects one at random, but never the same one two times in a row.
+  static final List<GenderedString> compliments = [
+    (l, g) => l.complimentGreat(g),
+    (l, g) => l.complimentWonderful(g),
+    (l, g) => l.complimentWellDone(g),
+    (l, g) => l.complimentNice(g),
+    (l, g) => l.complimentExcellent(g),
+    (l, g) => l.complimentChampion(g),
+    (l, g) => l.complimentWow(g),
+    (l, g) => l.complimentHowNice(g),
+    (l, g) => l.complimentExactly(g),
+    (l, g) => l.complimentGenius(g),
+    (l, g) => l.complimentReallyGood(g),
+    (l, g) => l.complimentAce(g),
+    (l, g) => l.complimentSuper(g),
     (l, g) => l.praiseRight(g),
     (l, g) => l.praiseVeryNice(g),
     (l, g) => l.correct(g),
@@ -33,8 +48,6 @@ abstract final class FeedbackLines {
   static String hintStartColumn(AppLocalizations l, String g) =>
       l.hintStartColumn(g);
   static String hintListen(AppLocalizations l, String g) => l.hintListen(g);
-  static String equationComplete(AppLocalizations l, String g) =>
-      l.equationComplete(g);
   static String nextGridPrompt(AppLocalizations l, String g) =>
       l.nextGridPrompt(g);
   static String levelUp(AppLocalizations l, String g) => l.levelUp(g);
