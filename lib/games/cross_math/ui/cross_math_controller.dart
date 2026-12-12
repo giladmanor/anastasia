@@ -181,8 +181,9 @@ class CrossMathController extends ChangeNotifier {
   int celebrationTick = 0;
   int hintTick = 0;
 
-  /// The stars of the profile: one for each correct answer.
-  int get stars => progress.stars;
+  /// The star balance of the profile: the earned stars (one for each
+  /// correct answer) minus the stars that the child spent in the store.
+  int get stars => progress.starBalance;
 
   final List<Cell> _newStars = [];
 

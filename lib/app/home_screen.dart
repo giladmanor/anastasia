@@ -4,6 +4,7 @@ import '../core/profiles/profile.dart';
 import '../core/profiles/profile_widgets.dart';
 import '../core/progress/progress_scope.dart';
 import '../core/settings/settings_screen.dart';
+import '../core/store/store_screen.dart';
 import '../core/theme/theme.dart';
 import '../core/tts/tts_scope.dart';
 import '../core/tts/tts_service.dart';
@@ -99,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (id == null) return;
     final progress = await ProgressScope.of(context).load(id);
     if (!mounted || id != _profileId) return;
-    setState(() => _stars = progress.stars);
+    setState(() => _stars = progress.starBalance);
   }
 
   void _onVoiceState() {
@@ -167,7 +168,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
               ),
               const SizedBox(width: 16),
-              HomeStarChip(stars: _stars),
+              HomeStarChip(
+                stars: _stars,
+                onTap: () => _open((_) => const StoreScreen(source: 'home')),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -192,37 +196,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// The total stars of the active profile in a stitched felt chip: the same
-/// stored count as the star counter of the game.
+/// The star balance of the active profile in a stitched felt chip: the same
+/// stored count as the star counter of the game. A tap opens the star store.
 class HomeStarChip extends StatelessWidget {
-  const HomeStarChip({super.key, required this.stars});
+  const HomeStarChip({super.key, required this.stars, this.onTap});
 
-  /// The star count. Null while the count loads.
+  /// The star balance. Null while the count loads.
   final int? stars;
+
+  /// Opens the star store.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: AppLocalizations.of(context).starsTooltip,
-      child: Stitched(
-        key: const Key('homeStarChip'),
-        color: Theme.of(context).colorScheme.surface,
-        surface: StitchSurface.small,
-        borderRadius: BorderRadius.circular(22),
-        elevation: 1.5,
-        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 18, 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ChubbyStar(size: 52),
-            const SizedBox(width: 8),
-            Text(
-              stars == null ? '' : '${stars!}',
-              key: const Key('homeStarCount'),
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
+      message: AppLocalizations.of(context).storeOpenTooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stitched(
+          key: const Key('homeStarChip'),
+          color: Theme.of(context).colorScheme.surface,
+          surface: StitchSurface.small,
+          borderRadius: BorderRadius.circular(22),
+          elevation: 1.5,
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 18, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ChubbyStar(size: 52),
+              const SizedBox(width: 8),
+              Text(
+                stars == null ? '' : '${stars!}',
+                key: const Key('homeStarCount'),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -14,6 +14,7 @@ import '../../core/profiles/profile.dart';
 import '../../core/progress/profile_progress.dart';
 import '../../core/progress/progress_repository.dart';
 import '../../core/progress/progress_scope.dart';
+import '../../core/store/store_screen.dart';
 import '../../core/theme/theme.dart';
 import '../../core/tts/speech_text.dart';
 import '../../core/tts/tts_scope.dart';
@@ -266,6 +267,21 @@ class _CrossMathGameState extends State<CrossMathGame>
     );
   }
 
+  /// Opens the star store. The store changes the same progress object as
+  /// the game, so a purchase is not lost at the next save of the game.
+  Future<void> _openStore() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StoreScreen(
+          progress: widget.progress,
+          onSave: widget.onSave,
+          source: 'cross_math',
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   GlobalKey _cellKey(Cell cell) => _cellKeys.putIfAbsent(cell, GlobalKey.new);
 
   /// The text of an utterance on the screen and for the voice.
@@ -383,6 +399,7 @@ class _CrossMathGameState extends State<CrossMathGame>
                           stars: c.stars - _inFlight,
                           bumpTick: _bumpTick,
                           starKey: _counterStarKey,
+                          onTap: _openStore,
                         ),
                       ],
                     ),
@@ -668,10 +685,14 @@ class _StarCounter extends StatelessWidget {
     required this.stars,
     required this.bumpTick,
     required this.starKey,
+    this.onTap,
   });
 
   final int stars;
   final int bumpTick;
+
+  /// Opens the star store.
+  final VoidCallback? onTap;
 
   /// The key of the star: the target of the flying stars.
   final GlobalKey starKey;
@@ -699,20 +720,27 @@ class _StarCounter extends StatelessWidget {
       ),
     );
     return Tooltip(
-      message: AppLocalizations.of(context).starsTooltip,
-      // The bump is small and stays in place, so it also runs when the
-      // system asks to reduce the motion. It is the only sign of a new star
-      // then.
-      child: bumpTick == 0
-          ? counter
-          : TweenAnimationBuilder<double>(
-              key: ValueKey(bumpTick),
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 350),
-              builder: (context, t, child) =>
-                  Transform.scale(scale: 1 + 0.18 * sin(t * pi), child: child),
-              child: counter,
-            ),
+      message: AppLocalizations.of(context).storeOpenTooltip,
+      child: GestureDetector(
+        key: const Key('starCounter'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: _bumped(counter),
+      ),
+    );
+  }
+
+  // The bump is small and stays in place, so it also runs when the system
+  // asks to reduce the motion. It is the only sign of a new star then.
+  Widget _bumped(Widget counter) {
+    if (bumpTick == 0) return counter;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(bumpTick),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 350),
+      builder: (context, t, child) =>
+          Transform.scale(scale: 1 + 0.18 * sin(t * pi), child: child),
+      child: counter,
     );
   }
 }

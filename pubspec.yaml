@@ -35,3 +35,6 @@ flutter:
     - curriculum/adaptation.yaml
     # The character sprites of the star store (1x and 2.0x variants).
     - assets/characters/
+    # The items of the star store and the peek settings (lib/core/store/).
+    - store/items/
+    - store/peek.yaml

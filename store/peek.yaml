@@ -1,0 +1,23 @@
+# The peeking character (brief, section 5.13). The times are in seconds.
+version: 1
+# The first peek comes after a random time in this range.
+first_delay: { min: 20, max: 40 }
+# The time between two peeks: a random value in this range.
+interval: { min: 40, max: 90 }
+# How long the character stays on the screen (after it slides in).
+stay: { min: 1.5, max: 3.0 }
+# The time to slide in and the time to slide out.
+slide: 0.45
+# The part of the character that shows (0 to 1).
+visible_part: 0.6
+# The height of the character, as a part of the screen height.
+height_part: 0.3
+# The tilt of the character in degrees.
+tilt: 18
+# The edges where the character can come from.
+edges: [left, right, bottom]
+# The minimum time between two voice lines after a tap.
+voice_gap: 30
+# When a peek is due but it cannot show now (for example during a hint), the
+# scheduler tries again after this time.
+retry: 5

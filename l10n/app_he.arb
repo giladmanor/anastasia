@@ -1747,7 +1747,7 @@
   "@resetProgressTitle": {
     "description": "Title of the dialog that confirms the reset."
   },
-  "resetProgressBody": "הכוכבים, השלב והנתונים יימחקו. המשחק יתחיל שוב מהשלב הראשון. אי אפשר לבטל את הפעולה.",
+  "resetProgressBody": "הכוכבים, השלב, הנתונים והדמויות שנקנו בחנות יימחקו. המשחק יתחיל שוב מהשלב הראשון. אי אפשר לבטל את הפעולה.",
   "@resetProgressBody": {
     "description": "The text of the dialog that confirms the reset."
   },
@@ -1762,5 +1762,146 @@
   "progressResetDone": "ההתקדמות אופסה.",
   "@progressResetDone": {
     "description": "A message after the reset."
+  },
+  "storeTitle": "חנות הכוכבים",
+  "@storeTitle": {
+    "description": "The title of the star store screen. The child spends stars there."
+  },
+  "storeOpenTooltip": "לחנות הכוכבים",
+  "@storeOpenTooltip": {
+    "description": "Tooltip of the star counters. A tap opens the star store."
+  },
+  "storeError": "שגיאה בנתוני החנות.",
+  "@storeError": {
+    "description": "The store data has an error. The text is for adults, so it has no gender form."
+  },
+  "storeIntro": "{gender, select, male{בחר דמות וקנה אותה בכוכבים שלך!} female{בחרי דמות וקני אותה בכוכבים שלך!} other{בחרו דמות וקנו אותה בכוכבים שלכם!}}",
+  "@storeIntro": {
+    "description": "Child text. The voice speaks it when the store opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "storeNeedMore": "{gender, select, male{עוד {count} ותוכל לקנות!} female{עוד {count} ותוכלי לקנות!} other{עוד {count} ותוכלו לקנות!}}",
+  "@storeNeedMore": {
+    "description": "Child text. On a card that costs more than the balance: how many more stars. Encouraging, never negative.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeOwned": "{gender, select, male{שלך!} female{שלך!} other{שלכם!}}",
+  "@storeOwned": {
+    "description": "Child text. On the card of an item that the child owns.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "storeBuyQuestion": "{gender, select, male{לקנות את {name} ב־{price} כוכבים?} female{לקנות את {name} ב־{price} כוכבים?} other{לקנות את {name} ב־{price} כוכבים?}}",
+  "@storeBuyQuestion": {
+    "description": "Child text. The question of the buy dialog. The voice also speaks it.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "storeBuyYes": "{gender, select, male{כן, לקנות!} female{כן, לקנות!} other{כן, לקנות!}}",
+  "@storeBuyYes": {
+    "description": "Child text. The button that confirms the purchase.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "storeBuyNo": "{gender, select, male{לא עכשיו} female{לא עכשיו} other{לא עכשיו}}",
+  "@storeBuyNo": {
+    "description": "Child text. The button that closes the buy dialog with no purchase.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "storeBoughtLine": "{gender, select, male{יש! {name} הצטרף אליך!} female{יש! {name} הצטרף אלייך!} other{יש! {name} הצטרף אליכם!}}",
+  "@storeBoughtLine": {
+    "description": "Child text. The voice line after a purchase.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storeNeedMoreLine": "{gender, select, male{עוד {count} כוכבים ו{name} יהיה שלך. המשך לפתור, אתה בדרך!} female{עוד {count} כוכבים ו{name} יהיה שלך. המשיכי לפתור, את בדרך!} other{עוד {count} כוכבים ו{name} יהיה שלכם. המשיכו לפתור, אתם בדרך!}}",
+  "@storeNeedMoreLine": {
+    "description": "Child text. The voice line on a tap on an item that costs more than the balance. Encouraging, never negative.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storeOwnedLine": "{gender, select, male{{name} כבר שלך. הוא יבוא לבקר אותך במשחק!} female{{name} כבר שלך. הוא יבוא לבקר אותך במשחק!} other{{name} כבר שלכם. הוא יבוא לבקר אתכם במשחק!}}",
+  "@storeOwnedLine": {
+    "description": "Child text. The voice line on a tap on an owned item.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "peekGiggle": "{gender, select, male{הִי הִי! מצאת אותי!} female{הִי הִי! מצאת אותי!} other{הִי הִי! מצאתם אותי!}}",
+  "@peekGiggle": {
+    "description": "Child text. The voice line on a tap on a peeking character.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "progressStarsSpent": "כוכבים שהוצאו בחנות: {count}",
+  "@progressStarsSpent": {
+    "description": "The number of stars that the child spent in the star store.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressStarBalance": "יתרת כוכבים: {count}",
+  "@progressStarBalance": {
+    "description": "The stars that the child can spend (earned minus spent).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -138,16 +138,33 @@ class _ProgressPanelState extends State<ProgressPanel> {
               style: text.titleMedium,
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 24,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const ChubbyStar(size: 32, face: false),
-                const SizedBox(width: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ChubbyStar(size: 32, face: false),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.progressStars(progress.stars),
+                      key: const Key('progressStars'),
+                      style: text.titleMedium,
+                    ),
+                  ],
+                ),
                 Text(
-                  l10n.progressStars(progress.stars),
-                  key: const Key('progressStars'),
+                  l10n.progressStarsSpent(progress.starsSpent),
+                  key: const Key('progressStarsSpent'),
                   style: text.titleMedium,
                 ),
-                const SizedBox(width: 24),
+                Text(
+                  l10n.progressStarBalance(progress.starBalance),
+                  key: const Key('progressStarBalance'),
+                  style: text.titleMedium,
+                ),
                 Text(
                   l10n.progressGrids(progress.grids.length),
                   style: text.titleMedium,

@@ -88,6 +88,36 @@ void main() {
       expect(back.grids.single.firstTry, 9);
     });
 
+    test('a version 2 record gets no store data after the migration', () {
+      final json = sample().toJson()
+        ..['format'] = 2
+        ..remove('stars_spent')
+        ..remove('owned');
+      final back = ProfileProgress.fromJson(json);
+      expect(back.stars, 7);
+      expect(back.starsSpent, 0);
+      expect(back.owned, isEmpty);
+      expect(back.starBalance, 7);
+      expect(back.toJson()['format'], 3);
+    });
+
+    test('the store data goes back and forth', () {
+      final progress = sample()
+        ..starsSpent = 5
+        ..owned.addAll(['pinky', 'roary']);
+      final back = ProfileProgress.fromJson(
+        jsonDecode(jsonEncode(progress.toJson())) as Map<String, Object?>,
+      );
+      expect(back.starsSpent, 5);
+      expect(back.owned, ['pinky', 'roary']);
+      expect(back.starBalance, 2);
+    });
+
+    test('a bad owned list is not read', () {
+      final json = sample().toJson()..['owned'] = [1];
+      expect(() => ProfileProgress.fromJson(json), throwsFormatException);
+    });
+
     test('an unknown format version is not read', () {
       final json = sample().toJson()..['format'] = 99;
       expect(() => ProfileProgress.fromJson(json), throwsFormatException);

@@ -8,6 +8,7 @@ import 'package:anastasia/core/events/game_events.dart';
 import 'package:anastasia/core/profiles/profile.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/progress/progress_scope.dart';
+import 'package:anastasia/core/store/store_scope.dart';
 import 'package:anastasia/core/tts/tts_scope.dart';
 import 'package:anastasia/games/cross_math/cross_math_screen.dart';
 import 'package:anastasia/games/cross_math/logic/generator.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'curriculum_files.dart';
 import 'fake_tts.dart';
+import 'store_files.dart';
 
 /// Records the sound effects.
 class RecordingSoundEffects implements SoundEffects {
@@ -57,6 +59,9 @@ class TestGame {
   final RecordingSoundEffects sounds = RecordingSoundEffects();
   final List<GameEvent> events = [];
 
+  /// The store data of the repository (from the files).
+  final StoreData storeData = StoreData.of(loadStoreCatalogFiles());
+
   /// A new hint store for each test. The child saw the intro of the hints.
   final InMemoryHintProgressStore hintStore = InMemoryHintProgressStore()
     ..markIntroSeen('p1');
@@ -84,18 +89,21 @@ class TestGame {
             effects: sounds,
             child: ProgressScope(
               repository: repository,
-              child: ProfileScope(
-                profile: ChildProfile(id: 'p1', gender: gender),
-                child: MaterialApp(
-                  locale: const Locale('he'),
-                  supportedLocales: AppLocalizations.supportedLocales,
-                  localizationsDelegates: appLocalizationsDelegates,
-                  home: CrossMathScreen(
-                    curriculum: curriculum,
-                    adaptation: adaptation,
-                    seed: seed,
-                    startLevelId: levelId,
-                    hintStore: hintStore,
+              child: StoreScope(
+                data: storeData,
+                child: ProfileScope(
+                  profile: ChildProfile(id: 'p1', gender: gender),
+                  child: MaterialApp(
+                    locale: const Locale('he'),
+                    supportedLocales: AppLocalizations.supportedLocales,
+                    localizationsDelegates: appLocalizationsDelegates,
+                    home: CrossMathScreen(
+                      curriculum: curriculum,
+                      adaptation: adaptation,
+                      seed: seed,
+                      startLevelId: levelId,
+                      hintStore: hintStore,
+                    ),
                   ),
                 ),
               ),

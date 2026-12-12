@@ -11,6 +11,7 @@ import '../core/profiles/profile_repository.dart';
 import '../core/progress/progress_repository.dart';
 import '../core/progress/progress_scope.dart';
 import '../core/settings/voice_check_screen.dart';
+import '../core/store/store_scope.dart';
 import '../core/theme/theme.dart';
 import '../core/tts/flutter_tts_service.dart';
 import '../core/tts/tts_scope.dart';
@@ -43,7 +44,12 @@ class AnastasiaApp extends StatefulWidget {
     this.eventBus,
     this.soundEffects,
     this.progressRepository,
+    this.storeData,
   });
+
+  /// The data of the star store. If null, the app loads it from the assets.
+  /// Tests give a catalog.
+  final StoreData? storeData;
 
   /// The UI language. Tests can set a different locale.
   final Locale locale;
@@ -84,6 +90,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   late final GameEventBus _bus;
   late final ProgressRepository _progress;
   late final ProfileController _profiles;
+  late final StoreData _storeData = widget.storeData ?? StoreData.fromAssets();
   GameEventLogger? _eventLogger;
 
   @override
@@ -152,24 +159,27 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
           effects: widget.soundEffects ?? const SilentSoundEffects(),
           child: ProgressScope(
             repository: _progress,
-            child: ProfilesScope(
-              controller: _profiles,
-              child: ListenableBuilder(
-                listenable: _profiles,
-                builder: (context, child) => ProfileScope(
-                  profile: _profiles.active ?? ChildProfile.none,
-                  child: child!,
-                ),
-                child: MaterialApp(
-                  navigatorKey: _navigatorKey,
-                  onGenerateTitle: (context) =>
-                      AppLocalizations.of(context).appTitle,
-                  debugShowCheckedModeBanner: false,
-                  locale: widget.locale,
-                  supportedLocales: AppLocalizations.supportedLocales,
-                  localizationsDelegates: appLocalizationsDelegates,
-                  theme: buildAppTheme(feltUnicornPack),
-                  home: const AppStart(),
+            child: StoreScope(
+              data: _storeData,
+              child: ProfilesScope(
+                controller: _profiles,
+                child: ListenableBuilder(
+                  listenable: _profiles,
+                  builder: (context, child) => ProfileScope(
+                    profile: _profiles.active ?? ChildProfile.none,
+                    child: child!,
+                  ),
+                  child: MaterialApp(
+                    navigatorKey: _navigatorKey,
+                    onGenerateTitle: (context) =>
+                        AppLocalizations.of(context).appTitle,
+                    debugShowCheckedModeBanner: false,
+                    locale: widget.locale,
+                    supportedLocales: AppLocalizations.supportedLocales,
+                    localizationsDelegates: appLocalizationsDelegates,
+                    theme: buildAppTheme(feltUnicornPack),
+                    home: const AppStart(),
+                  ),
                 ),
               ),
             ),

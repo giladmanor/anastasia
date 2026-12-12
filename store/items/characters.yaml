@@ -1,0 +1,49 @@
+# The characters of the star store (brief, section 5.12).
+#
+# Each item has: id, type, name (Hebrew), image (an asset path), price (stars),
+# and order (the place in the store, the smallest first). The app finds each
+# YAML file in store/items/, so a new file or a new item needs no code change.
+# The prices go up by 3 stars for each group of 3 items.
+items:
+  - id: pinky
+    type: character
+    name: ורודון
+    image: assets/characters/pinky.png
+    price: 17
+    order: 10
+  - id: blinky
+    type: character
+    name: עינון
+    image: assets/characters/blinky.png
+    price: 17
+    order: 20
+  - id: sprout
+    type: character
+    name: נבטון
+    image: assets/characters/sprout.png
+    price: 17
+    order: 30
+  - id: hornlet
+    type: character
+    name: קרנון
+    image: assets/characters/hornlet.png
+    price: 20
+    order: 40
+  - id: shaggy
+    type: character
+    name: שעירון
+    image: assets/characters/shaggy.png
+    price: 20
+    order: 50
+  - id: spiky
+    type: character
+    name: קוצי
+    image: assets/characters/spiky.png
+    price: 20
+    order: 60
+  - id: roary
+    type: character
+    name: שאגון
+    image: assets/characters/roary.png
+    price: 23
+    order: 70

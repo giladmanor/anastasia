@@ -5,6 +5,8 @@
 /// on the device. The stored format has a version ([formatVersion]).
 library;
 
+import 'dart:math';
+
 import '../adapt/grid_result.dart';
 
 /// The result of one answer. An answer is one blank cell that the child
@@ -160,7 +162,10 @@ class ProfileProgress {
     List<GridRecord>? grids,
     Map<String, Map<String, Object?>>? hintFamilies,
     this.hintIntroSeen = false,
-  }) : levelWindow = levelWindow ?? [],
+    this.starsSpent = 0,
+    List<String>? owned,
+  }) : owned = owned ?? [],
+       levelWindow = levelWindow ?? [],
        skills = skills ?? {},
        grids = grids ?? [],
        hintFamilies = hintFamilies ?? {};
@@ -170,7 +175,11 @@ class ProfileProgress {
   ///
   /// Version 2 added [hintFamilies] and [hintIntroSeen]. A version 1 record
   /// has no hint data: it gets an empty map and false.
-  static const int formatVersion = 2;
+  ///
+  /// Version 3 added [starsSpent] and [owned] (the star store). A version 1
+  /// or 2 record gets 0 and an empty list. [stars] stays the total of the
+  /// earned stars.
+  static const int formatVersion = 3;
 
   /// The maximum length of each list of recent answers.
   static const int maxRecent = 50;
@@ -185,8 +194,19 @@ class ProfileProgress {
   /// first (simplest) level.
   String? levelId;
 
-  /// The stars: one for each correct answer.
+  /// The earned stars: one for each correct answer. The store does not
+  /// change this total. See [starBalance].
   int stars;
+
+  /// The stars that the child spent in the star store.
+  int starsSpent;
+
+  /// The IDs of the store items that the child bought, the oldest first.
+  final List<String> owned;
+
+  /// The stars that the child can spend: the earned stars minus the spent
+  /// stars. The star counters show this value.
+  int get starBalance => max(0, stars - starsSpent);
 
   /// The grids that the child completed at the current level.
   int gridsAtLevel;
@@ -265,6 +285,8 @@ class ProfileProgress {
       for (final entry in hintFamilies.entries) entry.key: entry.value,
     },
     'hint_intro_seen': hintIntroSeen,
+    'stars_spent': starsSpent,
+    'owned': owned,
   };
 
   /// Reads the stored format.
@@ -273,8 +295,9 @@ class ProfileProgress {
   /// version that this app does not know.
   factory ProfileProgress.fromJson(Map<String, Object?> json) {
     final format = json['format'];
-    if (format == 1) {
-      // Migration from version 1: there is no hint data.
+    if (format == 1 || format == 2) {
+      // Migration from version 1 (no hint data) and from version 2 (no store
+      // data). The missing fields get their default values below.
       json = {...json, 'format': formatVersion};
     } else if (format != formatVersion) {
       throw FormatException('unknown progress format "$format"');
@@ -286,6 +309,10 @@ class ProfileProgress {
     final introSeen = json['hint_intro_seen'] ?? false;
     if (introSeen is! bool) {
       throw const FormatException('"hint_intro_seen" must be true or false');
+    }
+    final owned = json['owned'] ?? const [];
+    if (owned is! List || owned.any((id) => id is! String)) {
+      throw const FormatException('"owned" must be a list of texts');
     }
     final skills = json['skills'];
     final grids = json['grids'];
@@ -312,6 +339,10 @@ class ProfileProgress {
           entry.key as String: Map.of(_map(entry.value)),
       },
       hintIntroSeen: introSeen,
+      starsSpent: json.containsKey('stars_spent')
+          ? _int(json, 'stars_spent')
+          : 0,
+      owned: [for (final id in owned) id as String],
     );
   }
 }
