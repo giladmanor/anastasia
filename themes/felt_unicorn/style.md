@@ -106,6 +106,26 @@ All lengths are in logical pixels.
   edges, because it goes across the full screen.
 - A felt piece has a soft plum shadow (elevation 2 or 3). Do not use hard black shadows.
 
+## Number-pad keys (`keyShadow`)
+
+Each key of the number pad is a raised felt piece with a very soft shadow below it. The shadow
+follows the round corners of the key and has blurred edges. When the child presses a key, the
+shadow fades out and the key moves down, so that the key looks pushed into the felt. On
+release, the shadow and the key come back. The input does not wait for the animation.
+
+| Parameter | Value | Effect |
+|---|---|---|
+| `color` | `#6B2350` | The color of the shadow (plum, the `shadow` color of the palette). |
+| `opacity` | 0.3 | The opacity of the shadow at rest. The blur makes it look fainter. |
+| `blurRadius` | 12 | The blur in logical pixels. A large value gives soft edges. |
+| `offset` | (0, 3) | The offset of the shadow at rest in logical pixels. |
+| `pressDepth` | 3 | The distance that a pressed key moves down in logical pixels. |
+| `pressDurationMs` | 100 | The time of the fade out on press. |
+| `releaseDurationMs` | 180 | The time of the fade in on release. |
+
+With "reduce motion", the key does not move and the shadow switches with no animation. Only the
+pressed key repaints during the animation.
+
 ## Prompt templates (for later AI images)
 
 ```

@@ -333,6 +333,110 @@ class StitchSet {
   int get hashCode => Object.hash(onDark, onLight, small);
 }
 
+/// The soft shadow under a raised felt key, and the press effect of the key.
+///
+/// The key casts a faint, blurred shadow below it. When the child presses the
+/// key, the shadow fades out and the key moves down by [pressDepth], so that
+/// the key looks pushed into the felt. On release, the two come back.
+@immutable
+class KeyShadowSpec {
+  const KeyShadowSpec({
+    this.color = const Color(0xFF000000),
+    this.opacity = 0.18,
+    this.blurRadius = 14,
+    this.offset = const Offset(0, 3),
+    this.pressDepth = 3,
+    this.pressDuration = const Duration(milliseconds: 100),
+    this.releaseDuration = const Duration(milliseconds: 180),
+  });
+
+  factory KeyShadowSpec.fromJson(Map<String, Object?> json) {
+    const d = KeyShadowSpec();
+    double n(String key, double fallback) =>
+        (json[key] as num?)?.toDouble() ?? fallback;
+    Duration ms(String key, Duration fallback) {
+      final value = json[key] as num?;
+      return value == null ? fallback : Duration(milliseconds: value.round());
+    }
+
+    final offset = json['offset'] as List<Object?>?;
+    return KeyShadowSpec(
+      color: colorFromHex(json['color'] as String?) ?? d.color,
+      opacity: n('opacity', d.opacity),
+      blurRadius: n('blurRadius', d.blurRadius),
+      offset: offset == null
+          ? d.offset
+          : Offset(
+              (offset[0]! as num).toDouble(),
+              (offset[1]! as num).toDouble(),
+            ),
+      pressDepth: n('pressDepth', d.pressDepth),
+      pressDuration: ms('pressDurationMs', d.pressDuration),
+      releaseDuration: ms('releaseDurationMs', d.releaseDuration),
+    );
+  }
+
+  /// The color of the shadow. Use a dark tone of the palette, not black.
+  final Color color;
+
+  /// The opacity of the shadow at rest (0 to 1). Keep it low.
+  final double opacity;
+
+  /// The blur of the shadow in logical pixels. A large value gives soft edges.
+  final double blurRadius;
+
+  /// The offset of the shadow at rest in logical pixels.
+  final Offset offset;
+
+  /// The distance in logical pixels that a pressed key moves down.
+  final double pressDepth;
+
+  /// The time of the fade out when the child presses a key.
+  final Duration pressDuration;
+
+  /// The time of the fade in when the child releases a key.
+  final Duration releaseDuration;
+
+  /// The shadow at rest, with [opacity] applied to [color].
+  BoxShadow get boxShadow => BoxShadow(
+    color: color.withValues(alpha: color.a * opacity),
+    blurRadius: blurRadius,
+    offset: offset,
+  );
+
+  Map<String, Object?> toJson() => {
+    'color': colorToHex(color),
+    'opacity': opacity,
+    'blurRadius': blurRadius,
+    'offset': [offset.dx, offset.dy],
+    'pressDepth': pressDepth,
+    'pressDurationMs': pressDuration.inMilliseconds,
+    'releaseDurationMs': releaseDuration.inMilliseconds,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is KeyShadowSpec &&
+      other.color == color &&
+      other.opacity == opacity &&
+      other.blurRadius == blurRadius &&
+      other.offset == offset &&
+      other.pressDepth == pressDepth &&
+      other.pressDuration == pressDuration &&
+      other.releaseDuration == releaseDuration;
+
+  @override
+  int get hashCode => Object.hash(
+    color,
+    opacity,
+    blurRadius,
+    offset,
+    pressDepth,
+    pressDuration,
+    releaseDuration,
+  );
+}
+
 /// A theme pack: the colors, the texture, and the stitches of one theme.
 ///
 /// The app makes its [ThemeData] from a pack (see `buildAppTheme`). Game code
@@ -345,6 +449,7 @@ class ThemePack {
     required this.palette,
     required this.texture,
     required this.stitches,
+    this.keyShadow = const KeyShadowSpec(),
     this.cornerRadius = 20,
   });
 
@@ -353,6 +458,9 @@ class ThemePack {
     palette: ThemePalette.fromJson(json['palette']! as Map<String, Object?>),
     texture: FeltTextureSpec.fromJson(json['texture']! as Map<String, Object?>),
     stitches: StitchSet.fromJson(json['stitches']! as Map<String, Object?>),
+    keyShadow: json['keyShadow'] == null
+        ? const KeyShadowSpec()
+        : KeyShadowSpec.fromJson(json['keyShadow']! as Map<String, Object?>),
     cornerRadius: (json['cornerRadius'] as num?)?.toDouble() ?? 20,
   );
 
@@ -362,6 +470,9 @@ class ThemePack {
   final FeltTextureSpec texture;
   final StitchSet stitches;
 
+  /// The soft shadow and the press effect of the number-pad keys.
+  final KeyShadowSpec keyShadow;
+
   /// The corner radius of buttons and cards in logical pixels.
   final double cornerRadius;
 
@@ -370,6 +481,7 @@ class ThemePack {
     'palette': palette.toJson(),
     'texture': texture.toJson(),
     'stitches': stitches.toJson(),
+    'keyShadow': keyShadow.toJson(),
     'cornerRadius': cornerRadius,
   };
 
@@ -380,8 +492,10 @@ class ThemePack {
       other.palette == palette &&
       other.texture == texture &&
       other.stitches == stitches &&
+      other.keyShadow == keyShadow &&
       other.cornerRadius == cornerRadius;
 
   @override
-  int get hashCode => Object.hash(id, palette, texture, stitches, cornerRadius);
+  int get hashCode =>
+      Object.hash(id, palette, texture, stitches, keyShadow, cornerRadius);
 }

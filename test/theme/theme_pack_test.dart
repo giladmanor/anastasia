@@ -16,6 +16,7 @@ void main() {
       expect(pack.palette, feltUnicornPack.palette);
       expect(pack.texture, feltUnicornPack.texture);
       expect(pack.stitches, feltUnicornPack.stitches);
+      expect(pack.keyShadow, feltUnicornPack.keyShadow);
       expect(pack, feltUnicornPack);
     });
 
@@ -33,6 +34,15 @@ void main() {
       expect(() => colorFromHex('#123'), throwsFormatException);
       expect(colorToHex(const Color(0xFFC2336B)), '#C2336B');
       expect(colorToHex(const Color(0x66801F4A)), '#66801F4A');
+    });
+
+    test('A pack with no key shadow gets the default key shadow', () {
+      final json = feltUnicornPack.toJson()..remove('keyShadow');
+      final pack = ThemePack.fromJson(json);
+      expect(pack.keyShadow, const KeyShadowSpec());
+      final partial = KeyShadowSpec.fromJson({'opacity': 0.1});
+      expect(partial.opacity, 0.1);
+      expect(partial.blurRadius, const KeyShadowSpec().blurRadius);
     });
 
     test('A missing stitch value gives the default value', () {

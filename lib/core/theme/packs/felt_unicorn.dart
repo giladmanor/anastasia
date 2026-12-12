@@ -77,4 +77,13 @@ const ThemePack feltUnicornPack = ThemePack(
       shadowOffset: Offset(0.5, 0.7),
     ),
   ),
+  keyShadow: KeyShadowSpec(
+    color: Color(0xFF6B2350),
+    opacity: 0.3,
+    blurRadius: 12,
+    offset: Offset(0, 3),
+    pressDepth: 3,
+    pressDuration: Duration(milliseconds: 100),
+    releaseDuration: Duration(milliseconds: 180),
+  ),
 );

@@ -76,5 +76,17 @@
       ]
     }
   },
+  "keyShadow": {
+    "color": "#6B2350",
+    "opacity": 0.3,
+    "blurRadius": 12.0,
+    "offset": [
+      0.0,
+      3.0
+    ],
+    "pressDepth": 3.0,
+    "pressDurationMs": 100,
+    "releaseDurationMs": 180
+  },
   "cornerRadius": 22.0
 }
