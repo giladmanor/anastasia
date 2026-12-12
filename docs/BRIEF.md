@@ -335,7 +335,7 @@ Rules:
 - Vary the voice lines. Do not repeat the same praise two times in a row.
 - Praise the effort and the strategy, not only the result.
 - The child gets one star for each correct cell. The star count of each profile stays on the
-  device (section 7.5) and shows in the top bar of the game.
+  device (section 7.5). It shows in the top bar of the game and in a felt chip on the home screen.
 - Stars open stickers and new decorations of the theme.
 - No timers by default. No streaks that punish a day without play. A streak ends quietly.
 
@@ -376,10 +376,11 @@ This mode is on by default for grades 1–2.
 - Navigation uses icons only. No screen needs text to continue.
 - A long press on any element reads it aloud.
 
-### 5.11 Settings and parent gate
+### 5.11 Settings
 
-The settings are behind a parent gate, for example "hold the two circles for 3 seconds" or a math
-question for adults.
+The settings button on the home screen opens the settings screen directly. There is no parent gate
+for now: the first gate ("hold the two circles for 3 seconds") did not work well on a Mac, so the
+app removed it. A parent gate (for example, a math question for adults) is a later option.
 
 Settings:
 
@@ -407,6 +408,28 @@ The app supports more than one child. Each profile has:
 | Profile ID | A random ID. The tutor gets only this ID, never the name. |
 
 All profile data stays on the device, in local storage.
+
+The implementation (`lib/core/profiles/`):
+
+- `ProfileRepository` keeps all the profiles and the ID of the active profile in one key of the
+  shared preferences (`profiles`, versioned JSON, `"format": 1`). Tests use
+  `MemoryProfileRepository`. The fields of a profile: `id`, `name`, `gender`, `grade` (1 to 6,
+  default 2). The theme and the avatar from the theme come later. The avatar is now the first
+  letter of the name.
+- `ProfileController` adds, edits, and deletes profiles, and selects the active profile. A new
+  profile gets a random ID (`p_` and 12 hex digits). The progress storage (7.5) uses this ID as
+  the key. A delete also removes the progress of the profile.
+- Before real profiles, the app used one stub profile (ID `stub`). When the parent adds the first
+  profile, the app moves the progress of `stub` to the new profile, so no stars are lost.
+- `ProfileScope` gives the active profile to the widgets. `ChildText` uses its gender.
+- First run: if there is no profile, the app shows a first-run screen. The parent types the name
+  and selects "בן" or "בת". Then the app shows the home screen.
+- The home screen greets the child by name (`greetingName`, with the gender form). The voice
+  speaks the same greeting. With more than one profile, the home screen shows a profile switcher
+  (felt chips with the avatar and the name).
+- The settings screen has the profile list: add, edit, delete (with a confirmation dialog in the
+  app), and "choose" (the active profile).
+- The name stays on the device. The tutor, the hub, and the event log get only the random ID.
 
 ## 7. Adaptation and time limit (rules)
 
@@ -463,7 +486,8 @@ break. When there is more than one game, the rules can also select a different g
 - The parent sets a session length. The default is 20 minutes.
 - At the limit, the app finishes the current grid. Then it suggests a break with a friendly
   animation and voice.
-- The child can finish the grid, but the app does not start a new grid without the parent gate.
+- The child can finish the grid, but the app does not start a new grid until a parent allows it
+  (a later parent gate can protect this step).
 - The tutor can suggest an earlier break (for example, after many errors in a row).
 
 ### 7.5 Stored progress
@@ -487,7 +511,7 @@ know. It then starts a new progress. The fields:
 | `skills` | For each skill: `answers`, `first_try`, `wrong`, `hints`, `seconds`, `recent` (the last 50 answer codes). |
 | `grids` | The last 100 grid results: grid ID, level, blanks, first try, wrong, hints, seconds, time. |
 
-The parent view (now in the placeholder of the parent gate) shows the current level, the stars,
+The parent view (in the settings screen) shows the current level, the stars,
 the accuracy of each skill at the first try, the wrong tries, and the hints. It has a "reset
 progress" button with a confirmation dialog in the app.
 
@@ -727,7 +751,7 @@ for a running Claude Code session. The design of draft 2 stays as the plan for t
 - Models: `claude-opus-5-5` (default, $4 / $20 per 1M tokens), `claude-sonnet-5-5` ($2 / $10),
   `claude-haiku-5-5` ($0.10 / $0.50). The IDs and the prices are from the model list of
   2026-11-03. Verify them before this work.
-- The parent enters the API key behind the parent gate. The app keeps the key in the OS secure
+- The parent enters the API key in the settings. The app keeps the key in the OS secure
   storage (`flutter_secure_storage`). Never put a key in the repository.
 - This option needs internet access. It is off unless the parent turns it on.
 
@@ -862,7 +886,7 @@ lib/
     tts/         Voice interface: system TTS, number words, text fixes, voice check
     audio/       music, sound effects, ducking
     theme/       theme pack loader
-    settings/    settings store, parent gate
+    settings/    settings store, settings screen
     profiles/    child profiles
     progress/    mastery values, round history (local storage)
     curriculum/  skill and level loader
@@ -921,7 +945,7 @@ The hub does not send Carmit audio to the tablet.
 ### 12.4 Discovery, pairing, and security
 
 1. The hub announces itself on the LAN with mDNS (Bonjour), for example `_anastasia._tcp`.
-2. To pair, the parent opens the hub settings behind the parent gate. The hub shows a one-time
+2. To pair, the parent opens the hub settings. The hub shows a one-time
    code. The parent types the code on the tablet.
 3. The pairing gives each device a token. The app sends the token when it opens the WebSocket.
 4. The hub listens on the LAN only. It does not open a port to the internet.
@@ -1004,7 +1028,7 @@ Open questions for game 2:
 | M2 | Voice | Done, except the test on the Tab A9+ (pending). `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix, speech of math expressions. Carmit speaks on macOS. |
 | M3 | Curriculum and puzzle logic | Done. Skill and level loader with validation (`lib/core/curriculum/`), 8 skills and 6 levels in `curriculum/`, cross-math generator (mixed `+` and `−`, grid shapes `l2`, `u3`, `grid4`, `grid6`) and solver, unit tests (one solution, skill rules). No UI. |
 | M4 | Cross-math UI | Done, except the test on the Tab A9+ (pending). Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the feedback table of 5.8 (the sounds are placeholders until M6; the sticker, break, and tutor rows come with M5, M6, and M8), the next grid with a minimal level rule, game events to the log. After the first try by the user: crossword grids with 10–15 equations and the maximal removal of numbers, the check without "OK", and full screen. |
-| M5 | Profiles and settings | In progress. Done: one star for each correct cell with the star flight to the counter, the stored progress of each profile (level, stars, statistics of each skill, grid results; versioned JSON), the rules-based adaptation (section 7.2, thresholds in `curriculum/adaptation.yaml`), level 0 for a new profile, resume at the saved level, and a progress view with a reset in the parent-gate placeholder. To do: real profiles (the app uses the stub profile), the parent gate, the settings, the soft time limit (default 20 minutes). |
+| M5 | Profiles and settings | In progress. Done: one star for each correct cell with the star flight to the counter, the stored progress of each profile (level, stars, statistics of each skill, grid results; versioned JSON), the rules-based adaptation (section 7.2, thresholds in `curriculum/adaptation.yaml`), level 0 for a new profile, resume at the saved level, a progress view with a reset in the settings, real child profiles (section 6: name, gender, grade, random ID, first-run screen, profile list, profile switcher, greeting by name, migration of the stub progress), and the star count on the home screen. The parent gate was removed (it did not work well on a Mac); a gate is a later option. To do: the other settings, the soft time limit (default 20 minutes). |
 | M6 | Theme and audio | Style guide and asset pipeline (phase 1), felt unicorn theme with colors and textures only (AI images with FLUX.1 [schnell], reviewed, recorded in `LICENSES.md`), music, "waiting" song, sound effects, ducking. |
 | M7 | Family test 1 | Test with the child on the Mac and the tablet, with the rules only. Fix problems. |
 | M8 | Hub and tutor | Hub service, mDNS discovery, pairing, WebSocket. `tools/tutor_mcp/` with the MCP tools, the event stream, and the event gate. Guidelines v1 (Claude draft, user review). Tutor bridge, handover with the 30-second wait and the "waiting" song, decision validator, tutor log. Progress backup on the hub. |

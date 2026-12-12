@@ -5,7 +5,7 @@ import 'package:anastasia/core/profiles/profile.dart';
 import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/progress/progress_scope.dart';
-import 'package:anastasia/core/settings/parent_gate_screen.dart';
+import 'package:anastasia/core/settings/settings_screen.dart';
 import 'package:anastasia/core/tts/tts_scope.dart';
 import 'package:anastasia/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +43,7 @@ void main() {
               locale: const Locale('he'),
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: appLocalizationsDelegates,
-              home: ParentGateScreen(curriculum: curriculum),
+              home: SettingsScreen(curriculum: curriculum),
             ),
           ),
         ),

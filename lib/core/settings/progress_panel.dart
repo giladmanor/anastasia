@@ -28,15 +28,19 @@ class ProgressPanel extends StatefulWidget {
 
 class _ProgressPanelState extends State<ProgressPanel> {
   late ProgressRepository _repository;
-  late String _profileId;
+  String? _profileId;
   Future<(Curriculum?, ProfileProgress)>? _loading;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _repository = ProgressScope.of(context);
-    _profileId = ProfileScope.of(context).id;
-    _loading ??= _load();
+    final id = ProfileScope.of(context).id;
+    // A new active profile gives a new load.
+    if (id != _profileId) {
+      _profileId = id;
+      _loading = _load();
+    }
   }
 
   Future<(Curriculum?, ProfileProgress)> _load() async {
@@ -48,7 +52,7 @@ class _ProgressPanelState extends State<ProgressPanel> {
         // The panel shows the level ID if it cannot read the names.
       }
     }
-    return (curriculum, await _repository.load(_profileId));
+    return (curriculum, await _repository.load(_profileId!));
   }
 
   Future<void> _confirmReset() async {
@@ -73,7 +77,7 @@ class _ProgressPanelState extends State<ProgressPanel> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await _repository.reset(_profileId);
+    await _repository.reset(_profileId!);
     if (!mounted) return;
     final reload = _load();
     setState(() {

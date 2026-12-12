@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/settings/parent_gate_screen.dart';
+import '../core/profiles/profile.dart';
+import '../core/profiles/profile_widgets.dart';
+import '../core/progress/progress_scope.dart';
+import '../core/settings/settings_screen.dart';
+import '../core/theme/theme.dart';
 import '../core/tts/tts_scope.dart';
 import '../core/tts/tts_service.dart';
 import '../core/ui/child_text.dart';
+import '../core/ui/chubby_star.dart';
 import '../games/cross_math/cross_math_screen.dart';
 import '../l10n/app_localizations.dart';
 
@@ -32,9 +37,23 @@ final List<GameEntry> games = [
   ),
 ];
 
-/// The start screen: a greeting and the game list.
+/// Returns the greeting for the active profile, with the name of the child.
 ///
-/// The voice speaks the greeting one time, when the voice is ready.
+/// The text on the screen and the spoken text use this one string.
+String homeGreeting(BuildContext context) {
+  final name = ProfileScope.of(context).name;
+  return ChildText.resolve(
+    context,
+    (l10n, g) => name.isEmpty ? l10n.greeting(g) : l10n.greetingName(g, name),
+  );
+}
+
+/// The start screen: a greeting with the name of the child, the stars, the
+/// profile switcher, and the game list.
+///
+/// The voice speaks the greeting when the voice is ready, and again when a
+/// different profile becomes active. The star count loads again when the
+/// child comes back from a game or from the settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -44,7 +63,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   TtsService? _tts;
-  bool _greeted = false;
+
+  /// The profile that got the last spoken greeting.
+  String? _greetedId;
+  String? _profileId;
+  int? _stars;
 
   @override
   void didChangeDependencies() {
@@ -53,8 +76,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (tts != _tts) {
       _tts?.state.removeListener(_onVoiceState);
       _tts = tts..state.addListener(_onVoiceState);
-      _onVoiceState();
     }
+    final id = ProfileScope.of(context).id;
+    if (id != _profileId) {
+      _profileId = id;
+      _stars = null;
+      _loadStars();
+    }
+    _onVoiceState();
   }
 
   @override
@@ -63,14 +92,29 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Future<void> _loadStars() async {
+    final id = _profileId;
+    if (id == null) return;
+    final progress = await ProgressScope.of(context).load(id);
+    if (!mounted || id != _profileId) return;
+    setState(() => _stars = progress.stars);
+  }
+
   void _onVoiceState() {
-    if (_greeted || !mounted || !(_tts?.state.value.canSpeak ?? false)) return;
-    _greeted = true;
+    if (!mounted || !(_tts?.state.value.canSpeak ?? false)) return;
+    if (_greetedId == _profileId) return;
+    _greetedId = _profileId;
     _speakGreeting();
   }
 
   void _speakGreeting() {
-    _tts?.speak(ChildText.resolve(context, (l10n, g) => l10n.greeting(g)));
+    _tts?.speak(homeGreeting(context));
+  }
+
+  /// Opens a screen. When the child comes back, the stars load again.
+  Future<void> _open(WidgetBuilder builder) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    if (mounted) await _loadStars();
   }
 
   @override
@@ -85,9 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
             key: const Key('settingsButton'),
             icon: const Icon(Icons.settings),
             tooltip: l10n.settingsTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ParentGateScreen()),
-            ),
+            onPressed: () => _open((_) => const SettingsScreen()),
           ),
         ],
       ),
@@ -97,8 +139,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             children: [
               Expanded(
-                child: ChildText(
-                  (l10n, gender) => l10n.greeting(gender),
+                child: Text(
+                  homeGreeting(context),
+                  key: const Key('homeGreeting'),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
@@ -121,8 +164,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
               ),
+              const SizedBox(width: 16),
+              HomeStarChip(stars: _stars),
             ],
           ),
+          const SizedBox(height: 16),
+          const ProfileSwitcher(),
           const SizedBox(height: 24),
           Text(l10n.gamesTitle, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
@@ -134,12 +181,47 @@ class _HomeScreenState extends State<HomeScreen> {
                 minTileHeight: 72,
                 leading: Icon(game.icon, size: 40),
                 title: Text(game.name(l10n)),
-                onTap: () =>
-                    Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: game.builder)),
+                onTap: () => _open(game.builder),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The total stars of the active profile in a stitched felt chip: the same
+/// stored count as the star counter of the game.
+class HomeStarChip extends StatelessWidget {
+  const HomeStarChip({super.key, required this.stars});
+
+  /// The star count. Null while the count loads.
+  final int? stars;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: AppLocalizations.of(context).starsTooltip,
+      child: Stitched(
+        key: const Key('homeStarChip'),
+        color: Theme.of(context).colorScheme.surface,
+        surface: StitchSurface.small,
+        borderRadius: BorderRadius.circular(22),
+        elevation: 1.5,
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 18, 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ChubbyStar(size: 52),
+            const SizedBox(width: 8),
+            Text(
+              stars == null ? '' : '${stars!}',
+              key: const Key('homeStarCount'),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
       ),
     );
   }

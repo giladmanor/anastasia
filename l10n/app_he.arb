@@ -12,21 +12,128 @@
   "@crossMathName": {
     "description": "Name of game 1 (cross math)."
   },
-  "comingSoon": "בקרוב",
-  "@comingSoon": {
-    "description": "Placeholder text on a screen that has no content yet."
-  },
   "settingsTitle": "הגדרות",
   "@settingsTitle": {
     "description": "Title of the settings screen (for parents)."
   },
-  "parentGateTitle": "לשימוש ההורים",
-  "@parentGateTitle": {
-    "description": "Title of the parent gate."
+  "greetingName": "{gender, select, male{שלום {name}! בוא נפתור תשבץ מספרים.} female{שלום {name}! בואי נפתור תשבץ מספרים.} other{שלום {name}! בואו נפתור תשבץ מספרים.}}",
+  "@greetingName": {
+    "description": "Child text. Start prompt with the first name of the child. The voice also speaks it.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "parentGateInstruction": "החזיקו את שני העיגולים במשך 3 שניות.",
-  "@parentGateInstruction": {
-    "description": "Instruction of the parent gate. The text is for adults, so it has no gender form."
+  "profilesTitle": "פרופילים של ילדים",
+  "@profilesTitle": {
+    "description": "Title of the profile list (for parents). Also the button in the settings."
+  },
+  "profileActiveName": "הפרופיל הפעיל: {name}",
+  "@profileActiveName": {
+    "description": "Settings: the name of the active profile (for parents).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileActiveLabel": "פעיל",
+  "@profileActiveLabel": {
+    "description": "Profile list: the mark of the active profile (for parents)."
+  },
+  "profileMakeActive": "בחירה",
+  "@profileMakeActive": {
+    "description": "Profile list: button that makes a profile active (for parents)."
+  },
+  "profileEditButton": "עריכה",
+  "@profileEditButton": {
+    "description": "Profile list: button that opens the edit screen of a profile (for parents)."
+  },
+  "profileDeleteButton": "מחיקה",
+  "@profileDeleteButton": {
+    "description": "Profile list: button that deletes a profile (for parents)."
+  },
+  "profileAddButton": "הוספת ילד או ילדה",
+  "@profileAddButton": {
+    "description": "Profile list: button that adds a profile (for parents)."
+  },
+  "profileAddTitle": "פרופיל חדש",
+  "@profileAddTitle": {
+    "description": "Title of the screen that adds a profile (for parents)."
+  },
+  "profileEditTitle": "עריכת פרופיל",
+  "@profileEditTitle": {
+    "description": "Title of the screen that edits a profile (for parents)."
+  },
+  "profileNameLabel": "השם של הילד או הילדה",
+  "@profileNameLabel": {
+    "description": "Profile form: label of the name field (for parents)."
+  },
+  "profileNameHint": "למשל: נועה",
+  "@profileNameHint": {
+    "description": "Profile form: example in the empty name field (for parents)."
+  },
+  "profileGenderLabel": "בן או בת?",
+  "@profileGenderLabel": {
+    "description": "Profile form: label of the gender choice. The app talks to the child in this gender (for parents)."
+  },
+  "profileGenderMale": "בן",
+  "@profileGenderMale": {
+    "description": "Profile form: the male choice."
+  },
+  "profileGenderFemale": "בת",
+  "@profileGenderFemale": {
+    "description": "Profile form: the female choice."
+  },
+  "profileGradeLabel": "כיתה",
+  "@profileGradeLabel": {
+    "description": "Profile form: label of the grade choice (for parents)."
+  },
+  "profileGradeValue": "כיתה {grade}",
+  "@profileGradeValue": {
+    "description": "The grade of a profile, with a regular digit (for parents).",
+    "placeholders": {
+      "grade": {
+        "type": "int"
+      }
+    }
+  },
+  "profileSaveButton": "שמירה",
+  "@profileSaveButton": {
+    "description": "Profile form: the save button (for parents)."
+  },
+  "profilePrivacyNote": "השם נשמר רק במכשיר הזה.",
+  "@profilePrivacyNote": {
+    "description": "Profile form: the privacy note (for parents)."
+  },
+  "profileDeleteTitle": "למחוק את הפרופיל של {name}?",
+  "@profileDeleteTitle": {
+    "description": "Title of the delete confirmation dialog (for parents).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileDeleteBody": "גם הכוכבים וההתקדמות של הפרופיל יימחקו. אי אפשר לבטל את הפעולה.",
+  "@profileDeleteBody": {
+    "description": "Body of the delete confirmation dialog (for parents)."
+  },
+  "firstRunTitle": "ברוכים הבאים לאנסטסיה!",
+  "@firstRunTitle": {
+    "description": "First-run screen: the title (for parents and the child together)."
+  },
+  "firstRunBody": "מי משחק? כתבו את השם ובחרו בן או בת.",
+  "@firstRunBody": {
+    "description": "First-run screen: the instruction (for parents)."
+  },
+  "firstRunStartButton": "בואו נתחיל",
+  "@firstRunStartButton": {
+    "description": "First-run screen: the button that saves the first profile."
   },
   "back": "חזרה",
   "@back": {

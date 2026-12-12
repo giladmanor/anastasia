@@ -8,8 +8,8 @@ is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 M0 (brief), M1 (project skeleton), M2 (voice), M3 (curriculum and puzzle logic), and M4
 (cross-math UI) are done. The tests of M2 and M4 on the Tab A9+ are pending: no tablet was
-connected. M5 (profiles and settings) is in progress: the stars, the stored progress, and the
-adaptation are done (see below).
+connected. M5 (profiles and settings) is in progress: the stars, the stored progress, the
+adaptation, and the child profiles are done (see below).
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
@@ -63,9 +63,25 @@ M5 (first part) added:
   The thresholds are in `curriculum/adaptation.yaml`. The rules are pure Dart.
 - `level_00` (step 0) with the skills `add_2d_small` and `sub_2d_small`. A new profile starts
   at the first level. The game continues at the saved level after a restart.
-- The progress view in the parent-gate placeholder (`lib/core/settings/progress_panel.dart`):
-  the level, the stars, the accuracy of each skill, and "reset progress" with a confirmation
-  dialog.
+- The progress view in the settings screen (`lib/core/settings/progress_panel.dart`): the level,
+  the stars, the accuracy of each skill, and "reset progress" with a confirmation dialog.
+
+M5 (second part) added the child profiles (brief, section 6) and removed the parent gate:
+
+- `lib/core/profiles/`: `ChildProfile` (random ID, name, gender, grade), `ProfileRepository`
+  (one key `profiles` in the shared preferences, versioned JSON; `MemoryProfileRepository` for
+  tests), and `ProfileController` (add, edit, delete, choose the active profile; `ProfilesScope`
+  gives it). `ProfileScope` gives the active profile. There is no stub profile now.
+- The progress storage uses the random profile ID as the key. The first real profile gets the
+  progress of the old stub profile (ID `stub`). A delete also removes the progress.
+- First run: with no profile, `AppStart` (`lib/app/app.dart`) shows `FirstRunProfileScreen`.
+- The home screen greets the child by name (`greetingName`), shows the stars of the profile in a
+  stitched chip with `ChubbyStar` (it loads again when the child comes back from a game), and
+  shows a profile switcher if there is more than one profile.
+- The settings button opens `SettingsScreen` (`lib/core/settings/settings_screen.dart`) directly.
+  There is no parent gate for now (the two-circle gate did not work well on a Mac). A gate is a
+  later option. The settings screen opens the profile list (`ProfileListScreen`).
+- The name stays on the device. Logs, events, and the tutor get only the random ID.
 
 ## Self-contained repository
 
@@ -96,7 +112,7 @@ This repository is self-contained. Do not reference other local repositories.
   test uses this marker. It checks that each of these strings has the `male`, `female`, and
   `other` forms.
 - Use the `ChildText` widget to show a string for the child. It selects the form for the gender
-  of the current profile.
+  of the active profile (`ProfileScope`).
 - Each string for the child has a masculine form and a feminine form (ICU `select` on
   `gender`). The profile gender is `male` or `female` only. ICU needs an `other` case: use the
   plural form there as a technical fallback.

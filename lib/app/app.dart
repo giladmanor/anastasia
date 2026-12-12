@@ -4,7 +4,10 @@ import '../core/audio/audio_scope.dart';
 import '../core/audio/sound_effects.dart';
 import '../core/events/game_event_scope.dart';
 import '../core/events/game_events.dart';
+import '../core/profiles/first_run_profile_screen.dart';
 import '../core/profiles/profile.dart';
+import '../core/profiles/profile_controller.dart';
+import '../core/profiles/profile_repository.dart';
 import '../core/progress/progress_repository.dart';
 import '../core/progress/progress_scope.dart';
 import '../core/settings/voice_check_screen.dart';
@@ -34,7 +37,7 @@ class AnastasiaApp extends StatefulWidget {
   const AnastasiaApp({
     super.key,
     this.locale = defaultLocale,
-    this.profile = ChildProfile.stub,
+    this.profileRepository,
     this.tts,
     this.voiceCheckStore,
     this.eventBus,
@@ -45,8 +48,9 @@ class AnastasiaApp extends StatefulWidget {
   /// The UI language. Tests can set a different locale.
   final Locale locale;
 
-  /// The current child profile. M1 uses a stub profile.
-  final ChildProfile profile;
+  /// Keeps the child profiles. If null, the app uses the shared
+  /// preferences. Tests give a repository in memory.
+  final ProfileRepository? profileRepository;
 
   /// The voice of the app. If null, the app uses [FlutterTtsService].
   /// Tests give a fake.
@@ -79,6 +83,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   late final VoiceCheckStore _store;
   late final GameEventBus _bus;
   late final ProgressRepository _progress;
+  late final ProfileController _profiles;
   GameEventLogger? _eventLogger;
 
   @override
@@ -90,6 +95,11 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
     _bus = widget.eventBus ?? GameEventBus();
     _progress =
         widget.progressRepository ?? SharedPreferencesProgressRepository();
+    _profiles = ProfileController(
+      repository:
+          widget.profileRepository ?? SharedPreferencesProfileRepository(),
+      progress: _progress,
+    )..load();
     // M8 sends the events to the tutor. Until then, the app logs them.
     if (widget.eventBus == null) _eventLogger = GameEventLogger(_bus);
     _firstRunVoiceCheck();
@@ -128,6 +138,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
     if (_ownsTts) _tts.dispose();
     _eventLogger?.cancel();
     if (widget.eventBus == null) _bus.close();
+    _profiles.dispose();
     super.dispose();
   }
 
@@ -141,23 +152,46 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
           effects: widget.soundEffects ?? const SilentSoundEffects(),
           child: ProgressScope(
             repository: _progress,
-            child: ProfileScope(
-              profile: widget.profile,
-              child: MaterialApp(
-                navigatorKey: _navigatorKey,
-                onGenerateTitle: (context) =>
-                    AppLocalizations.of(context).appTitle,
-                debugShowCheckedModeBanner: false,
-                locale: widget.locale,
-                supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: appLocalizationsDelegates,
-                theme: buildAppTheme(feltUnicornPack),
-                home: const HomeScreen(),
+            child: ProfilesScope(
+              controller: _profiles,
+              child: ListenableBuilder(
+                listenable: _profiles,
+                builder: (context, child) => ProfileScope(
+                  profile: _profiles.active ?? ChildProfile.none,
+                  child: child!,
+                ),
+                child: MaterialApp(
+                  navigatorKey: _navigatorKey,
+                  onGenerateTitle: (context) =>
+                      AppLocalizations.of(context).appTitle,
+                  debugShowCheckedModeBanner: false,
+                  locale: widget.locale,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates: appLocalizationsDelegates,
+                  theme: buildAppTheme(feltUnicornPack),
+                  home: const AppStart(),
+                ),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// The first screen of the app.
+///
+/// Before the profiles are loaded, the screen is empty. If there is no
+/// profile, it shows the first-run screen. Then it shows the home screen.
+class AppStart extends StatelessWidget {
+  const AppStart({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final profiles = ProfilesScope.of(context);
+    if (!profiles.loaded) return const Scaffold();
+    if (profiles.profiles.isEmpty) return const FirstRunProfileScreen();
+    return const HomeScreen();
   }
 }

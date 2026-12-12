@@ -1,5 +1,4 @@
 import 'package:anastasia/app/app.dart';
-import 'package:anastasia/core/profiles/profile.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/settings/voice_check_screen.dart';
 import 'package:anastasia/core/tts/tts_service.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_tts.dart';
+import 'support/test_profiles.dart';
 
 void main() {
   group('Home screen voice', () {
@@ -18,10 +18,11 @@ void main() {
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
-      expect(tts.spoken, ['שלום! בואי נפתור תשבץ מספרים.']);
+      expect(tts.spoken, ['שלום נועה! בואי נפתור תשבץ מספרים.']);
       expect(find.byKey(const Key('speakGreetingButton')), findsOneWidget);
     });
 
@@ -29,14 +30,14 @@ void main() {
       final tts = FakeTtsService();
       await tester.pumpWidget(
         AnastasiaApp(
-          profile: const ChildProfile(id: 'b', gender: Gender.male),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf([dan]),
         ),
       );
       await tester.pumpAndSettle();
-      expect(tts.spoken, ['שלום! בוא נפתור תשבץ מספרים.']);
+      expect(tts.spoken, ['שלום דן! בוא נפתור תשבץ מספרים.']);
     });
 
     testWidgets('The speaker button speaks the greeting again', (tester) async {
@@ -46,6 +47,7 @@ void main() {
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
@@ -66,6 +68,7 @@ void main() {
           tts: tts,
           voiceCheckStore: store,
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
@@ -97,6 +100,7 @@ void main() {
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(dismissed: true),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
@@ -110,6 +114,7 @@ void main() {
           tts: FakeTtsService(),
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
@@ -128,6 +133,7 @@ void main() {
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
@@ -150,6 +156,7 @@ void main() {
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
@@ -164,6 +171,7 @@ void main() {
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
@@ -179,7 +187,7 @@ void main() {
     });
   });
 
-  group('Settings placeholder', () {
+  group('Settings screen', () {
     Future<FakeTtsService> openSettings(WidgetTester tester) async {
       final tts = FakeTtsService();
       await tester.pumpWidget(
@@ -187,6 +195,7 @@ void main() {
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
+          profileRepository: profilesOf(),
         ),
       );
       await tester.pumpAndSettle();
