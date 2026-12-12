@@ -1,11 +1,13 @@
 /// The fade level of the hints for each child and each hint family
 /// (docs/pedagogy/hints.md, section 4.3). Pure Dart.
 ///
-/// The game reads and writes the data through [HintProgressStore]. The app
-/// can connect this interface to the persistent progress of the profile.
-/// Until then, [InMemoryHintProgressStore] keeps the data while the app runs.
+/// The game reads and writes the data through [HintProgressStore].
+/// [ProgressHintStore] keeps the data in the [ProfileProgress] of the
+/// profile, so the progress storage saves it. [InMemoryHintProgressStore]
+/// keeps the data only while the app runs (for tests).
 library;
 
+import '../../../core/progress/profile_progress.dart';
 import 'hint_models.dart';
 
 /// The hint data of one child for one hint family.
@@ -83,6 +85,58 @@ class InMemoryHintProgressStore implements HintProgressStore {
   Map<String, HintFamilyRecord> recordsOf(String profileId) =>
       Map.unmodifiable(_records[profileId] ?? const {});
 }
+
+/// A [HintProgressStore] in the [ProfileProgress] of one profile.
+///
+/// The store writes each change to [progress] and then calls [save]. The
+/// progress storage keeps the data with the key of the random profile ID.
+/// Thus "reset progress" also resets the hint levels, and a delete of the
+/// profile also deletes them.
+///
+/// The store must use the same [ProfileProgress] object as the game, so
+/// that one save never replaces the changes of the other.
+class ProgressHintStore implements HintProgressStore {
+  ProgressHintStore(this.progress, [this.save]);
+
+  final ProfileProgress progress;
+
+  /// Saves [progress]. If null, the data stays in memory only.
+  final void Function(ProfileProgress progress)? save;
+
+  bool _owns(String profileId) => profileId == progress.profileId;
+
+  @override
+  HintFamilyRecord? read(String profileId, String family) {
+    if (!_owns(profileId)) return null;
+    final json = progress.hintFamilies[family];
+    return json == null ? null : HintFamilyRecord.fromJson(json);
+  }
+
+  @override
+  void write(String profileId, String family, HintFamilyRecord record) {
+    if (!_owns(profileId)) return;
+    progress.hintFamilies[family] = record.toJson();
+    save?.call(progress);
+  }
+
+  @override
+  bool introSeen(String profileId) =>
+      _owns(profileId) && progress.hintIntroSeen;
+
+  @override
+  void markIntroSeen(String profileId) {
+    if (!_owns(profileId) || progress.hintIntroSeen) return;
+    progress.hintIntroSeen = true;
+    save?.call(progress);
+  }
+}
+
+/// Makes the [HintProgressStore] of a profile from its loaded progress and
+/// the save function of the progress storage.
+typedef HintStoreFactory = HintProgressStore Function(
+  ProfileProgress progress,
+  void Function(ProfileProgress progress) save,
+);
 
 /// The fading rules (hints.md, section 4.3). The numbers are first values
 /// to tune.

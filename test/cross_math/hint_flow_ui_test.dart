@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:anastasia/app/app.dart';
 import 'package:anastasia/core/audio/audio_scope.dart';
 import 'package:anastasia/core/audio/sound_effects.dart';
 import 'package:anastasia/core/events/game_event_scope.dart';
 import 'package:anastasia/core/events/game_events.dart';
 import 'package:anastasia/core/profiles/profile.dart';
+import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/progress/progress_scope.dart';
 import 'package:anastasia/core/tts/tts_scope.dart';
@@ -56,9 +59,18 @@ Puzzle _puzzle() => Puzzle(
 /// The game with the 47 + 38 grid, a fake voice, a fake clock, and a new
 /// hint store.
 class _HintGame {
-  _HintGame({bool introSeen = true}) {
+  _HintGame({bool introSeen = true, this.persistent = false}) {
     if (introSeen) store.markIntroSeen('p1');
+    if (persistent && introSeen) {
+      final progress = ProfileProgress(profileId: 'p1')..hintIntroSeen = true;
+      repository.data['p1'] = jsonEncode(progress.toJson());
+    }
   }
+
+  /// If true, the screen saves the hint levels with the progress of the
+  /// profile ([ProgressHintStore]), as in the app. If false, [store].
+  final bool persistent;
+  final MemoryProgressRepository repository = MemoryProgressRepository();
 
   final Puzzle puzzle = _puzzle();
   final FakeTtsService tts = FakeTtsService();
@@ -90,7 +102,7 @@ class _HintGame {
           child: AudioScope(
             effects: _NoSounds(),
             child: ProgressScope(
-              repository: MemoryProgressRepository(),
+              repository: repository,
               child: ProfileScope(
                 profile: const ChildProfile(id: 'p1', gender: Gender.female),
                 child: MaterialApp(
@@ -108,7 +120,8 @@ class _HintGame {
                     seed: 1,
                     startLevelId: 'level_03',
                     firstPuzzle: puzzle,
-                    hintStore: store,
+                    hintStore: persistent ? null : store,
+                    hintStoreFor: persistent ? ProgressHintStore.new : null,
                     clock: () => now,
                   ),
                 ),
@@ -342,5 +355,28 @@ void main() {
       expect(rect.right, lessThanOrEqualTo(area.right));
       expect(rect.bottom, lessThanOrEqualTo(area.bottom));
     });
+  });
+
+  testWidgets('The app store saves the hint levels with the profile progress', (
+    tester,
+  ) async {
+    final game = _HintGame(persistent: true);
+    await game.start(tester);
+    await game.select(tester, _c);
+    // A correct answer with no hint: the streak of the family goes up.
+    await game.type(tester, 85);
+    var stored = await game.repository.load('p1');
+    expect(stored.hintIntroSeen, isTrue);
+    expect(stored.hintFamilies[game.family], containsPair('streak', 1));
+    expect(stored.hintFamilies[game.family], containsPair('level', 3));
+
+    // Two wrong tries open the model: the hint starts the streak again.
+    await game.select(tester, _h);
+    await game.type(tester, 24);
+    await game.type(tester, 24);
+    expect(game.hintSteps, isNotEmpty);
+    stored = await game.repository.load('p1');
+    expect(stored.hintFamilies.length, 2);
+    await game.finish(tester);
   });
 }

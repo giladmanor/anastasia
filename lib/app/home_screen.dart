@@ -10,6 +10,7 @@ import '../core/tts/tts_service.dart';
 import '../core/ui/child_text.dart';
 import '../core/ui/chubby_star.dart';
 import '../games/cross_math/cross_math_screen.dart';
+import '../games/cross_math/logic/hint_progress.dart';
 import '../l10n/app_localizations.dart';
 
 /// One entry in the game list.
@@ -33,7 +34,8 @@ final List<GameEntry> games = [
     id: 'cross_math',
     name: (l10n) => l10n.crossMathName,
     icon: Icons.grid_on,
-    builder: (_) => const CrossMathScreen(),
+    // The hint levels are saved with the progress of the profile.
+    builder: (_) => const CrossMathScreen(hintStoreFor: ProgressHintStore.new),
   ),
 ];
 

@@ -28,7 +28,10 @@ void main() {
     }
     progress
       ..recordAnswer('sub_2d_no_borrow', AnswerResult.afterWrong)
-      ..recordWrong('sub_2d_no_borrow');
+      ..recordWrong('sub_2d_no_borrow')
+      // The hint levels of the game (saved with the progress).
+      ..hintFamilies['add_carry'] = {'level': 1, 'streak': 2}
+      ..hintIntroSeen = true;
     final repository = MemoryProgressRepository({
       'p1': jsonEncode(progress.toJson()),
     });
@@ -97,6 +100,10 @@ void main() {
     await tester.tap(find.byKey(const Key('resetConfirmButton')));
     await tester.pumpAndSettle();
     expect(repository.data, isNot(contains('p1')));
+    // The reset also removes the hint levels and the intro flag.
+    final after = await repository.load('p1');
+    expect(after.hintFamilies, isEmpty);
+    expect(after.hintIntroSeen, isFalse);
     expect(textOf(tester, 'progressStars'), 'כוכבים: 0');
     expect(textOf(tester, 'progressLevel'), startsWith('שלב 0:'));
   });

@@ -88,7 +88,13 @@ The hints teach the method (brief, 5.7; design in `docs/pedagogy/hints.md`):
 - `logic/hint_problem.dart` (the type A–E and the method), `logic/hint_scripts.dart` (the beats
   of each model, pure Dart), `logic/hint_errors.dart` (the targeted nudges),
   `logic/hint_flow.dart` (the stages), and `logic/hint_progress.dart` (the fade levels behind
-  `HintProgressStore`; the default store is in memory).
+  `HintProgressStore`).
+- The app saves the fade levels and the intro flag with the progress of the profile:
+  `ProgressHintStore` writes them to `ProfileProgress.hintFamilies` and `hintIntroSeen`
+  (progress format version 2; a version 1 record gets no hint data). The home screen gives
+  `hintStoreFor: ProgressHintStore.new` to `CrossMathScreen`. Thus "reset progress" and a
+  delete of the profile also remove the hint levels. Tests can give an
+  `InMemoryHintProgressStore`.
 - `ui/hint_painters.dart` (one `CustomPainter` for each model), `ui/hint_panel.dart` (the
   panel, the beat timing, close and replay), and `ui/hint_intro.dart` (the one-time intro).
 - `tools/screenshots/hint_screenshots_test.dart` makes screenshots of the hints. Run it with

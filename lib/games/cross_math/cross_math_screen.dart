@@ -45,6 +45,7 @@ class CrossMathScreen extends StatefulWidget {
     this.seed,
     this.startLevelId,
     this.hintStore,
+    this.hintStoreFor,
     this.firstPuzzle,
     this.clock,
   });
@@ -58,9 +59,14 @@ class CrossMathScreen extends StatefulWidget {
   /// The clock of the game, for tests. If null, the game uses the real time.
   final DateTime Function()? clock;
 
-  /// The fade levels of the hints. If null, the game keeps them in memory
-  /// while the app runs.
+  /// The fade levels of the hints. If null, the screen uses [hintStoreFor].
   final HintProgressStore? hintStore;
+
+  /// Makes the hint store of the profile from the loaded progress. The app
+  /// gives [ProgressHintStore.new], so the hint levels are saved with the
+  /// progress of the profile. If [hintStore] and [hintStoreFor] are null,
+  /// the game keeps the hint levels in memory while the app runs.
+  final HintStoreFactory? hintStoreFor;
 
   /// The puzzle of the first grid, for tests and screenshots. If null, the
   /// generator makes it.
@@ -129,7 +135,9 @@ class _CrossMathScreenState extends State<CrossMathScreen> {
       rules: AdaptationRules(data.adaptation),
       progress: data.progress,
       onSave: _repository.save,
-      hintStore: widget.hintStore,
+      hintStore:
+          widget.hintStore ??
+          widget.hintStoreFor?.call(data.progress, _repository.save),
       firstPuzzle: widget.firstPuzzle,
       clock: widget.clock,
       seed: widget.seed ?? Random().nextInt(1 << 31),

@@ -158,13 +158,19 @@ class ProfileProgress {
     List<AnswerResult>? levelWindow,
     Map<String, SkillStats>? skills,
     List<GridRecord>? grids,
+    Map<String, Map<String, Object?>>? hintFamilies,
+    this.hintIntroSeen = false,
   }) : levelWindow = levelWindow ?? [],
        skills = skills ?? {},
-       grids = grids ?? [];
+       grids = grids ?? [],
+       hintFamilies = hintFamilies ?? {};
 
   /// The version of the stored format. Increase it when the format changes,
   /// and add a migration to [fromJson].
-  static const int formatVersion = 1;
+  ///
+  /// Version 2 added [hintFamilies] and [hintIntroSeen]. A version 1 record
+  /// has no hint data: it gets an empty map and false.
+  static const int formatVersion = 2;
 
   /// The maximum length of each list of recent answers.
   static const int maxRecent = 50;
@@ -194,6 +200,14 @@ class ProfileProgress {
 
   /// The results of the last grids, the oldest first.
   final List<GridRecord> grids;
+
+  /// The hint data of each hint family (the fade level, the streak, the
+  /// time of the last use), by family. A game gives the content of each
+  /// record. The progress keeps it as JSON data and does not read it.
+  final Map<String, Map<String, Object?>> hintFamilies;
+
+  /// True if the child saw the one-time intro screen of the hints.
+  bool hintIntroSeen;
 
   /// The total number of answers of all skills.
   int get totalAnswers => skills.values.fold(0, (sum, s) => sum + s.answers);
@@ -247,6 +261,10 @@ class ProfileProgress {
       for (final entry in skills.entries) entry.key: entry.value.toJson(),
     },
     'grids': [for (final g in grids) g.toJson()],
+    'hint_families': {
+      for (final entry in hintFamilies.entries) entry.key: entry.value,
+    },
+    'hint_intro_seen': hintIntroSeen,
   };
 
   /// Reads the stored format.
@@ -255,8 +273,19 @@ class ProfileProgress {
   /// version that this app does not know.
   factory ProfileProgress.fromJson(Map<String, Object?> json) {
     final format = json['format'];
-    if (format != formatVersion) {
+    if (format == 1) {
+      // Migration from version 1: there is no hint data.
+      json = {...json, 'format': formatVersion};
+    } else if (format != formatVersion) {
       throw FormatException('unknown progress format "$format"');
+    }
+    final hintFamilies = json['hint_families'] ?? const {};
+    if (hintFamilies is! Map) {
+      throw const FormatException('the hint families must be a map');
+    }
+    final introSeen = json['hint_intro_seen'] ?? false;
+    if (introSeen is! bool) {
+      throw const FormatException('"hint_intro_seen" must be true or false');
     }
     final skills = json['skills'];
     final grids = json['grids'];
@@ -278,6 +307,11 @@ class ProfileProgress {
           entry.key as String: SkillStats.fromJson(_map(entry.value)),
       },
       grids: [for (final g in grids) GridRecord.fromJson(_map(g))],
+      hintFamilies: {
+        for (final entry in hintFamilies.entries)
+          entry.key as String: Map.of(_map(entry.value)),
+      },
+      hintIntroSeen: introSeen,
     );
   }
 }
