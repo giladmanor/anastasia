@@ -41,6 +41,12 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
   /// The floor of the elevator (0 is the lowest).
   int _floor = 0;
 
+  /// True while the note of the floor sounds.
+  bool _sounding = false;
+
+  bool get _reduceMotion =>
+      MediaQuery.maybeDisableAnimationsOf(context) == true;
+
   /// The animal that sings now: 0 the bear, 1 the bird, or null.
   int? _singer;
   int _run = 0;
@@ -50,7 +56,13 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
     super.didChangeDependencies();
     startTask(onStart: () => say((l10n, g) => l10n.pitchHearIntro(g)));
     midi.programChange(MidiChannels.demo, widget.instrument.midiProgram);
+    // The picture of the instrument pops in when the demo plays.
+    setLook(MidiChannels.demo, lookOf(widget.instrument));
   }
+
+  /// The time of one move of the elevator. The note starts when the car
+  /// stops at its floor.
+  static const Duration _move = Duration(milliseconds: 200);
 
   Duration get _length =>
       Duration(milliseconds: session.data.pitch.hearIt.noteMs);
@@ -61,6 +73,7 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
     setState(() {
       _demo = _Demo.elevator;
       _floor = 0;
+      _sounding = false;
     });
     await say((l10n, g) => l10n.pitchElevatorLine(g));
     final shift = notesNearMiddle(config.elevator, widget.instrument);
@@ -69,11 +82,20 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
       for (var i = 0; i < shift.length; i++) i,
       for (var i = shift.length - 2; i >= 0; i--) i,
     ];
-    for (final floor in floors) {
+    for (var i = 0; i < floors.length; i++) {
       if (!mounted || run != _run) return;
-      setState(() => _floor = floor);
+      final floor = floors[i];
+      if (floor != _floor) {
+        // The car moves first, then the note of the new floor starts.
+        setState(() => _floor = floor);
+        if (!_reduceMotion && !await wait(_move)) return;
+        if (run != _run) return;
+      }
+      setState(() => _sounding = true);
       player.play(MidiChannels.demo, shift[floor], config.velocity, _length);
       if (!await wait(_length)) return;
+      if (run != _run) return;
+      setState(() => _sounding = false);
     }
   }
 
@@ -108,9 +130,15 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.musicHearIt(g),
       session: session,
+      popIn: popIn,
       body: switch (_demo) {
         _Demo.animals => _AnimalsStage(singer: _singer),
-        _ => _ElevatorStage(floor: _floor, floors: floors),
+        _ => _ElevatorStage(
+          floor: _floor,
+          floors: floors,
+          sounding: _sounding,
+          move: _move,
+        ),
       },
       buttons: [
         FeltButton(
@@ -131,11 +159,22 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
 }
 
 /// A felt building with a shaft and the elevator on a floor.
+///
+/// Each floor is a felt shelf at the bottom of the car when it stops there.
+/// So the car always stands on the floor of the note that sounds. The floor
+/// of the car lights up while its note sounds.
 class _ElevatorStage extends StatelessWidget {
-  const _ElevatorStage({required this.floor, required this.floors});
+  const _ElevatorStage({
+    required this.floor,
+    required this.floors,
+    required this.sounding,
+    required this.move,
+  });
 
   final int floor;
   final int floors;
+  final bool sounding;
+  final Duration move;
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +184,11 @@ class _ElevatorStage extends StatelessWidget {
         builder: (context, box) {
           final height = box.maxHeight * 0.9;
           final width = height * 0.45;
-          final car = height / (floors + 1);
+          const inset = 8.0;
+          final inner = height - 2 * inset;
+          final car = inner / (floors + 0.5);
+          final step = (inner - car) / (floors - 1).clamp(1, 99);
+          double bottomOf(int i) => inset + i * step;
           return SizedBox(
             width: width,
             height: height,
@@ -157,26 +200,32 @@ class _ElevatorStage extends StatelessWidget {
                 children: [
                   for (var i = 0; i < floors; i++)
                     Positioned(
+                      key: Key('elevatorFloor_$i'),
                       left: 0,
                       right: 0,
-                      bottom: (i + 0.5) * (height - car) / floors,
+                      bottom: bottomOf(i) - 4,
                       child: Container(
-                        height: 3,
-                        color: const Color(0x33000000),
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: i == floor && sounding
+                              ? const Color(0xFFFFD54F)
+                              : const Color(0x33000000),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
                   AnimatedPositioned(
                     key: const Key('elevatorCar'),
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 300),
+                    duration: reduceMotion ? Duration.zero : move,
                     curve: Curves.easeInOut,
                     left: width * 0.15,
                     right: width * 0.15,
-                    bottom: floor * (height - car) / (floors - 1).clamp(1, 99),
+                    bottom: bottomOf(floor),
                     height: car,
                     child: Stitched(
-                      color: const Color(0xFFF48FB1),
+                      color: sounding
+                          ? const Color(0xFFF06292)
+                          : const Color(0xFFF48FB1),
                       elevation: 3,
                       child: Center(
                         child: CreatureView(Creature.chick, size: car * 0.8),

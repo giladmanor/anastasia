@@ -6,11 +6,11 @@ import '../music_lab_data.dart';
 import '../ui/module_hub_screen.dart';
 import 'contour_screen.dart';
 import 'find_note_screen.dart';
-import 'going_up_screen.dart';
 import 'higher_lower_screen.dart';
 import 'pitch_hear_it_screen.dart';
-import 'sort_animals_screen.dart';
+import 'same_tune_screen.dart';
 import 'staircase_screen.dart';
+import 'tune_memory_screen.dart';
 
 /// The screen of the pitch module (brief, section 13.2.5): "Hear it" (the
 /// elevator, the bear, and the bird), "Play with it" (the staircase), and
@@ -64,20 +64,20 @@ class PitchModuleScreen extends StatelessWidget {
                 FindNoteScreen(session: session, instrument: pick(i)),
           ),
           TaskEntry(
-            id: 'sort_animals',
-            label: (l10n, g) => l10n.taskSortAnimals(g),
-            icon: Icons.pets_rounded,
+            id: 'same_tune',
+            label: (l10n, g) => l10n.taskSameTune(g),
+            icon: Icons.compare_arrows_rounded,
             level: 2,
             builder: (_) =>
-                SortAnimalsScreen(session: session, instrument: pick(i)),
+                SameTuneScreen(session: session, instrument: pick(i)),
           ),
           TaskEntry(
-            id: 'going_up',
-            label: (l10n, g) => l10n.taskGoingUp(g),
-            icon: Icons.stairs_rounded,
+            id: 'tune_memory',
+            label: (l10n, g) => l10n.taskTuneMemory(g),
+            icon: Icons.radio_button_checked_rounded,
             level: 3,
             builder: (_) =>
-                GoingUpScreen(session: session, instrument: pick(i)),
+                TuneMemoryScreen(session: session, instrument: pick(i)),
           ),
         ],
       ),

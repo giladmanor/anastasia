@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:anastasia/games/music_lab/logic/higher_lower.dart';
@@ -157,6 +158,12 @@ mastery:
           t.level = level;
           for (var n = 0; n < 30; n++) {
             final q = t.next();
+            if (q.answer == PitchDirection.same) {
+              // From "same_from", some questions have the same note.
+              expect(level, greaterThanOrEqualTo(config.higherLower.sameFrom));
+              expect(q.first, inInclusiveRange(i.low, i.high), reason: i.id);
+              continue;
+            }
             expect(q.interval, config.higherLower.intervals[level]);
             expect(q.first, inInclusiveRange(i.low, i.high), reason: i.id);
             expect(q.second, inInclusiveRange(i.low, i.high), reason: i.id);
@@ -165,10 +172,19 @@ mastery:
       }
     });
 
-    test('both directions come', () {
+    test('both directions come, and "same" only from "same_from"', () {
       final t = task();
-      final answers = {for (var n = 0; n < 40; n++) t.next().answer};
+      final easy = {for (var n = 0; n < 40; n++) t.next().answer};
+      expect(easy, {PitchDirection.higher, PitchDirection.lower});
+      t.level = config.higherLower.sameFrom;
+      final answers = {for (var n = 0; n < 60; n++) t.next().answer};
       expect(answers, PitchDirection.values.toSet());
+    });
+
+    test('the answer of the same note two times is "same"', () {
+      expect(const HigherLowerQuestion(60, 60).answer, PitchDirection.same);
+      expect(const HigherLowerQuestion(60, 62).answer, PitchDirection.higher);
+      expect(const HigherLowerQuestion(62, 60).answer, PitchDirection.lower);
     });
 
     test('3 correct in a row step up, 2 misses in a row step down', () {
@@ -272,8 +288,36 @@ mastery:
       expect(config.hearIt.elevator, hasLength(8));
       expect(config.tasks.contourSteps, [5, 3, 2]);
       expect(config.tasks.findChoices, [3, 5, 8]);
-      expect(config.tasks.sortGaps, [7, 4, 2]);
-      expect(config.tasks.tuneNotes, 4);
+      expect(config.tasks.sameTune.first.notes, 3);
+      expect(config.tasks.sameTune.last.change, 1);
+      expect(config.tasks.sameTunePercent, 40);
+      expect(config.staircase.sequenceBeats, [4, 8, 16]);
+      expect(config.staircase.defaultBeats, 8);
+      expect(config.higherLower.sameFrom, 1);
+      final memory = config.tasks.memory;
+      expect(memory.lengths.first, 3);
+      expect(memory.tunes.map((t) => t.id), contains('twinkle'));
+      for (final tune in memory.tunes) {
+        expect(tune.source, isNotEmpty);
+        expect(tune.publicDomain, isNotEmpty);
+        expect(tune.notes.every(memory.fields.contains), isTrue);
+      }
+    });
+
+    test('refuses a tune with a note that is not a field', () {
+      final text = File('curriculum/music/pitch.yaml')
+          .readAsStringSync()
+          .replaceFirst('[60, 60, 67, 67,', '[61, 60, 67, 67,');
+      expect(
+        () => PitchConfig.parse(text),
+        throwsA(
+          isA<MusicDataException>().having(
+            (e) => e.errors.join(),
+            'errors',
+            contains('must be one of "fields"'),
+          ),
+        ),
+      );
     });
   });
 
@@ -315,31 +359,65 @@ mastery:
       expect(findChoices(20, 8), hasLength(8));
     });
 
-    test('sortNotes keeps the gap and the range', () {
-      final random = Random(9);
-      for (final gap in [7, 4, 2]) {
+    test('sameTuneQuestion changes one note, or none', () {
+      final random = Random(4);
+      const scale = [60, 62, 64, 65, 67, 69, 71, 72];
+      for (final change in [7, 4, 2, 1]) {
         for (var i = 0; i < 30; i++) {
-          final notes = sortNotes(gap, piano, random)!;
-          final sorted = [...notes]..sort();
-          expect(sorted[1] - sorted[0], greaterThanOrEqualTo(gap));
-          expect(sorted[2] - sorted[1], greaterThanOrEqualTo(gap));
-          expect(sorted.first, greaterThanOrEqualTo(48));
-          expect(sorted.last, lessThanOrEqualTo(84));
+          final same = sameTuneQuestion(
+            scale: scale,
+            length: 4,
+            change: change,
+            same: true,
+            random: random,
+          );
+          expect(same.same, isTrue);
+          expect(same.first.every(scale.contains), isTrue);
+          final q = sameTuneQuestion(
+            scale: scale,
+            length: 4,
+            change: change,
+            same: false,
+            random: random,
+          );
+          expect(q.same, isFalse);
+          final at = q.changedIndex!;
+          expect(at, greaterThan(0));
+          expect((q.second[at] - q.first[at]).abs(), change);
+          expect(q.second[at], inInclusiveRange(60, 72));
+          for (var n = 0; n < 4; n++) {
+            if (n != at) expect(q.second[n], q.first[n]);
+          }
         }
       }
-      expect(sortNotes(7, instrument(60, 70), random), isNull);
     });
 
-    test('isSortedLowToHigh checks the order of the child', () {
-      expect(isSortedLowToHigh([67, 60, 64], [1, 2, 0]), isTrue);
-      expect(isSortedLowToHigh([67, 60, 64], [0, 1, 2]), isFalse);
-      expect(isSortedLowToHigh([67, 60, 64], [1, 2]), isFalse);
+    test('tuneStart and playedSoFarCorrect', () {
+      expect(tuneStart([1, 2, 3, 4], 2), [1, 2]);
+      expect(tuneStart([1, 2], 5), [1, 2]);
+      expect(playedSoFarCorrect([], [1, 2]), isTrue);
+      expect(playedSoFarCorrect([1], [1, 2]), isTrue);
+      expect(playedSoFarCorrect([2], [1, 2]), isFalse);
+      expect(playedSoFarCorrect([1, 2, 3], [1, 2]), isFalse);
     });
 
-    test('firstNotRising finds the first note that does not go up', () {
-      expect(firstNotRising([0, 2, 4, 7]), isNull);
-      expect(firstNotRising([0, 2, 2, 7]), 2);
-      expect(firstNotRising([3, 1, 4, 7]), 1);
+    test('StepSequence toggles, resizes, and clears', () {
+      final sequence = StepSequence(8);
+      expect(sequence.isEmpty, isTrue);
+      expect(sequence.toggle(0, 3), 3);
+      expect(sequence.toggle(0, 5), 5);
+      expect(sequence.toggle(0, 5), isNull);
+      sequence
+        ..toggle(1, 2)
+        ..toggle(7, 4);
+      sequence.resize(4);
+      expect(sequence.beats, 4);
+      expect(sequence.stepAt(1), 2);
+      sequence.resize(16);
+      expect(sequence.stepAt(7), isNull);
+      expect(sequence.stepAt(1), 2);
+      sequence.clear();
+      expect(sequence.isEmpty, isTrue);
     });
 
     test('songInRange puts the bear low and the bird high', () {

@@ -171,6 +171,7 @@ class _TempoScreenState extends State<TempoScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.taskTempo(g),
       session: session,
+      popIn: popIn,
       body: Center(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

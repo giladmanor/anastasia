@@ -2,11 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/midi/midi_scope.dart';
 import '../../../core/midi/midi_service.dart';
+import '../../../core/store/store_screen.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/tts/tts_scope.dart';
 import '../../../core/ui/child_text.dart';
 import '../../../core/ui/chubby_star.dart';
 import '../music_lab_data.dart';
+import '../logic/instrument_library.dart';
+import 'instrument_pop_in.dart';
 import 'note_player.dart';
 
 /// The shared parts of a screen of the music lab with sound: the MIDI
@@ -24,6 +27,25 @@ mixin MusicTaskMixin<T extends StatefulWidget> on State<T> {
   Duration? _answerStart;
   int _compliment = 0;
 
+  /// The picture of the instrument that sounds. Give it to
+  /// [TaskScaffold.popIn].
+  final InstrumentPopInController popIn = InstrumentPopInController();
+  final Map<int, InstrumentLook> _looks = {};
+
+  /// The look of [instrument].
+  InstrumentLook lookOf(Instrument instrument) =>
+      InstrumentLook.of(session.data.instruments, instrument);
+
+  /// Sets the picture that pops in when a note plays on [channel]. The
+  /// drum channel has the drum kit at the start.
+  void setLook(int channel, InstrumentLook? look) {
+    if (look == null) {
+      _looks.remove(channel);
+    } else {
+      _looks[channel] = look;
+    }
+  }
+
   /// The channels that the screen uses. The mixin stops them at the end.
   List<int> get channels => const [
     MidiChannels.child,
@@ -31,15 +53,32 @@ mixin MusicTaskMixin<T extends StatefulWidget> on State<T> {
     MidiChannels.drums,
   ];
 
-  /// Starts the synthesizer one time. [program] is the 0-based program of
-  /// the child channel, if any. [onStart] runs after the first frame.
-  void startTask({int? program, VoidCallback? onStart}) {
+  /// Starts the synthesizer one time. [instrument] plays on the child
+  /// channel, and its picture pops in with its notes. [program] is a
+  /// 0-based program for the child channel with no picture. [onStart] runs
+  /// after the first frame.
+  void startTask({
+    Instrument? instrument,
+    int? program,
+    VoidCallback? onStart,
+  }) {
     if (_taskStarted) return;
     _taskStarted = true;
     midi = MidiScope.of(context);
-    player = NotePlayer(midi);
+    player = NotePlayer(midi)
+      ..onNote = (channel, length) {
+        final look = _looks[channel];
+        if (look != null && mounted) popIn.sound(look, length);
+      };
+    final drums = InstrumentLook.drums(session.data.instruments);
+    if (drums != null) _looks.putIfAbsent(MidiChannels.drums, () => drums);
     midi.ensureReady();
-    if (program != null) midi.programChange(MidiChannels.child, program);
+    if (instrument != null) {
+      midi.programChange(MidiChannels.child, instrument.midiProgram);
+      _looks[MidiChannels.child] = lookOf(instrument);
+    } else if (program != null) {
+      midi.programChange(MidiChannels.child, program);
+    }
     if (onStart != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) onStart();
@@ -50,6 +89,7 @@ mixin MusicTaskMixin<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     if (_taskStarted) player.stop(channels);
+    popIn.dispose();
     super.dispose();
   }
 
@@ -157,15 +197,19 @@ class FeltButton extends StatelessWidget {
 }
 
 /// The star balance in a small felt chip, for the app bar of a task.
+///
+/// A tap on the chip calls [onTap] (the task opens the star store, brief
+/// section 5.12).
 class MusicStarChip extends StatelessWidget {
-  const MusicStarChip({super.key, required this.stars});
+  const MusicStarChip({super.key, required this.stars, this.onTap});
 
   final int stars;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Stitched(
+    final chip = Stitched(
       key: const Key('musicStarChip'),
       color: theme.colorScheme.surface,
       surface: StitchSurface.small,
@@ -187,6 +231,16 @@ class MusicStarChip extends StatelessWidget {
         ],
       ),
     );
+    final tap = onTap;
+    if (tap == null) return chip;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: chip,
+      ),
+    );
   }
 }
 
@@ -200,7 +254,15 @@ class TaskScaffold extends StatelessWidget {
     required this.body,
     this.buttons = const [],
     this.top,
+    this.popIn,
+    this.popInEdge = InstrumentPopInEdge.top,
   });
+
+  /// The picture of the instrument that sounds, or null.
+  final InstrumentPopInController? popIn;
+
+  /// The corner of the picture of the instrument.
+  final InstrumentPopInEdge popInEdge;
 
   final GenderedString title;
   final MusicLabSession session;
@@ -219,30 +281,76 @@ class TaskScaffold extends StatelessWidget {
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 16),
             child: Center(
-              child: MusicStarChip(stars: session.progress.starBalance),
+              // The chip shows the new balance after a purchase.
+              child: StatefulBuilder(
+                builder: (context, setState) => MusicStarChip(
+                  stars: session.progress.starBalance,
+                  onTap: () async {
+                    await _openStore(context);
+                    if (context.mounted) setState(() {});
+                  },
+                ),
+              ),
             ),
           ),
         ],
       ),
-      body: Column(
-        // The full width, so that the body and the buttons are centered.
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ?top,
-          Expanded(child: body),
-          if (buttons.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 20,
-                runSpacing: 12,
-                children: buttons,
+      body: _withPopIn(
+        Column(
+          // The full width, so that the body and the buttons are centered.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?top,
+            Expanded(child: body),
+            if (buttons.isNotEmpty)
+              Padding(
+                // With the picture of the instrument in the bottom left
+                // corner, the buttons keep its width free on the two sides.
+                // Thus they stay in the center.
+                padding: EdgeInsets.fromLTRB(_buttonInset, 8, _buttonInset, 28),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 20,
+                  runSpacing: 12,
+                  children: buttons,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+extension on TaskScaffold {
+  double get _buttonInset =>
+      popIn != null && popInEdge == InstrumentPopInEdge.bottom
+      ? InstrumentPopIn.visibleWidth + 8
+      : 24;
+
+  /// Opens the star store. The store changes the same progress object as
+  /// the music lab, so a purchase is not lost at the next save of a task.
+  Future<void> _openStore(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => StoreScreen(
+        progress: session.progress,
+        onSave: (_) => session.save(),
+        source: musicLabGameId,
+      ),
+    ),
+  );
+
+  Widget _withPopIn(Widget body) {
+    final controller = popIn;
+    if (controller == null) return body;
+    return Stack(
+      children: [
+        Positioned.fill(child: body),
+        Positioned.fill(
+          child: InstrumentPopIn(controller: controller, edge: popInEdge),
+        ),
+      ],
     );
   }
 }

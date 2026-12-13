@@ -45,6 +45,7 @@ families:
     name: פסנתרים
     gm_family: 1
     color: "#E8A0BF"
+    image: grand_piano.png
     instruments:
       - id: grand_piano
         name: פסנתר
@@ -54,6 +55,7 @@ drums:
   id: drums
   name: תופים
   color: "#B39DDB"
+  image: drum_kit.png
   kits:
     - id: standard_kit
       name: מערכת תופים
@@ -167,6 +169,52 @@ families:
     test('refuses a file that is not valid YAML or has no families', () {
       expect(errorsOf('families: [').single, contains('not valid YAML'));
       expect(errorsOf('x: 1').single, contains('"families" list'));
+    });
+  });
+
+  group('instrument pictures', () {
+    final library = loadMusicLabFiles().instruments;
+
+    test('each family, instrument, and the drums have a picture file', () {
+      final paths = {
+        for (final f in library.families) f.image,
+        for (final i in library.instruments) i.image,
+        library.drums!.image,
+      };
+      for (final path in paths) {
+        expect(path, startsWith(instrumentPicturesDir));
+        expect(File(path).existsSync(), isTrue, reason: path);
+        final name = path.substring(instrumentPicturesDir.length);
+        expect(
+          File('${instrumentPicturesDir}2.0x/$name').existsSync(),
+          isTrue,
+          reason: '2.0x/$name',
+        );
+      }
+    });
+
+    test('an instrument without a picture shows the picture of its family', () {
+      final harpsichord = library.instrument('harpsichord')!;
+      expect(harpsichord.image, library.family('piano')!.image);
+    });
+
+    test('a bad picture name is an error', () {
+      expect(
+        () => InstrumentLibrary.parse(
+          'families:\n'
+          '  - id: piano\n'
+          '    name: p\n'
+          '    gm_family: 1\n'
+          '    color: "#FFFFFF"\n'
+          '    image: ../x.png\n'
+          '    instruments:\n'
+          '      - id: a\n'
+          '        name: a\n'
+          '        program: 1\n'
+          '        range: [40, 80]\n',
+        ),
+        throwsA(isA<MusicDataException>()),
+      );
     });
   });
 }

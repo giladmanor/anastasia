@@ -16,12 +16,15 @@ import 'pitch_attempts.dart';
 
 /// "Find my note" (level 2, brief, section 13.2.5).
 ///
-/// A target note plays. The child taps the steps of the staircase to hear
-/// them, then presses "This is it!". The number of steps that the child can
-/// select grows with success. A correct first answer is a passed level 2
-/// task (the mastery rule). After a wrong answer, the voice says if the
-/// target is higher or lower, the chosen note and the target play, and the
-/// target step shows a ring.
+/// A target note plays. The child taps a step of the staircase. The step
+/// sounds at once, and the tap is the answer: one tap for each try. The
+/// correct step gets a ring and the character jumps on it. After a wrong
+/// step, an arrow on the step shows if the target is higher or lower, the
+/// voice says it, and the target plays again. The child can tap again at
+/// once. "Hear again" plays the target at any time. The number of steps
+/// that the child can select grows with success. Only the first tap of a
+/// question counts. A correct first tap is a passed level 2 task (the
+/// mastery rule).
 class FindNoteScreen extends StatefulWidget {
   const FindNoteScreen({
     super.key,
@@ -63,11 +66,15 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
   int? _ring;
   bool _answered = false;
 
+  /// The last wrong step and true if the target is higher than it.
+  (int, bool)? _hint;
+  int _hints = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     startTask(
-      program: widget.instrument.midiProgram,
+      instrument: widget.instrument,
       onStart: () async {
         await say((l10n, g) => l10n.findNoteIntro(g));
         if (mounted) await _ask();
@@ -93,6 +100,7 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
     _target = _choices[_random.nextInt(_choices.length)];
     _selected = null;
     _ring = null;
+    _hint = null;
     _answered = false;
     await _playTarget();
   }
@@ -102,19 +110,19 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
     _note(_target);
     if (!await wait(_length + const Duration(milliseconds: 200))) return;
     setState(() => _phase = PitchPhase.answering);
-    startAnswerTimer();
+    if (!_answered) startAnswerTimer();
   }
 
-  void _onStep(int step) {
+  /// Plays the target again. The child can tap a step at once.
+  void _replay() {
+    if (_phase != PitchPhase.answering) return;
+    _note(_target);
+  }
+
+  Future<void> _onStep(int step) async {
     if (_phase != PitchPhase.answering) return;
     _note(step);
-    setState(() => _selected = step);
-  }
-
-  Future<void> _submit() async {
-    final selected = _selected;
-    if (_phase != PitchPhase.answering || selected == null) return;
-    final correct = selected == _target;
+    final correct = step == _target;
     var mastered = false;
     if (!_answered) {
       _answered = true;
@@ -135,7 +143,9 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
     if (correct) {
       setState(() {
         _phase = PitchPhase.correct;
+        _selected = step;
         _ring = _target;
+        _hint = null;
       });
       await (mastered
           ? say((l10n, g) => l10n.pitchMasteredLine(g))
@@ -143,26 +153,33 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
       if (await wait(const Duration(milliseconds: 500))) await _ask();
       return;
     }
-    setState(() => _phase = PitchPhase.wrong);
+    final higher = _target > step;
+    final hint = ++_hints;
+    setState(() {
+      _selected = step;
+      _hint = (step, higher);
+    });
     await say(
-      _target > selected
+      higher
           ? (l10n, g) => l10n.findNoteHigher(g)
           : (l10n, g) => l10n.findNoteLower(g),
     );
-    if (!mounted) return;
-    // Play the chosen note, then the target, with a ring on the target.
-    _note(selected);
-    if (!await wait(_length + const Duration(milliseconds: 200))) return;
-    setState(() => _ring = _target);
-    _note(_target);
-    await wait(_length);
+    // Play the target again, if the child did not tap again meanwhile.
+    if (!mounted || hint != _hints || _phase != PitchPhase.answering) return;
+    if (await wait(const Duration(milliseconds: 150)) &&
+        hint == _hints &&
+        _phase == PitchPhase.answering) {
+      _note(_target);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final hint = _hint;
     return TaskScaffold(
       title: (l10n, g) => l10n.taskFindNote(g),
       session: session,
+      popIn: popIn,
       body: Padding(
         padding: const EdgeInsets.fromLTRB(48, 24, 48, 8),
         child: Directionality(
@@ -172,6 +189,15 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
             position: _selected,
             enabled: _choices.toSet(),
             highlight: _ring,
+            // An arrow on the last wrong step: the target is higher (up)
+            // or lower (down).
+            marks: hint == null
+                ? const {}
+                : {
+                    hint.$1: hint.$2
+                        ? Icons.arrow_upward_rounded
+                        : Icons.arrow_downward_rounded,
+                  },
             onStep: _onStep,
           ),
         ),
@@ -179,29 +205,12 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
       buttons: [
         FeltButton(
           key: const Key('findReplay'),
-          icon: Icons.volume_up_rounded,
+          icon: Icons.hearing_rounded,
           label: (l10n, g) => l10n.higherLowerReplay(g),
           enabled: _phase == PitchPhase.answering,
-          onTap: _playTarget,
+          onPointerDown: true,
+          onTap: _replay,
         ),
-        if (_phase == PitchPhase.wrong)
-          FeltButton(
-            key: const Key('taskRetry'),
-            icon: Icons.replay_rounded,
-            label: (l10n, g) => l10n.higherLowerRetry(g),
-            onTap: () {
-              setState(() => _ring = null);
-              _playTarget();
-            },
-          )
-        else
-          FeltButton(
-            key: const Key('findSubmit'),
-            icon: Icons.check_rounded,
-            label: (l10n, g) => l10n.findNoteSubmit(g),
-            enabled: _phase == PitchPhase.answering && _selected != null,
-            onTap: _submit,
-          ),
       ],
     );
   }

@@ -20,6 +20,17 @@ int drumCount(MusicTestApp app, int key) =>
 /// A progress with the grand piano.
 ProfileProgress piano() => progressWith(instrument: 'grand_piano');
 
+/// The area on screen of the tilted card of the instrument.
+Rect tiltedRect(WidgetTester tester, Finder card) {
+  final size = tester.getSize(card);
+  // The tilt is 0.1 radians: the area grows by sin(0.1) of the other side.
+  return Rect.fromCenter(
+    center: tester.getCenter(card),
+    width: size.width * 0.995 + size.height * 0.0998,
+    height: size.height * 0.995 + size.width * 0.0998,
+  );
+}
+
 void main() {
   group('Pitch: Hear it', () {
     testWidgets('the elevator rises and falls on channel 4', (tester) async {
@@ -45,6 +56,41 @@ void main() {
             .every((e) => e.endsWith(' 90')),
         isTrue,
       );
+    });
+
+    testWidgets('the car stands on the floor of the note that sounds', (
+      tester,
+    ) async {
+      final app = MusicTestApp(piano());
+      await app.pump(tester);
+      await app.openPitch(tester);
+      await tester.tap(find.byKey(const Key('pitchHearIt')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('hearElevator')));
+      final floors = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0];
+      var seen = 0;
+      for (var t = 0; t < 1200 && seen < floors.length; t++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final count = app.midi.notesOn(MidiChannels.demo).length;
+        if (count == seen) continue;
+        seen = count;
+        final floor = floors[seen - 1];
+        final car = tester.getRect(find.byKey(const Key('elevatorCar')));
+        final line = tester.getRect(find.byKey(Key('elevatorFloor_$floor')));
+        // The note starts when the car stands on its floor.
+        expect(car.bottom, moreOrLessEquals(line.top, epsilon: 0.5));
+      }
+      expect(seen, floors.length);
+      // The picture of the instrument pops in with the notes, in the top
+      // left corner below the app bar, at two times its first size.
+      final card = find.byKey(const Key('instrumentPopIn_grand_piano'));
+      expect(card, findsOne);
+      expect(tester.getSize(card), const Size(240, 240));
+      final rect = tiltedRect(tester, card);
+      expect(rect.top, greaterThan(tester.getRect(find.byType(AppBar)).bottom));
+      for (final key in ['hearElevator', 'hearAnimals', 'elevatorShaft']) {
+        expect(rect.overlaps(tester.getRect(find.byKey(Key(key)))), isFalse);
+      }
     });
 
     testWidgets('the bear sings low and the bird sings high', (tester) async {
@@ -75,8 +121,8 @@ void main() {
         'higher_lower',
         'contour',
         'find_note',
-        'sort_animals',
-        'going_up',
+        'same_tune',
+        'tune_memory',
       ]) {
         expect(find.byKey(Key('task_$id')), findsOneWidget);
       }
@@ -94,8 +140,12 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final notes = app.midi.notesOn();
       await tester.tap(
-        find.byKey(Key(notes[1] > notes[0] ? 'answerHigher' : 'answerLower')),
+        find.byKey(
+          Key('higherLowerStop_${notes[1] > notes[0] ? 'higher' : 'lower'}'),
+        ),
       );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('higherLowerCheck')));
       await tester.pump();
       final attempt = app.attempts.single;
       expect(attempt['module'], 'pitch');
@@ -158,10 +208,10 @@ void main() {
       final step = stairs.indexOf(target);
       // The first level has 3 steps: the lowest, the middle, the highest.
       expect([0, 4, 7], contains(step));
+      // One tap: the step sounds at once, and it is the answer.
       await tester.tap(find.byKey(Key('stairsStep_$step')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('findSubmit')));
-      await tester.pump();
+      expect(app.midi.notesOn().last, target);
       final attempt = app.attempts.single;
       expect(attempt['taskType'], 'find_note');
       expect(attempt['level'], 2);
@@ -184,19 +234,38 @@ void main() {
       final wrong = target == 0 ? 7 : 0;
       await tester.tap(find.byKey(Key('stairsStep_$wrong')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('findSubmit')));
-      await tester.pump();
+      // The wrong step sounds at once, and it has an arrow.
+      expect(app.midi.notesOn().last, stairs[wrong]);
+      expect(
+        find.byIcon(
+          target > wrong
+              ? Icons.arrow_upward_rounded
+              : Icons.arrow_downward_rounded,
+        ),
+        findsOneWidget,
+      );
       expect(
         app.tts.spoken.last,
         target > wrong
             ? 'כמעט! הצליל שלי גבוה יותר. הקשיבי.'
             : 'כמעט! הצליל שלי נמוך יותר. הקשיבי.',
       );
-      await tester.pump(const Duration(seconds: 2));
-      // The chosen note, then the target.
-      expect(app.midi.notesOn().sublist(2), [stairs[wrong], stairs[target]]);
-      expect(find.byKey(const Key('taskRetry')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      // Then the target plays again.
+      expect(app.midi.notesOn().last, stairs[target]);
+      expect(app.attempts.single['correct'], false);
       expect(app.stored.musicModules['pitch']!['l2_passed'], 0);
+      // "Hear again" plays the target at once.
+      final count = app.midi.notesOn().length;
+      await tester.tap(find.byKey(const Key('findReplay')));
+      await tester.pump();
+      expect(app.midi.notesOn(), hasLength(count + 1));
+      // The correct step now: no second attempt, no star.
+      await tester.tap(find.byKey(Key('stairsStep_$target')));
+      await tester.pump();
+      expect(app.attempts, hasLength(1));
+      expect(app.stored.stars, 0);
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('Find my note can complete the mastery', (tester) async {
@@ -216,81 +285,199 @@ void main() {
       final step = stairs.indexOf(app.midi.notesOn().single);
       await tester.tap(find.byKey(Key('stairsStep_$step')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('findSubmit')));
-      await tester.pump();
       expect(app.stored.musicModules['pitch']!['mastered'], true);
       expect(app.tts.spoken.last, contains('גובה הצליל'));
       await tester.pump(const Duration(seconds: 3));
     });
 
-    testWidgets('Sort the animals: the child sorts from low to high', (
+    testWidgets('Same tune: the child hears two tunes and answers', (
       tester,
     ) async {
       final app = MusicTestApp(piano());
       await app.pump(tester);
       await app.openPitch(tester);
-      await app.openTask(tester, 'sort_animals');
+      await app.openTask(tester, 'same_tune');
+      expect(app.tts.spoken, contains(startsWith('הקשיבי לשתי מנגינות')));
+      // The first step has 3 notes: two tunes of 3 notes.
+      await pumpUntil(tester, () => app.midi.notesOn().length == 6);
       await tester.pump(const Duration(seconds: 1));
-      // Hear each animal: a tap puts it in the row, a second tap takes it
-      // out.
-      final notes = <int>[];
-      for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(Key('sortAnimal_$i')));
-        await tester.pump(const Duration(milliseconds: 700));
-        notes.add(app.midi.notesOn().last);
-      }
-      for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(Key('sortAnimal_$i')));
-        await tester.pump(const Duration(milliseconds: 700));
-      }
-      final order = [0, 1, 2]..sort((a, b) => notes[a].compareTo(notes[b]));
-      for (final i in order) {
-        await tester.tap(find.byKey(Key('sortAnimal_$i')));
-        await tester.pump(const Duration(milliseconds: 700));
-      }
-      await tester.tap(find.byKey(const Key('sortDone')));
+      final notes = app.midi.notesOn();
+      final same = '${notes.sublist(0, 3)}' == '${notes.sublist(3)}';
+      await tester.tap(
+        find.byKey(Key(same ? 'sameTuneSame' : 'sameTuneDifferent')),
+      );
       await tester.pump();
-      expect(app.attempts.single['taskType'], 'sort_animals');
-      expect(app.attempts.single['correct'], true);
+      final attempt = app.attempts.single;
+      expect(attempt['taskType'], 'same_tune');
+      expect(attempt['level'], 2);
+      expect(attempt['correct'], true);
+      expect(app.stored.musicModules['pitch']!['l2_passed'], 1);
       expect(app.stored.stars, 1);
       await tester.pump(const Duration(seconds: 3));
     });
 
-    testWidgets('a going-up tune is correct, a tune that falls is not', (
+    testWidgets('Same tune: a wrong answer plays the tunes again', (
       tester,
     ) async {
       final app = MusicTestApp(piano());
       await app.pump(tester);
       await app.openPitch(tester);
-      await app.openTask(tester, 'going_up');
-      expect(app.tts.spoken, contains(startsWith('בני מנגינה של 4 צלילים')));
-      Future<void> tune(List<int> steps) async {
-        for (final s in steps) {
-          await tester.tap(find.byKey(Key('stairsStep_$s')));
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-        await tester.tap(find.byKey(const Key('tuneDone')));
-        await tester.pump(const Duration(seconds: 4));
-      }
-
-      await tune([0, 2, 1, 5]);
-      expect(app.tts.spoken.last, startsWith('כמעט! כאן המנגינה לא עולה'));
-      expect(app.attempts.single['correct'], false);
-      for (var i = 0; i < 4; i++) {
-        await tester.tap(find.byKey(const Key('tuneUndo')));
-        await tester.pump();
-      }
-      await tune([0, 2, 4, 7]);
-      // A fixed tune does not count again.
+      await app.openTask(tester, 'same_tune');
+      await pumpUntil(tester, () => app.midi.notesOn().length == 6);
+      await tester.pump(const Duration(seconds: 1));
+      final notes = app.midi.notesOn();
+      final same = '${notes.sublist(0, 3)}' == '${notes.sublist(3)}';
+      await tester.tap(
+        find.byKey(Key(same ? 'sameTuneDifferent' : 'sameTuneSame')),
+      );
+      await tester.pump();
+      expect(
+        app.tts.spoken.last,
+        same
+            ? 'כמעט! הן אותו דבר. הקשיבי שוב.'
+            : 'כמעט! צליל אחד השתנה. הקשיבי שוב.',
+      );
+      await pumpUntil(tester, () => app.midi.notesOn().length == 12);
+      expect(app.midi.notesOn().sublist(6), notes);
+      await tester.pump(const Duration(seconds: 1));
+      // The correct answer goes on. It does not count again.
+      await tester.tap(
+        find.byKey(Key(same ? 'sameTuneSame' : 'sameTuneDifferent')),
+      );
+      await tester.pump();
       expect(app.attempts, hasLength(1));
-      expect(app.tts.spoken.last, 'איזו מנגינה שעולה! יפה מאוד!');
-      // The tune played after "Done!".
-      expect(app.midi.notesOn().sublist(app.midi.notesOn().length - 4), [
-        60,
-        64,
-        67,
-        72,
-      ]);
+      expect(app.stored.stars, 0);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('Play it back: the child plays back the start of a tune', (
+      tester,
+    ) async {
+      final app = MusicTestApp(piano());
+      await app.pump(tester);
+      await app.openPitch(tester);
+      await app.openTask(tester, 'tune_memory');
+      expect(app.tts.spoken, contains(startsWith('הקשיבי למנגינה')));
+      final memory = musicData.pitch.tasks.memory;
+      // The first length is 3 notes.
+      await pumpUntil(tester, () => app.midi.notesOn().length == 3);
+      await tester.pump(const Duration(seconds: 1));
+      expect(app.tts.spoken.last, 'עכשיו תורך!');
+      final heard = app.midi.notesOn();
+      // The notes are the start of one of the tunes.
+      expect(
+        memory.tunes.any((t) => '${t.notes.sublist(0, 3)}' == '$heard'),
+        isTrue,
+      );
+      for (final note in heard) {
+        await tester.tap(
+          find.byKey(Key('memoryField_${memory.fields.indexOf(note)}')),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await tester.pump(const Duration(seconds: 1));
+      final attempt = app.attempts.single;
+      expect(attempt['taskType'], 'tune_memory');
+      expect(attempt['level'], 3);
+      expect(attempt['correct'], true);
+      expect(app.stored.stars, 1);
+      expect(app.tts.spoken, contains(startsWith('יפה! זה מתוך: ')));
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('Play it back: a wrong note plays the tune again', (
+      tester,
+    ) async {
+      final app = MusicTestApp(piano());
+      await app.pump(tester);
+      await app.openPitch(tester);
+      await app.openTask(tester, 'tune_memory');
+      final memory = musicData.pitch.tasks.memory;
+      await pumpUntil(tester, () => app.midi.notesOn().length == 3);
+      await tester.pump(const Duration(seconds: 1));
+      final heard = app.midi.notesOn();
+      final first = memory.fields.indexOf(heard.first);
+      await tester.tap(
+        find.byKey(Key('memoryField_${(first + 1) % memory.fields.length}')),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(app.tts.spoken.last, 'כמעט! הקשיבי שוב.');
+      expect(app.attempts.single['correct'], false);
+      // The game plays the same notes again.
+      await pumpUntil(tester, () => app.midi.notesOn().length == 7);
+      expect(app.midi.notesOn().sublist(4), heard);
+      await tester.pump(const Duration(seconds: 1));
+      // The old key "going_up" in the progress does not change.
+      expect(
+        (app.stored.musicModules['pitch']!['task_levels'] as Map).keys,
+        isNot(contains('going_up')),
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the staircase plays a step sequence with a marker', (
+      tester,
+    ) async {
+      final app = MusicTestApp(piano());
+      await app.pump(tester);
+      await app.openPitch(tester);
+      await tester.tap(find.byKey(const Key('pitchPlayWithIt')));
+      await tester.pumpAndSettle();
+      // 8 beats by default.
+      expect(find.byKey(const Key('sequenceCell_7_0')), findsOneWidget);
+      expect(find.byKey(const Key('sequenceCell_8_0')), findsNothing);
+      // An empty sequence does not play.
+      await tester.tap(find.byKey(const Key('sequencePlay')));
+      await tester.pump();
+      expect(app.tts.spoken.last, 'קודם בחרי צלילים בטבלה.');
+      // A cell sounds at once.
+      await tester.tap(find.byKey(const Key('sequenceCell_0_0')));
+      await tester.pump();
+      expect(app.midi.notesOn().last, 60);
+      await tester.tap(find.byKey(const Key('sequenceCell_1_4')));
+      await tester.tap(find.byKey(const Key('sequenceCell_3_7')));
+      await tester.pump(const Duration(seconds: 1));
+      final before = app.midi.notesOn().length;
+      await tester.tap(find.byKey(const Key('sequencePlay')));
+      // 8 beats at 100 beats for each minute: 4.8 seconds for each loop.
+      await tester.pump(const Duration(milliseconds: 4900));
+      expect(app.midi.notesOn().sublist(before, before + 3), [60, 67, 72]);
+      expect(find.byKey(const Key('sequenceStop')), findsOneWidget);
+      // The loop goes on.
+      await tester.pump(const Duration(milliseconds: 4800));
+      expect(app.midi.notesOn().length, greaterThanOrEqualTo(before + 6));
+      await tester.tap(find.byKey(const Key('sequenceStop')));
+      await tester.pump(const Duration(seconds: 1));
+      // 16 beats keep the first steps.
+      await tester.tap(find.byKey(const Key('sequenceBeats_16')));
+      await tester.pump();
+      expect(find.byKey(const Key('sequenceCell_15_0')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sequenceClear')));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a new instrument on the staircase pops in its picture', (
+      tester,
+    ) async {
+      final app = MusicTestApp(piano());
+      await app.pump(tester);
+      await app.openPitch(tester);
+      await tester.tap(find.byKey(const Key('pitchPlayWithIt')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('stairsStep_2')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('instrumentPopIn_grand_piano')), findsOne);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.byKey(const Key('instrumentChip')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('instrumentFamily_brass')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('instrument_trumpet')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('instrumentPopIn_trumpet')), findsOne);
+      await tester.pump(const Duration(seconds: 3));
     });
   });
 
@@ -368,6 +555,44 @@ void main() {
       await tester.tap(find.byKey(const Key('gridStop')));
       await tester.pump(const Duration(seconds: 5));
       expect(drumCount(app, kick), 4);
+    });
+
+    testWidgets('the picture of the drums on the Beat Grid does not cover '
+        'the cells, the tempo dial, or the buttons', (tester) async {
+      final app = MusicTestApp();
+      await app.pump(tester);
+      await app.openModule(tester, 'rhythm');
+      await tester.tap(find.byKey(const Key('rhythmPlayWithIt')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('gridCell_2_0')));
+      await tester.pump(const Duration(milliseconds: 500));
+      final cardFinder = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('instrumentPopIn_'),
+      );
+      expect(tester.getSize(cardFinder), const Size(240, 240));
+      final card = tiltedRect(tester, cardFinder);
+      // The card is in the bottom left corner. 15% is out of the screen.
+      expect(card.bottom, greaterThan(tester.view.physicalSize.height / 1.5));
+      final controls = find.byWidgetPredicate((w) {
+        final key = w.key;
+        if (key is! ValueKey<String>) return false;
+        return key.value.startsWith('gridCell_') ||
+            const {
+              'tempoDial',
+              'gridPlay',
+              'gridClear',
+              'gridDrums',
+              'gridInstrument',
+            }.contains(key.value);
+      });
+      expect(controls, findsAtLeast(10));
+      for (final element in controls.evaluate()) {
+        final rect = tester.getRect(find.byWidget(element.widget));
+        expect(card.overlaps(rect), isFalse, reason: '${element.widget.key}');
+      }
+      await tester.pump(const Duration(seconds: 2));
     });
 
     testWidgets('the Beat Grid can play the instrument of the child', (

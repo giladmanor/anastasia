@@ -20,8 +20,8 @@ Future<Instrument?> pickInstrument(
 /// instruments of the family. A tap on a card speaks its name. The drum kits
 /// have no pitch, so this picker does not show them.
 ///
-/// The family pictures are placeholders for now: a felt card in the color
-/// of the family with its first letter.
+/// Each card shows the picture of the family or of the instrument on felt
+/// in the color of the family (`assets/instruments/`).
 class InstrumentPicker extends StatefulWidget {
   const InstrumentPicker({super.key, required this.library});
 
@@ -88,6 +88,7 @@ class _InstrumentPickerState extends State<InstrumentPicker> {
                         _PickerCard(
                           key: Key('instrumentFamily_${f.id}'),
                           name: f.name,
+                          image: f.image,
                           color: Color(f.color),
                           onTap: () => _openFamily(f),
                         ),
@@ -97,6 +98,7 @@ class _InstrumentPickerState extends State<InstrumentPicker> {
                         _PickerCard(
                           key: Key('instrument_${i.id}'),
                           name: i.name,
+                          image: i.image,
                           color: Color.lerp(
                             Color(family.color),
                             theme.colorScheme.surface,
@@ -113,16 +115,18 @@ class _InstrumentPickerState extends State<InstrumentPicker> {
   }
 }
 
-/// A felt card with a big first letter and the name.
+/// A felt card with the picture and the name.
 class _PickerCard extends StatelessWidget {
   const _PickerCard({
     super.key,
     required this.name,
+    required this.image,
     required this.color,
     required this.onTap,
   });
 
   final String name;
+  final String image;
   final Color color;
   final VoidCallback onTap;
 
@@ -146,14 +150,14 @@ class _PickerCard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  name.characters.first,
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    color: ink,
-                    fontWeight: FontWeight.w800,
+                Expanded(
+                  child: Image.asset(
+                    image,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const SizedBox.expand(),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   name,
                   textAlign: TextAlign.center,

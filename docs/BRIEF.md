@@ -429,7 +429,7 @@ Settings:
 ### 5.12 Star store
 
 The child spends stars in the star store ("חנות הכוכבים"). A tap on the star counter of the game
-or on the star chip of the home screen opens the store.
+(also the star chip of a music lab task) or on the star chip of the home screen opens the store.
 
 - The catalog is data: YAML files in `store/items/`. The app finds each file through the asset
   manifest, as for the curriculum. A new item or a new file needs no code change. Each item has:
@@ -1116,6 +1116,17 @@ blocks of music, then a capstone: the child composes a short theme. The code is 
   offers a retry. There is never a harsh sound.
 - The voice speaks each prompt and each name (a child who cannot read can play).
 - The rules and the thresholds are data (YAML), not code.
+- Each time a note sounds with an instrument, the picture of the instrument pops in from the
+  side of the screen (see 13.2.6).
+
+**Design principle: the lab teaches how to make music on a computer.** The music lab helps the
+child understand how people make music on a computer. Each "Play with it" toy is a step to this
+skill: the child picks an instrument, puts notes on steps or on beats, plays the result, and
+changes it. The pitch staircase has a step sequence (a note for each beat), and the Beat Grid
+of the rhythm module has a drum and note grid. When the child knows these steps, the next level
+is a music-making screen: the child builds a piece instrument by instrument and track by track.
+The lab unlocks this screen. It is not built now. It is a memento for a later phase
+(`docs/MEMENTOS.md`).
 
 #### 13.2.2 The loop of a module and the levels
 
@@ -1194,35 +1205,62 @@ A module that is not built yet opens a friendly "coming soon" screen.
 
 #### 13.2.5 Module 1: pitch
 
-- **Hear it.** An elevator rides up and down, and a note rises and falls with it. Then a bear
-  (low) and a bird (high) sing. One instrument, one velocity, one note length.
+- **Hear it.** An elevator rides up and down, and a note rises and falls with it. Each floor is
+  a shelf at the bottom of the car when it stops there. The car moves first, and the note of the
+  floor starts when the car stands on the floor. The floor lights up while its note sounds. Then
+  a bear (low) and a bird (high) sing. One instrument, one velocity, one note length. The
+  picture of the instrument pops in while the notes play.
 - **Play with it: the pitch staircase.** 8 steps play the C major scale, MIDI 60 to 72, moved by
   octaves into the range of the instrument. A character moves up and down. Each step plays its
   note at once (on the pointer down). The "giant leap" buttons move the staircase 12 semitones
   up or down, if the range permits it. The steps go from left (low) to right (high), as on a
-  piano, also in the RTL layout.
+  piano, also in the RTL layout. Next to the free play, a step sequence: a grid with one column
+  for each beat and one row for each step. The child selects one step (or none) for each beat,
+  and "Play" plays the sequence in a loop. A marker moves on the beats, and the character jumps
+  to the step of each beat. The child selects 4, 8, or 16 beats (8 at the start). A change of
+  the instrument pops in its picture.
 - **Show it.** A list of five task cards. Each card shows the level (1, 2, or 3).
-  - "Higher or lower?" (L1): two notes. The interval gets smaller with success: octave, fifth,
-    third, whole step.
+  - "Higher or lower?" (L1): two notes. The screen shows "first ? second" as a left-to-right
+    run. The child moves a knob on a track. The sign between the notes changes with the knob:
+    "<" (the second note is higher), "=" (the same note), ">" (the second note is lower). Small
+    bar pictures at the stops show the meaning (a short bar is low, a tall bar is high), and the
+    voice says the meaning of each stop. The arrow keys also move the knob. "Check" gives the
+    answer. After the answer, a bear stands on a short bar (the low note) and a bird on a tall
+    bar (the high note), or two chicks on equal bars (the same note). The interval gets smaller
+    with success: octave, fifth, third, whole step. From the second step (`same_from`), 25% of
+    the questions play the same note two times.
   - "Up, down, or same?" (L1): a contour of 3 notes against 3 pictures of dots and lines. The
     step between the notes gets smaller with success: 5, 3, then 2 semitones.
-  - "Find my note" (L2): a target note plays. The child taps the steps of the staircase to hear
-    them, then presses "This is it!". The number of steps that the child can select grows: 3, 5,
-    then 8.
-  - "Sort the animals" (L2): a cat, a frog, and a chick sing one note each. The child taps them in
-    order from low to high. The minimum gap gets smaller: 7, 4, then 2 semitones.
-  - "Make a going-up tune" (L3): the child taps 4 steps. "Done!" plays the tune and checks that
-    each note is higher than the note before it.
+  - "Find my note" (L2): a target note plays. The child taps a step. The step sounds at once,
+    and the tap is the answer (one tap for each try, no "OK" button). The correct step gets a
+    ring at once. A wrong step gets an arrow (the target is higher or lower), the voice says it,
+    and the target plays again. "Hear again" plays the target at any time. The number of steps
+    that the child can select grows: 3, 5, then 8.
+  - "Same tune?" (L2): the game plays a short tune two times. The second time, one note can be
+    different. The child answers "the same" or "different". The ladder makes the tune longer
+    and the change smaller: 3 notes and 7 semitones, then down to 5 notes and 1 semitone. After
+    the answer, the dots of the two tunes move to the height of their notes, and the changed
+    note gets a ring. This task replaces "Sort the animals" (removed).
+  - "Play it back" (L3): a memory game on a round felt drum with tone fields, like a hand pan:
+    one field in the center (the lowest note) and 7 fields on a circle. The game plays the start
+    of a well-known tune, and each field lights up when its note plays. Then the child plays
+    the notes back. The number of notes grows with success: 3, 4, 5, 6, 7, then 8. The tunes are
+    in the public domain: "Twinkle, Twinkle, Little Star", "Frère Jacques", "Ode to Joy", and
+    "Mary Had a Little Lamb". The data gives the source and the reason for each tune. A Hebrew
+    song comes only when its public domain status is confirmed. After a wrong note, the game
+    says "listen again" and plays the notes again. This task replaces "Make a going-up tune"
+    (task key `going_up`). The stored level of the old task stays in the progress. The game does
+    not read it.
 - **Mastery.** 8 of the last 10 "Higher or lower?" answers are correct at a third or smaller,
-  and the child passed one L2 task ("Find my note" or "Sort the animals" correct at the first
-  answer).
+  and the child passed one L2 task ("Find my note" or "Same tune?" correct at the first answer).
+  A question with the same note two times does not count for the mastery rule.
 - **Adaptation.** After 3 correct answers in a row, the task gets one step harder. After 2 misses
-  in a row, it gets one step easier. "Higher or lower?" then plays the matching demonstration
-  again. Only the first answer to a question counts. A retry does not count again. The last
-  difficulty of each task stays in the progress (`task_levels`).
+  in a row, it gets one step easier. "Play it back" uses 2 and 2. "Higher or lower?" then plays
+  the matching demonstration again. Only the first answer to a question counts. A retry does not
+  count again. The last difficulty of each task stays in the progress (`task_levels`).
 - **A wrong answer.** A gentle voice line, the notes again, a picture of the difference (the
-  second note moves, the correct picture or step gets a mark), and a "try again" button. "Find my
-  note" says if the target is higher or lower. A wrong answer never takes away a star.
+  notes show their height, the correct picture, stop, or step gets a mark), and a second try. "Find
+  my note" says if the target is higher or lower. A wrong answer never takes away a star.
 
 The numbers are in `curriculum/music/pitch.yaml` (`PitchConfig.parse`): the sections
 `hear_it` and `tasks` have the demonstrations and the ladders of the tasks.
@@ -1246,8 +1284,21 @@ first tap. A correct answer gives one star from the same star balance as cross m
   and a MIDI `range`. The range is at least 12 semitones. The toys move their notes into the range
   by octaves.
 - The picker has two steps: the family cards, then the 3 or 4 instruments of the family. Each tap
-  speaks the name. The family pictures are placeholders now: a felt card in the color of the
-  family with the first letter of its name. Pictures (for example CC0 drawings) can come later.
+  speaks the name. Each card shows the picture of the family or of the instrument on a felt card
+  in the color of the family.
+- **Pictures.** `assets/instruments/` has a picture for each family, for most instruments, and
+  for the drum kit (1x 180 px and `2.0x/` 360 px PNG, about 340 KB in all). The pictures are
+  public-domain drawings (CC0) from FreeSVG. `assets/instruments/LICENSES.md` gives the source
+  page of each file. In the data, each family and the drums have an `image`. An instrument
+  without its own `image` shows the picture of its family.
+- **The pop-in picture.** Each time a note sounds with an instrument, its picture on a felt card
+  (240 x 240) slides in from the left side of the screen, a little tilted, like the peeking
+  character of the store. It shows in the top-left corner, below the app bar. On the Beat Grid,
+  it shows in the bottom-left corner, out of the grid, the tempo dial, and the buttons. It stays in view while the notes continue (for example a melody or the Beat Grid loop)
+  and goes back about 0.7 seconds after the last note. A note on the drum channel shows the
+  drum kit. With "reduce motion", the picture shows and hides in place, with no movement. The
+  shared widget is `InstrumentPopIn` (`ui/instrument_pop_in.dart`). `NotePlayer.onNote` tells
+  it each note. The calibration screen does not show it.
 - The data is `curriculum/music/instruments.yaml` (`InstrumentLibrary.parse`). A test checks
   that each instrument of the data is in the SoundFont.
 
@@ -1307,7 +1358,7 @@ The channel plan:
 | Phase | Content |
 |-------|---------|
 | 1 | Done: the menu with the graph states, the instrument library and the picker, the MIDI service and the SoundFont, the pitch staircase, "Higher or lower?" with its adaptation, the music data in the progress. |
-| 2 | Done, except the family pictures: the pitch module complete: "Hear it" (the elevator, the bear and the bird), "Up, down, or same?", "Find my note", "Sort the animals", "Make a going-up tune", mastery, attempt events, and stars. |
+| 2 | Done: the pitch module complete: "Hear it" (the elevator, the bear and the bird), the step sequence of the staircase, "Higher or lower?" with "=", "Up, down, or same?", "Find my note", "Same tune?", "Play it back", mastery, attempt events, stars, and the instrument pictures. |
 | 3 | Rhythm: done (section 13.2.11). Timbre and Dynamics: not started. |
 | 4 | Melody, Harmony, Form. |
 | 5 | The capstone: compose a theme. Events for the tutor. |

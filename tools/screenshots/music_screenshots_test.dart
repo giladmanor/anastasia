@@ -80,6 +80,15 @@ Future<void> pumpLab(WidgetTester tester, ProfileProgress progress) async {
   await tester.pumpAndSettle();
 }
 
+/// Decodes the pictures on the screen (real time), then makes the shot.
+Future<void> snap(WidgetTester tester, String name) async {
+  await tester.runAsync(
+    () => Future.delayed(const Duration(milliseconds: 400)),
+  );
+  await tester.pump();
+  await Shooter(tester).shot(name);
+}
+
 void main() {
   setUpAll(loadFonts);
 
@@ -87,24 +96,40 @@ void main() {
     final progress = ProfileProgress(profileId: girl.id)
       ..musicModules['pitch'] = {'mastered': true};
     await pumpLab(tester, progress);
-    await Shooter(tester).shot('music_menu');
+    await snap(tester, 'music_menu');
 
     await tester.tap(find.byKey(const Key('musicModule_pitch')));
     await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_pitch');
+    await snap(tester, 'music_pitch');
 
     await tester.tap(find.byKey(const Key('pitchPlayWithIt')));
     await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_picker_families');
+    await snap(tester, 'music_picker_families');
     await tester.tap(find.byKey(const Key('instrumentFamily_pipe')));
     await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_picker_instruments');
+    await snap(tester, 'music_picker_instruments');
     await tester.tap(find.byKey(const Key('instrument_flute')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('stairsStep_4')));
-    await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_staircase');
-    await tester.pump(const Duration(seconds: 1));
+    for (final (beat, step) in [
+      (0, 0),
+      (1, 2),
+      (2, 4),
+      (3, 2),
+      (4, 4),
+      (5, 5),
+      (6, 7),
+    ]) {
+      await tester.tap(find.byKey(Key('sequenceCell_${beat}_$step')));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byKey(const Key('sequencePlay')));
+    for (var i = 0; i < 18; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await snap(tester, 'music_staircase');
+    await tester.tap(find.byKey(const Key('sequenceStop')));
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('higher or lower', (tester) async {
@@ -115,18 +140,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pitchShowIt')));
     await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_pitch_tasks');
+    await snap(tester, 'music_pitch_tasks');
     await tester.tap(find.byKey(const Key('task_higher_lower')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
-    await Shooter(tester).shot('music_higher_lower');
-    await tester.tap(find.byKey(const Key('answerHigher')));
+    await snap(tester, 'music_higher_lower');
+    await tester.tap(find.byKey(const Key('higherLowerStop_higher')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 200));
+    await snap(tester, 'music_higher_lower_knob');
+    await tester.tap(find.byKey(const Key('higherLowerCheck')));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 200));
+    await snap(tester, 'music_higher_lower_reveal');
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    await Shooter(tester).shot('music_higher_lower_answer');
+    await snap(tester, 'music_higher_lower_answer');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
   });
@@ -153,11 +185,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('hearElevator')));
     await run(tester, 2.5);
-    await Shooter(tester).shot('music_pitch_elevator');
+    await snap(tester, 'music_pitch_elevator');
     await run(tester, 6);
     await tester.tap(find.byKey(const Key('hearAnimals')));
     await run(tester, 3.2);
-    await Shooter(tester).shot('music_pitch_animals');
+    await snap(tester, 'music_pitch_animals');
     await run(tester, 4);
     await back(tester);
 
@@ -166,37 +198,40 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('task_$id')));
       await run(tester, seconds);
-      await Shooter(tester).shot(shot);
+      await snap(tester, shot);
     }
 
     await task('contour', 'music_contour', 3);
     await tester.tap(find.byKey(const Key('contour_same')));
     await run(tester, 4);
-    await Shooter(tester).shot('music_contour_answer');
+    await snap(tester, 'music_contour_answer');
     await back(tester);
     await back(tester);
 
     await task('find_note', 'music_find_note', 2);
+    await tester.tap(find.byKey(const Key('stairsStep_0')));
+    await run(tester, 0.5);
+    await snap(tester, 'music_find_note_wrong');
+    await run(tester, 1);
     await tester.tap(find.byKey(const Key('stairsStep_4')));
     await run(tester, 0.5);
-    await Shooter(tester).shot('music_find_note_selected');
-    await run(tester, 1);
+    await snap(tester, 'music_find_note_selected');
+    await run(tester, 2);
     await back(tester);
     await back(tester);
 
-    await task('sort_animals', 'music_sort', 1);
-    await tester.tap(find.byKey(const Key('sortAnimal_1')));
-    await run(tester, 0.8);
-    await Shooter(tester).shot('music_sort_one');
+    await task('same_tune', 'music_same_tune', 3);
+    await run(tester, 3);
+    await tester.tap(find.byKey(const Key('sameTuneDifferent')));
+    await run(tester, 0.5);
+    await snap(tester, 'music_same_tune_answer');
+    await run(tester, 6);
     await back(tester);
     await back(tester);
 
-    await task('going_up', 'music_going_up_empty', 1);
-    for (final step in [0, 2, 3]) {
-      await tester.tap(find.byKey(Key('stairsStep_$step')));
-      await run(tester, 0.3);
-    }
-    await Shooter(tester).shot('music_going_up');
+    await task('tune_memory', 'music_tune_memory_listen', 1.2);
+    await run(tester, 2);
+    await snap(tester, 'music_tune_memory_turn');
     await run(tester, 1);
     await back(tester);
     await back(tester);
@@ -208,21 +243,21 @@ void main() {
     await pumpLab(tester, progress);
     await tester.tap(find.byKey(const Key('musicModule_rhythm')));
     await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_rhythm');
+    await snap(tester, 'music_rhythm');
 
     await tester.tap(find.byKey(const Key('rhythmHearIt')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('hearBall')));
     await run(tester, 1.1);
-    await Shooter(tester).shot('music_rhythm_ball');
+    await snap(tester, 'music_rhythm_ball');
     await run(tester, 6);
     await tester.tap(find.byKey(const Key('hearTurtleRabbit')));
     await run(tester, 1.2);
-    await Shooter(tester).shot('music_rhythm_turtle_rabbit');
+    await snap(tester, 'music_rhythm_turtle_rabbit');
     await run(tester, 6);
     await tester.tap(find.byKey(const Key('hearBlocks')));
     await run(tester, 0.6);
-    await Shooter(tester).shot('music_rhythm_blocks_demo');
+    await snap(tester, 'music_rhythm_blocks_demo');
     await run(tester, 4);
     await back(tester);
 
@@ -244,7 +279,7 @@ void main() {
     }
     await tester.tap(find.byKey(const Key('gridPlay')));
     await run(tester, 1);
-    await Shooter(tester).shot('music_beat_grid');
+    await snap(tester, 'music_beat_grid');
     await tester.tap(find.byKey(const Key('gridStop')));
     await run(tester, 1);
     await back(tester);
@@ -254,18 +289,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('task_$id')));
       await run(tester, seconds);
-      await Shooter(tester).shot(shot);
+      await snap(tester, shot);
     }
 
     await tester.tap(find.byKey(const Key('rhythmShowIt')));
     await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_rhythm_tasks');
+    await snap(tester, 'music_rhythm_tasks');
     await back(tester);
 
     await task('tap_beat', 'music_tap_beat', 0.5);
     await tester.tap(find.byKey(const Key('rhythmReady')));
     await run(tester, 12);
-    await Shooter(tester).shot('music_tap_beat_result');
+    await snap(tester, 'music_tap_beat_result');
     await back(tester);
     await back(tester);
 
@@ -277,7 +312,7 @@ void main() {
     await task('blocks', 'music_blocks', 5);
     await tester.tap(find.byKey(const Key('blocksChoice_0')));
     await run(tester, 2);
-    await Shooter(tester).shot('music_blocks_answer');
+    await snap(tester, 'music_blocks_answer');
     await run(tester, 6);
     await back(tester);
     await back(tester);
@@ -296,7 +331,7 @@ void main() {
       await tester.tap(find.byKey(Key(key)));
       await tester.pump(const Duration(milliseconds: 200));
     }
-    await Shooter(tester).shot('music_dragon');
+    await snap(tester, 'music_dragon');
     await back(tester);
     await back(tester);
 
@@ -304,7 +339,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('rhythmCalibrate')));
     await tester.pumpAndSettle();
-    await Shooter(tester).shot('music_calibration');
+    await snap(tester, 'music_calibration');
     await back(tester);
     await back(tester);
   });

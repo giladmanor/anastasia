@@ -102,3 +102,40 @@ class Staircase {
     return note;
   }
 }
+
+/// The step sequence of the staircase: one step (or none) for each beat.
+///
+/// The child selects a step for a beat on the grid, then plays the
+/// sequence. A tap on the selected step of a beat clears the beat.
+class StepSequence {
+  StepSequence(int beats) : _steps = List<int?>.filled(beats, null);
+
+  List<int?> _steps;
+
+  /// The number of beats.
+  int get beats => _steps.length;
+
+  /// The step of [beat], or null for a silent beat.
+  int? stepAt(int beat) => _steps[beat];
+
+  /// True if no beat has a step.
+  bool get isEmpty => _steps.every((s) => s == null);
+
+  /// Sets the step of [beat]. If the beat has this step already, the beat
+  /// becomes silent. Returns the new step of the beat.
+  int? toggle(int beat, int step) {
+    final value = _steps[beat] == step ? null : step;
+    _steps[beat] = value;
+    return value;
+  }
+
+  /// Changes the number of beats. The first beats keep their steps.
+  void resize(int beats) {
+    _steps = [
+      for (var i = 0; i < beats; i++) i < _steps.length ? _steps[i] : null,
+    ];
+  }
+
+  /// Makes all the beats silent.
+  void clear() => _steps = List<int?>.filled(_steps.length, null);
+}

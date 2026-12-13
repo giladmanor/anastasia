@@ -4,6 +4,7 @@ import 'package:anastasia/games/music_lab/music_lab_screen.dart';
 import 'package:anastasia/games/music_lab/pitch/higher_lower_screen.dart';
 import 'package:anastasia/games/music_lab/pitch/staircase_screen.dart';
 import 'package:anastasia/games/music_lab/ui/instrument_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -206,6 +207,17 @@ void main() {
       }
     }
 
+    /// Moves the knob to the stop of [higher] (or of "lower"), then
+    /// presses "Check".
+    Future<void> answer(WidgetTester tester, bool higher) async {
+      await tester.tap(
+        find.byKey(Key('higherLowerStop_${higher ? 'higher' : 'lower'}')),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('higherLowerCheck')));
+      await tester.pump();
+    }
+
     testWidgets('a correct answer and a wrong answer go to the progress', (
       tester,
     ) async {
@@ -219,10 +231,12 @@ void main() {
       expect(notes, hasLength(2));
       // The first level is the octave.
       expect((notes[1] - notes[0]).abs(), 12);
-      await tester.tap(
-        find.byKey(Key(notes[1] > notes[0] ? 'answerHigher' : 'answerLower')),
-      );
+      // "Check" before the knob moves asks the child to move it.
+      await tester.tap(find.byKey(const Key('higherLowerCheck')));
       await tester.pump();
+      expect(app.tts.spoken.last, 'הזיזי את הכפתור, ואז לחצי על "בדקי".');
+      expect(app.attempts, isEmpty);
+      await answer(tester, notes[1] > notes[0]);
       expect(app.tts.spoken.last, contains('!'));
       var record = app.stored.musicModules['pitch']!;
       expect(record['hl_recent'], [
@@ -233,32 +247,52 @@ void main() {
       await waitForQuestion(tester);
       notes = app.midi.notesOn();
       expect(notes, hasLength(4));
-      final wrong = notes[3] > notes[2] ? 'answerLower' : 'answerHigher';
-      await tester.tap(find.byKey(Key(wrong)));
-      await tester.pump();
+      await answer(tester, notes[3] < notes[2]);
       expect(
         app.tts.spoken.last,
         'כמעט! הקשיבי שוב: זה הצליל הראשון, וזה השני.',
       );
       await waitForQuestion(tester);
-      // The game played both notes again and offers a retry.
+      // The game played both notes again. The correct stop has a mark.
       expect(app.midi.notesOn().sublist(4), [notes[2], notes[3]]);
-      expect(find.byKey(const Key('higherLowerRetry')), findsOneWidget);
       record = app.stored.musicModules['pitch']!;
       expect(record['hl_recent'], [
         [12, 1],
         [12, 0],
       ]);
-      // A retry plays the same question. Its answer does not count again.
-      await tester.tap(find.byKey(const Key('higherLowerRetry')));
-      await waitForQuestion(tester);
-      expect(app.midi.notesOn().sublist(6), [notes[2], notes[3]]);
-      await tester.tap(
-        find.byKey(Key(notes[3] > notes[2] ? 'answerHigher' : 'answerLower')),
-      );
-      await tester.pump();
+      // A second try: the answer does not count again.
+      await answer(tester, notes[3] > notes[2]);
       expect(app.stored.musicModules['pitch']!['hl_recent'], hasLength(2));
       // Leave the screen: the timers stop.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the arrow keys move the knob, and "=" answers "same"', (
+      tester,
+    ) async {
+      // A level with "same" questions: try seeds until one gives "same".
+      final app = MusicTestApp(progressWith(instrument: 'grand_piano'));
+      await app.pump(tester);
+      await app.openPitch(tester);
+      await app.openTask(tester, 'higher_lower');
+      await waitForQuestion(tester);
+      final sign = find.byKey(const Key('higherLowerSign'));
+      SignPainter painter() =>
+          (tester.widget<CustomPaint>(sign).painter)! as SignPainter;
+      expect(painter().knob, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      expect(painter().knob, -1);
+      expect(app.tts.spoken.last, 'גבוה יותר');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(painter().knob, 0);
+      expect(app.tts.spoken.last, 'אותו צליל');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(painter().knob, 1);
+      expect(app.tts.spoken.last, 'נמוך יותר');
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
     });

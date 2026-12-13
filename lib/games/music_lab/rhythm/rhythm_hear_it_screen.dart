@@ -195,6 +195,7 @@ class _RhythmHearItScreenState extends State<RhythmHearItScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.musicHearIt(g),
       session: session,
+      popIn: popIn,
       body: stage,
       buttons: [
         FeltButton(

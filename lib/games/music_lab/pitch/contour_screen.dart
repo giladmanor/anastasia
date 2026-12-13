@@ -63,7 +63,7 @@ class _ContourScreenState extends State<ContourScreen> with MusicTaskMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     startTask(
-      program: widget.instrument.midiProgram,
+      instrument: widget.instrument,
       onStart: () async {
         await say((l10n, g) => l10n.contourIntro(g));
         if (mounted) await _ask();
@@ -155,6 +155,7 @@ class _ContourScreenState extends State<ContourScreen> with MusicTaskMixin {
     return TaskScaffold(
       title: (l10n, g) => l10n.taskContour(g),
       session: session,
+      popIn: popIn,
       body: Center(child: _Dots(count: 3, sounding: _sounding)),
       buttons: [
         for (final (contour, label) in <(Contour, GenderedString)>[

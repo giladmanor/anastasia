@@ -176,6 +176,7 @@ class _EchoScreenState extends State<EchoScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.taskEcho(g),
       session: session,
+      popIn: popIn,
       top: Padding(
         padding: const EdgeInsets.only(top: 24),
         child: SizedBox(

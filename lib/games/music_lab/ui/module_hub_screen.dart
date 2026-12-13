@@ -317,7 +317,17 @@ class InstrumentChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.music_note_rounded),
+            if (instrument == null)
+              const Icon(Icons.music_note_rounded)
+            else
+              SizedBox.square(
+                dimension: 30,
+                child: Image.asset(
+                  instrument!.image,
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.music_note_rounded),
+                ),
+              ),
             const SizedBox(width: 6),
             instrument == null
                 ? ChildText((l10n, g) => l10n.instrumentChange(g), style: style)

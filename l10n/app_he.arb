@@ -2132,7 +2132,7 @@
       }
     }
   },
-  "higherLowerIntro": "{gender, select, male{הקשב לשני צלילים. הצליל השני גבוה יותר או נמוך יותר?} female{הקשיבי לשני צלילים. הצליל השני גבוה יותר או נמוך יותר?} other{הקשיבו לשני צלילים. הצליל השני גבוה יותר או נמוך יותר?}}",
+  "higherLowerIntro": "{gender, select, male{הקשב לשני צלילים. הזז את הכפתור: הצליל השני גבוה יותר, נמוך יותר, או אותו צליל?} female{הקשיבי לשני צלילים. הזיזי את הכפתור: הצליל השני גבוה יותר, נמוך יותר, או אותו צליל?} other{הקשיבו לשני צלילים. הזיזו את הכפתור: הצליל השני גבוה יותר, נמוך יותר, או אותו צליל?}}",
   "@higherLowerIntro": {
     "description": "Child text. The voice speaks it when 'Higher or lower?' opens.",
     "placeholders": {
@@ -2333,24 +2333,6 @@
       }
     }
   },
-  "taskSortAnimals": "{gender, select, male{סדר את החיות} female{סדרי את החיות} other{סדרו את החיות}}",
-  "@taskSortAnimals": {
-    "description": "Child text. The name of the task 'Sort the animals'.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "taskGoingUp": "{gender, select, male{מנגינה שעולה} female{מנגינה שעולה} other{מנגינה שעולה}}",
-  "@taskGoingUp": {
-    "description": "Child text. The name of the task 'Make a going-up tune'.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
   "contourIntro": "{gender, select, male{הקשב לשלושה צלילים. הם עולים, יורדים, או נשארים אותו דבר?} female{הקשיבי לשלושה צלילים. הם עולים, יורדים, או נשארים אותו דבר?} other{הקשיבו לשלושה צלילים. הם עולים, יורדים, או נשארים אותו דבר?}}",
   "@contourIntro": {
     "description": "Child text. The voice line when 'Up, down, or same?' opens.",
@@ -2387,18 +2369,9 @@
       }
     }
   },
-  "findNoteIntro": "{gender, select, male{הקשב לצליל שלי. מצא אותו על הסולם, ואז לחץ על 'זה הצליל!'.} female{הקשיבי לצליל שלי. מצאי אותו על הסולם, ואז לחצי על 'זה הצליל!'.} other{הקשיבו לצליל שלי. מצאו אותו על הסולם, ואז לחצו על 'זה הצליל!'.}}",
+  "findNoteIntro": "{gender, select, male{הקשב לצליל שלי. הקש על המדרגה שלו.} female{הקשיבי לצליל שלי. הקישי על המדרגה שלו.} other{הקשיבו לצליל שלי. הקישו על המדרגה שלו.}}",
   "@findNoteIntro": {
     "description": "Child text. The voice line when 'Find my note' opens.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "findNoteSubmit": "{gender, select, male{זה הצליל!} female{זה הצליל!} other{זה הצליל!}}",
-  "@findNoteSubmit": {
-    "description": "Child text. The button that gives the answer of 'Find my note'.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -2423,105 +2396,9 @@
       }
     }
   },
-  "sortIntro": "{gender, select, male{הקש על כל חיה כדי לשמוע אותה. אחר כך שים אותן בשורה, מהנמוכה לגבוהה.} female{הקישי על כל חיה כדי לשמוע אותה. אחר כך שימי אותן בשורה, מהנמוכה לגבוהה.} other{הקישו על כל חיה כדי לשמוע אותה. אחר כך שימו אותן בשורה, מהנמוכה לגבוהה.}}",
-  "@sortIntro": {
-    "description": "Child text. The voice line when 'Sort the animals' opens.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "sortLow": "{gender, select, male{נמוך} female{נמוך} other{נמוך}}",
-  "@sortLow": {
-    "description": "Child text. The label of the low end of the row in 'Sort the animals'.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "sortHigh": "{gender, select, male{גבוה} female{גבוה} other{גבוה}}",
-  "@sortHigh": {
-    "description": "Child text. The label of the high end of the row in 'Sort the animals'.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
   "musicDone": "{gender, select, male{סיימתי!} female{סיימתי!} other{סיימתי!}}",
   "@musicDone": {
     "description": "Child text. The button that gives the answer of a task.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "sortWrong": "{gender, select, male{כמעט! הקשב: כך החיות נשמעות, מהנמוכה לגבוהה.} female{כמעט! הקשיבי: כך החיות נשמעות, מהנמוכה לגבוהה.} other{כמעט! הקשיבו: כך החיות נשמעות, מהנמוכה לגבוהה.}}",
-  "@sortWrong": {
-    "description": "Child text. The voice line after a wrong order in 'Sort the animals'. Gentle.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "tuneIntro": "{gender, select, male{בנה מנגינה של {count} צלילים שעולה למעלה. הקש על המדרגות.} female{בני מנגינה של {count} צלילים שעולה למעלה. הקישי על המדרגות.} other{בנו מנגינה של {count} צלילים שעולה למעלה. הקישו על המדרגות.}}",
-  "@tuneIntro": {
-    "description": "Child text. The voice line when 'Make a going-up tune' opens.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "tunePlay": "{gender, select, male{המנגינה שלי} female{המנגינה שלי} other{המנגינה שלי}}",
-  "@tunePlay": {
-    "description": "Child text. The button that plays the tune of the child.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "tuneUndo": "{gender, select, male{מחק צליל} female{מחקי צליל} other{מחקו צליל}}",
-  "@tuneUndo": {
-    "description": "Child text. The button that removes the last sound of the tune.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "tuneNotFull": "{gender, select, male{עוד {count} צלילים.} female{עוד {count} צלילים.} other{עוד {count} צלילים.}}",
-  "@tuneNotFull": {
-    "description": "Child text. The voice line when the tune is not full yet.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "tuneWrong": "{gender, select, male{כמעט! כאן המנגינה לא עולה. נסה צליל גבוה יותר.} female{כמעט! כאן המנגינה לא עולה. נסי צליל גבוה יותר.} other{כמעט! כאן המנגינה לא עולה. נסו צליל גבוה יותר.}}",
-  "@tuneWrong": {
-    "description": "Child text. The voice line when a note of the tune does not go up. Gentle.",
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "tuneCorrect": "{gender, select, male{איזו מנגינה שעולה! יפה מאוד!} female{איזו מנגינה שעולה! יפה מאוד!} other{איזו מנגינה שעולה! יפה מאוד!}}",
-  "@tuneCorrect": {
-    "description": "Child text. The voice line when the tune goes up.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -2933,6 +2810,219 @@
   "musicListenAgain": "{gender, select, male{כמעט! הקשב שוב, ונסה עוד פעם.} female{כמעט! הקשיבי שוב, ונסי עוד פעם.} other{כמעט! הקשיבו שוב, ונסו עוד פעם.}}",
   "@musicListenAgain": {
     "description": "Child text. A general voice line after a wrong answer. The game plays the sounds again. Gentle, never negative.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "staircaseSequenceHint": "{gender, select, male{הקש על משבצת בכל עמודה כדי לבחור צליל. אחר כך לחץ על \"נגן\".} female{הקישי על משבצת בכל עמודה כדי לבחור צליל. אחר כך לחצי על \"נגני\".} other{הקישו על משבצת בכל עמודה כדי לבחור צליל. אחר כך לחצו על \"נגנו\".}}",
+  "@staircaseSequenceHint": {
+    "description": "Child text. The voice line that explains the step sequence of the staircase.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sequencePlay": "{gender, select, male{נגן} female{נגני} other{נגנו}}",
+  "@sequencePlay": {
+    "description": "Child text. The button that plays the step sequence of the staircase.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sequenceStop": "{gender, select, male{עצור} female{עצרי} other{עצרו}}",
+  "@sequenceStop": {
+    "description": "Child text. The button that stops the step sequence.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sequenceClear": "{gender, select, male{נקה} female{נקי} other{נקו}}",
+  "@sequenceClear": {
+    "description": "Child text. The button that clears the step sequence.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sequenceBeats": "{gender, select, male{{count} פעמות} female{{count} פעמות} other{{count} פעמות}}",
+  "@sequenceBeats": {
+    "description": "Child text. The button that changes the number of beats of the step sequence.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sequenceEmpty": "{gender, select, male{קודם בחר צלילים בטבלה.} female{קודם בחרי צלילים בטבלה.} other{קודם בחרו צלילים בטבלה.}}",
+  "@sequenceEmpty": {
+    "description": "Child text. The voice line when the child plays an empty step sequence.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "higherLowerSame": "{gender, select, male{אותו צליל} female{אותו צליל} other{אותו צליל}}",
+  "@higherLowerSame": {
+    "description": "Child text. The answer of \"Higher or lower?\" when the two notes are the same.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "higherLowerCheck": "{gender, select, male{בדוק} female{בדקי} other{בדקו}}",
+  "@higherLowerCheck": {
+    "description": "Child text. The button that gives the answer of \"Higher or lower?\".",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "higherLowerMoveKnob": "{gender, select, male{הזז את הכפתור, ואז לחץ על \"בדוק\".} female{הזיזי את הכפתור, ואז לחצי על \"בדקי\".} other{הזיזו את הכפתור, ואז לחצו על \"בדקו\".}}",
+  "@higherLowerMoveKnob": {
+    "description": "Child text. The voice line when the child presses \"Check\" before moving the knob.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSameTune": "{gender, select, male{אותה מנגינה?} female{אותה מנגינה?} other{אותה מנגינה?}}",
+  "@taskSameTune": {
+    "description": "Child text. The name of the task \"Same tune?\".",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameTuneIntro": "{gender, select, male{הקשב לשתי מנגינות. הן אותו דבר, או שצליל אחד השתנה?} female{הקשיבי לשתי מנגינות. הן אותו דבר, או שצליל אחד השתנה?} other{הקשיבו לשתי מנגינות. הן אותו דבר, או שצליל אחד השתנה?}}",
+  "@sameTuneIntro": {
+    "description": "Child text. The voice line at the start of \"Same tune?\".",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameTuneSame": "{gender, select, male{אותו דבר} female{אותו דבר} other{אותו דבר}}",
+  "@sameTuneSame": {
+    "description": "Child text. The answer \"the same\" of \"Same tune?\".",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameTuneDifferent": "{gender, select, male{שונה} female{שונה} other{שונה}}",
+  "@sameTuneDifferent": {
+    "description": "Child text. The answer \"different\" of \"Same tune?\".",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameTuneWrongSame": "{gender, select, male{כמעט! הן אותו דבר. הקשב שוב.} female{כמעט! הן אותו דבר. הקשיבי שוב.} other{כמעט! הן אותו דבר. הקשיבו שוב.}}",
+  "@sameTuneWrongSame": {
+    "description": "Child text. The voice line after a wrong answer when the tunes are the same.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameTuneWrongDifferent": "{gender, select, male{כמעט! צליל אחד השתנה. הקשב שוב.} female{כמעט! צליל אחד השתנה. הקשיבי שוב.} other{כמעט! צליל אחד השתנה. הקשיבו שוב.}}",
+  "@sameTuneWrongDifferent": {
+    "description": "Child text. The voice line after a wrong answer when one note changed.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskTuneMemory": "{gender, select, male{נגן אחריי} female{נגני אחריי} other{נגנו אחריי}}",
+  "@taskTuneMemory": {
+    "description": "Child text. The name of the memory game of the pitch module.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryIntro": "{gender, select, male{הקשב למנגינה, ואז נגן אותה אחריי על העיגול.} female{הקשיבי למנגינה, ואז נגני אותה אחריי על העיגול.} other{הקשיבו למנגינה, ואז נגנו אותה אחריי על העיגול.}}",
+  "@memoryIntro": {
+    "description": "Child text. The voice line at the start of the memory game.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryYourTurn": "{gender, select, male{עכשיו תורך!} female{עכשיו תורך!} other{עכשיו תורכם!}}",
+  "@memoryYourTurn": {
+    "description": "Child text. The voice line when the child can play back the tune.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryWrong": "{gender, select, male{כמעט! הקשב שוב.} female{כמעט! הקשיבי שוב.} other{כמעט! הקשיבו שוב.}}",
+  "@memoryWrong": {
+    "description": "Child text. The voice line after a wrong note in the memory game.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryLonger": "{gender, select, male{כל הכבוד! עכשיו מנגינה ארוכה יותר.} female{כל הכבוד! עכשיו מנגינה ארוכה יותר.} other{כל הכבוד! עכשיו מנגינה ארוכה יותר.}}",
+  "@memoryLonger": {
+    "description": "Child text. The voice line when the memory game plays more notes.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryTuneDone": "{gender, select, male{יפה! זה מתוך: {name}.} female{יפה! זה מתוך: {name}.} other{יפה! זה מתוך: {name}.}}",
+  "@memoryTuneDone": {
+    "description": "Child text. The voice line after the child plays a full tune. The name is the name of the tune.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tuneUndo": "{gender, select, male{מחק צליל} female{מחקי צליל} other{מחקו צליל}}",
+  "@tuneUndo": {
+    "description": "Child text. The button that removes the last sound of the tune.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "tunePlay": "{gender, select, male{המנגינה שלי} female{המנגינה שלי} other{המנגינה שלי}}",
+  "@tunePlay": {
+    "description": "Child text. The button that plays the tune of the child.",
     "placeholders": {
       "gender": {
         "type": "String"

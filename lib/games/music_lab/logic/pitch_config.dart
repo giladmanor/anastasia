@@ -15,6 +15,9 @@ class StaircaseConfig {
     this.giantLeap = 12,
     this.velocity = 96,
     this.noteMs = 600,
+    this.sequenceBeats = const [4, 8, 16],
+    this.defaultBeats = 8,
+    this.sequenceBpm = 100,
   });
 
   /// The notes of the steps, the lowest first.
@@ -24,6 +27,15 @@ class StaircaseConfig {
   final int giantLeap;
   final int velocity;
   final int noteMs;
+
+  /// The lengths of the step sequence that the child can select, in beats.
+  final List<int> sequenceBeats;
+
+  /// The length of a new step sequence. One of [sequenceBeats].
+  final int defaultBeats;
+
+  /// The tempo of the step sequence, in beats for each minute.
+  final int sequenceBpm;
 }
 
 /// The settings of "Higher or lower?" ("Show it").
@@ -37,7 +49,16 @@ class HigherLowerConfig {
     this.gapMs = 300,
     this.baseLow = 55,
     this.baseHigh = 72,
+    this.sameFrom = 1,
+    this.samePercent = 25,
   });
+
+  /// The first difficulty (an index into [intervals]) that can ask a
+  /// question with the same note two times ("=").
+  final int sameFrom;
+
+  /// From [sameFrom], the percent of the questions with the same note.
+  final int samePercent;
 
   /// The intervals in semitones, from the easiest to the hardest.
   final List<int> intervals;
@@ -92,6 +113,65 @@ class PitchHearItConfig {
   final List<int> song;
 }
 
+/// One difficulty of "Same tune?": the number of notes and the size of
+/// the change.
+class SameTuneStep {
+  const SameTuneStep(this.notes, this.change);
+
+  /// The number of notes of the tune.
+  final int notes;
+
+  /// The semitones that the changed note moves.
+  final int change;
+}
+
+/// One well-known tune of the memory game. The data gives the source and
+/// the reason that the tune is in the public domain.
+class MemoryTune {
+  const MemoryTune({
+    required this.id,
+    required this.name,
+    required this.notes,
+    required this.source,
+    required this.publicDomain,
+  });
+
+  final String id;
+
+  /// The Hebrew name.
+  final String name;
+
+  /// The MIDI notes. Each note is one of [MemoryConfig.fields].
+  final List<int> notes;
+  final String source;
+  final String publicDomain;
+}
+
+/// The settings of the memory game ("Play it back").
+class MemoryConfig {
+  const MemoryConfig({
+    this.fields = const [60, 62, 64, 65, 67, 69, 71, 72],
+    this.lengths = const [3, 4, 5, 6, 7, 8],
+    this.stepUpAfter = 2,
+    this.stepDownAfter = 2,
+    this.noteMs = 450,
+    this.gapMs = 120,
+    this.tunes = const [],
+  });
+
+  /// The notes of the tone fields. The first note is the center field. The
+  /// other notes go around the circle, the lowest first.
+  final List<int> fields;
+
+  /// The number of notes to remember, from the easiest to the hardest.
+  final List<int> lengths;
+  final int stepUpAfter;
+  final int stepDownAfter;
+  final int noteMs;
+  final int gapMs;
+  final List<MemoryTune> tunes;
+}
+
 /// The settings of the other "Show it" tasks.
 class PitchTasksConfig {
   const PitchTasksConfig({
@@ -101,8 +181,9 @@ class PitchTasksConfig {
     this.noteMs = 600,
     this.gapMs = 150,
     this.findChoices = const [3, 5, 8],
-    this.sortGaps = const [7, 4, 2],
-    this.tuneNotes = 4,
+    this.sameTune = const [SameTuneStep(3, 7), SameTuneStep(4, 4)],
+    this.sameTunePercent = 40,
+    this.memory = const MemoryConfig(),
   });
 
   /// The correct answers in a row that make a task harder.
@@ -121,12 +202,14 @@ class PitchTasksConfig {
   /// the easiest to the hardest.
   final List<int> findChoices;
 
-  /// "Sort the animals": the smallest interval between two animals, from
-  /// the easiest to the hardest.
-  final List<int> sortGaps;
+  /// "Same tune?": the difficulties, from the easiest to the hardest.
+  final List<SameTuneStep> sameTune;
 
-  /// "Make a going-up tune": the number of notes.
-  final int tuneNotes;
+  /// "Same tune?": the percent of the questions with the same tune.
+  final int sameTunePercent;
+
+  /// The memory game.
+  final MemoryConfig memory;
 }
 
 /// All the settings of the pitch module.
@@ -187,12 +270,38 @@ class PitchConfig {
       final leap = readInt(s, 'giant_leap', where, errors, min: 1, max: 24);
       final velocity = readInt(s, 'velocity', where, errors, min: 1, max: 127);
       final noteMs = readInt(s, 'note_ms', where, errors, min: 50, max: 5000);
+      final beats = s['sequence_beats'];
+      List<int>? beatList;
+      if (beats is! YamlList ||
+          beats.isEmpty ||
+          beats.any((v) => v is! int || v < 2 || v > 32)) {
+        errors.add('$where: "sequence_beats" must be a list of 2 to 32 beats');
+      } else {
+        beatList = List.unmodifiable([for (final v in beats) v as int]);
+      }
+      final defaultBeats = readInt(
+        s,
+        'default_beats',
+        where,
+        errors,
+        min: 2,
+        max: 32,
+      );
+      if (beatList != null &&
+          defaultBeats != null &&
+          !beatList.contains(defaultBeats)) {
+        errors.add('$where: "default_beats" must be in "sequence_beats"');
+      }
+      final bpm = readInt(s, 'sequence_bpm', where, errors, min: 40, max: 200);
       if (errors.length == before) {
         staircase = StaircaseConfig(
           steps: List.unmodifiable(steps!),
           giantLeap: leap!,
           velocity: velocity!,
           noteMs: noteMs!,
+          sequenceBeats: beatList!,
+          defaultBeats: defaultBeats!,
+          sequenceBpm: bpm!,
         );
       }
     }
@@ -234,6 +343,11 @@ class PitchConfig {
       if (low != null && high != null && high < low) {
         errors.add('$where: "base_high" must not be lower than "base_low"');
       }
+      final sameFrom = readInt(h, 'same_from', where, errors, max: 20);
+      if (sameFrom != null && list != null && sameFrom >= list.length) {
+        errors.add('$where: "same_from" must be an index into "intervals"');
+      }
+      final samePercent = readInt(h, 'same_percent', where, errors, max: 90);
       if (errors.length == before) {
         higherLower = HigherLowerConfig(
           intervals: List.unmodifiable(list!),
@@ -244,6 +358,8 @@ class PitchConfig {
           gapMs: gapMs!,
           baseLow: low!,
           baseHigh: high!,
+          sameFrom: sameFrom!,
+          samePercent: samePercent!,
         );
       }
     }
@@ -328,8 +444,31 @@ class PitchConfig {
       if (choices != null && choices.any((c) => c < 2)) {
         errors.add('$where: "find_choices" must be 2 or more');
       }
-      final gaps = ladder(t, 'sort_gaps', where, 12);
-      final tune = readInt(t, 'tune_notes', where, errors, min: 2, max: 8);
+      final sameTune = <SameTuneStep>[];
+      final steps = t['same_tune'];
+      if (steps is! YamlList || steps.isEmpty) {
+        errors.add('$where: "same_tune" must be a list of steps');
+      } else {
+        for (var i = 0; i < steps.length; i++) {
+          final step = steps[i];
+          final stepWhere = '$where, same_tune ${i + 1}';
+          if (step is! YamlMap) {
+            errors.add('$stepWhere: a step must be a map');
+            continue;
+          }
+          final n = readInt(step, 'notes', stepWhere, errors, min: 2, max: 8);
+          final c = readInt(step, 'change', stepWhere, errors, min: 1, max: 12);
+          if (n != null && c != null) sameTune.add(SameTuneStep(n, c));
+        }
+      }
+      final samePercent = readInt(
+        t,
+        'same_tune_percent',
+        where,
+        errors,
+        max: 90,
+      );
+      final memory = _memory(t['memory'], '$where, memory', errors, notes);
       if (errors.length == before) {
         tasks = PitchTasksConfig(
           stepUpAfter: up!,
@@ -338,8 +477,9 @@ class PitchConfig {
           noteMs: noteMs!,
           gapMs: gapMs!,
           findChoices: choices!,
-          sortGaps: gaps!,
-          tuneNotes: tune!,
+          sameTune: List.unmodifiable(sameTune),
+          sameTunePercent: samePercent!,
+          memory: memory!,
         );
       }
     }
@@ -351,6 +491,100 @@ class PitchConfig {
       mastery: mastery!,
       hearIt: hearIt!,
       tasks: tasks!,
+    );
+  }
+
+  static MemoryConfig? _memory(
+    Object? value,
+    String where,
+    List<String> errors,
+    List<int>? Function(YamlMap map, String key, String where) notes,
+  ) {
+    if (value is! YamlMap) {
+      errors.add('$where: "memory" must be a map');
+      return null;
+    }
+    final before = errors.length;
+    final fields = notes(value, 'fields', where);
+    if (fields != null && fields.toSet().length != fields.length) {
+      errors.add('$where: each note of "fields" must be different');
+    }
+    final lengths = value['lengths'];
+    List<int>? lengthList;
+    if (lengths is! YamlList ||
+        lengths.isEmpty ||
+        lengths.any((v) => v is! int || v < 1 || v > 32)) {
+      errors.add('$where: "lengths" must be a list of 1 to 32 notes');
+    } else {
+      lengthList = [for (final v in lengths) v as int];
+      for (var i = 1; i < lengthList.length; i++) {
+        if (lengthList[i] <= lengthList[i - 1]) {
+          errors.add('$where: "lengths" must go up');
+          break;
+        }
+      }
+    }
+    final up = readInt(value, 'step_up_after', where, errors, min: 1, max: 20);
+    final down = readInt(
+      value,
+      'step_down_after',
+      where,
+      errors,
+      min: 1,
+      max: 20,
+    );
+    final noteMs = readInt(value, 'note_ms', where, errors, min: 50, max: 5000);
+    final gapMs = readInt(value, 'gap_ms', where, errors, max: 5000);
+    final tunes = <MemoryTune>[];
+    final list = value['tunes'];
+    if (list is! YamlList || list.isEmpty) {
+      errors.add('$where: "tunes" must be a list of tunes');
+    } else {
+      for (var i = 0; i < list.length; i++) {
+        final tuneWhere = '$where, tune ${i + 1}';
+        final entry = list[i];
+        if (entry is! YamlMap) {
+          errors.add('$tuneWhere: a tune must be a map');
+          continue;
+        }
+        final tuneBefore = errors.length;
+        final id = readId(entry, tuneWhere, errors);
+        final name = readText(entry, 'name', tuneWhere, errors);
+        final source = readText(entry, 'source', tuneWhere, errors);
+        final pd = readText(entry, 'public_domain', tuneWhere, errors);
+        final tuneNotes = notes(entry, 'notes', tuneWhere);
+        if (tuneNotes != null && fields != null) {
+          if (tuneNotes.any((n) => !fields.contains(n))) {
+            errors.add('$tuneWhere: each note must be one of "fields"');
+          }
+          if (lengthList != null && tuneNotes.length < lengthList.last) {
+            errors.add(
+              '$tuneWhere: the tune must have ${lengthList.last} notes or '
+              'more (the longest of "lengths")',
+            );
+          }
+        }
+        if (errors.length != tuneBefore) continue;
+        tunes.add(
+          MemoryTune(
+            id: id!,
+            name: name!,
+            notes: List.unmodifiable(tuneNotes!),
+            source: source!,
+            publicDomain: pd!,
+          ),
+        );
+      }
+    }
+    if (errors.length != before) return null;
+    return MemoryConfig(
+      fields: List.unmodifiable(fields!),
+      lengths: List.unmodifiable(lengthList!),
+      stepUpAfter: up!,
+      stepDownAfter: down!,
+      noteMs: noteMs!,
+      gapMs: gapMs!,
+      tunes: List.unmodifiable(tunes),
     );
   }
 }

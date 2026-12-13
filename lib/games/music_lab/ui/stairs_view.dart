@@ -29,6 +29,7 @@ class StairsView extends StatelessWidget {
     this.enabled,
     this.highlight,
     this.labels = const {},
+    this.marks = const {},
   });
 
   final int stepCount;
@@ -46,6 +47,9 @@ class StairsView extends StatelessWidget {
 
   /// A short text on a step (for example the order of the notes of a tune).
   final Map<int, String> labels;
+
+  /// An icon on a step (for example an arrow that points to the target).
+  final Map<int, IconData> marks;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +95,14 @@ class StairsView extends StatelessWidget {
                         color: stairColors[i % stairColors.length],
                         elevation: i == pos ? 3 : 1.5,
                         child: Center(
-                          child: labels[i] == null
+                          child: marks[i] != null
+                              ? Icon(
+                                  marks[i],
+                                  key: Key('stairsMark_$i'),
+                                  size: (width * 0.6).clamp(24.0, 72.0),
+                                  color: const Color(0xFF3B2232),
+                                )
+                              : labels[i] == null
                               ? const SizedBox.expand()
                               : Text(labels[i]!, style: textStyle),
                         ),

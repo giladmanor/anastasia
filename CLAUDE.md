@@ -146,8 +146,9 @@ The music lab (game 2, brief 13.2), phases 1 to 3:
   patterns, the calibration, and the mastery rule).
 - `lib/games/music_lab/logic/` (pure Dart): `InstrumentLibrary.parse` (refuses the GM families 13
   and 16 and program 128 Gunshot), `MusicGraph` (parse, states, missing parents, suggestions),
-  `PitchConfig`, `octaveShiftInto`, `Staircase`, `HigherLowerTask` (adaptive), `PitchRecord`
-  (the mastery rule), `pitch_tasks.dart` (contour, find, sort, tune), `AdaptiveLadder`,
+  `PitchConfig`, `octaveShiftInto`, `Staircase`, `StepSequence`, `HigherLowerTask` (adaptive,
+  with "same"), `PitchRecord` (the mastery rule), `pitch_tasks.dart` (contour, find, same tune,
+  memory), `AdaptiveLadder`,
   `RhythmConfig`, `rhythm.dart` (patterns, `scoreBeatTaps`, `scoreEcho`, `calibrationOffset`,
   the questions, `BeatGrid`), `RhythmRecord`. Each parser gives all the errors in one
   `MusicDataException`.
@@ -155,7 +156,8 @@ The music lab (game 2, brief 13.2), phases 1 to 3:
   `ui/instrument_picker.dart` (two steps), `ui/module_hub_screen.dart` (the three activities
   and the task list of a module), `ui/task_kit.dart` (`MusicTaskMixin`, `FeltButton`,
   `TaskScaffold`), `ui/felt_creatures.dart` (painted animals), `ui/stairs_view.dart`,
-  `pitch/` (Hear it, the staircase, five tasks), `rhythm/` (Hear it, the Beat Grid, five tasks,
+  `pitch/` (Hear it, the staircase with a step sequence, five tasks), `rhythm/` (Hear it, the
+  Beat Grid, five tasks,
   the calibration; `RhythmTaskMixin` runs timed events), `ui/note_player.dart` (notes with a
   length, cancellable sequences). `MusicLabScope` gives the data, the clock, and the latency
   store (tests give the data from the files, a `FunctionMusicClock` on the fake time, and a
@@ -177,9 +179,26 @@ The music lab (game 2, brief 13.2), phases 1 to 3:
   that each instrument of the data is in the SoundFont. Do not commit a file larger than about
   30 MB.
 - Progress format 4: `music_modules` (one record for each module) and `music_instrument`.
+- The pitch tasks are `higher_lower`, `contour`, `find_note`, `same_tune`, and `tune_memory`.
+  The old task keys `sort_animals` and `going_up` can stay in `task_levels`. The game does not
+  read them.
+- Instrument pictures: `assets/instruments/` (CC0 drawings from FreeSVG, 1x and `2.0x/`,
+  `LICENSES.md`). Each family and the drums have an `image` in `instruments.yaml`. An
+  instrument without an `image` shows the picture of its family. `ui/instrument_pop_in.dart`:
+  `InstrumentCard`, `InstrumentPopInController`, and `InstrumentPopIn` (the picture of the
+  instrument that sounds slides in from the side and stays while the notes continue).
+  `MusicTaskMixin` sets it up: `NotePlayer.onNote` calls it for each note, `setLook` sets the
+  picture of a channel, `TaskScaffold(popIn: popIn)` shows it. The card is 240 x 240 (the
+  `2.0x/` pictures keep it sharp). It shows in the top-left corner, below the app bar. The Beat
+  Grid uses `popInEdge: InstrumentPopInEdge.bottom`, and `TaskScaffold` keeps the width of the
+  card free at the two ends of the button row.
+- The star chip of a task (`MusicStarChip` in `TaskScaffold`) opens the star store with the
+  progress object of the session (source `music_lab`), as in cross math.
+- Design principle (brief 13.2.1): the lab teaches how to make music on a computer. The
+  music-making screen (instrument by instrument, track by track) is a memento, not built now.
 - `test/support/music_test_app.dart` has the shared test app of the music lab and `pumpUntil`.
-- Not done yet: Timbre, Dynamics, Melody, Harmony, Form, the capstone, the family pictures, the
-  test on the Tab A9+ (the sound, the latency, and the tap timing).
+- Not done yet: Timbre, Dynamics, Melody, Harmony, Form, the capstone, the music-making screen,
+  the test on the Tab A9+ (the sound, the latency, and the tap timing).
 
 ## Mementos
 

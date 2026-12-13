@@ -11,6 +11,12 @@ staircase:
   velocity: 96
   # The length of each note, in milliseconds.
   note_ms: 600
+  # The step sequence: the child selects one step (or none) for each beat,
+  # then plays the sequence. The child can select one of these lengths.
+  sequence_beats: [4, 8, 16]
+  default_beats: 8
+  # The tempo of the sequence, in beats for each minute.
+  sequence_bpm: 100
 
 # "Show it": "Higher or lower?".
 higher_lower:
@@ -31,6 +37,11 @@ higher_lower:
   # the instrument.
   base_low: 55
   base_high: 72
+  # From this difficulty (an index into "intervals", 0 is the octave), some
+  # questions play the same note two times. The answer is "=".
+  same_from: 1
+  # The percent of the questions with the same note, from "same_from".
+  same_percent: 25
 
 # The mastery rule of the module.
 mastery:
@@ -68,8 +79,64 @@ tasks:
   # "Find my note" (level 2): the number of steps that the child can select,
   # from the easiest to the hardest.
   find_choices: [3, 5, 8]
-  # "Sort the animals" (level 2): the smallest interval between two animals,
-  # from the easiest to the hardest.
-  sort_gaps: [7, 4, 2]
-  # "Make a going-up tune" (level 3): the number of notes.
-  tune_notes: 4
+  # "Same tune?" (level 2): the game plays a short tune two times. The
+  # second time, one note can change. The child answers "same" or
+  # "different". The steps go from the easiest to the hardest: the number of
+  # notes and the semitones of the change.
+  same_tune:
+    - {notes: 3, change: 7}
+    - {notes: 3, change: 4}
+    - {notes: 4, change: 3}
+    - {notes: 4, change: 2}
+    - {notes: 5, change: 1}
+  # The percent of the questions where the two tunes are the same.
+  same_tune_percent: 40
+  # "Play it back" (level 3): a memory game on a circle of tone fields. The
+  # game plays the start of a well-known tune. The child plays it back.
+  memory:
+    # The notes of the tone fields (C major). The first note is the center
+    # field. The other notes go around the circle, the lowest first. The
+    # game moves all the notes by octaves into the range of the instrument.
+    fields: [60, 62, 64, 65, 67, 69, 71, 72]
+    # The number of notes to play back, from the easiest to the hardest.
+    lengths: [3, 4, 5, 6, 7, 8]
+    # The length goes one step up after this number of correct tunes in a
+    # row, and one step down after this number of misses in a row.
+    step_up_after: 2
+    step_down_after: 2
+    note_ms: 450
+    gap_ms: 120
+    # Only tunes in the public domain. Each tune gives its source and the
+    # reason. There is no Hebrew song yet: we did not confirm the public
+    # domain status of a Hebrew children's song.
+    tunes:
+      - id: twinkle
+        name: כוכב קטן
+        notes: [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60]
+        source: >-
+          "Ah! vous dirai-je, maman", a French melody printed in 1761. The
+          English words "Twinkle, Twinkle, Little Star" are by Jane Taylor
+          (1806).
+        public_domain: The melody is from the 18th century. No copyright.
+      - id: frere_jacques
+        name: אחינו יעקב
+        notes: [60, 62, 64, 60, 60, 62, 64, 60, 64, 65, 67, 64, 65, 67]
+        source: >-
+          "Frère Jacques", a traditional French round. The first printed
+          copy is from about 1780.
+        public_domain: A traditional melody from the 18th century.
+      - id: ode_to_joy
+        name: האודה לשמחה
+        notes: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62]
+        source: >-
+          "Ode to Joy", the theme of the last part of the 9th symphony of
+          Ludwig van Beethoven (1824).
+        public_domain: Beethoven died in 1827. No copyright.
+      - id: mary_lamb
+        name: הכבשה של מרי
+        notes: [64, 62, 60, 62, 64, 64, 64, 62, 62, 62, 64, 67, 67]
+        source: >-
+          "Mary Had a Little Lamb". The words are by Sarah Josepha Hale
+          (1830). The melody is a traditional American tune of the 19th
+          century.
+        public_domain: A melody from the 19th century. No copyright.

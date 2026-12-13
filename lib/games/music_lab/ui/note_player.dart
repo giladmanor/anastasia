@@ -17,8 +17,13 @@ class NotePlayer {
   int _token = 0;
   int _sequence = 0;
 
+  /// Called when a note starts, for example to show the picture of the
+  /// instrument.
+  void Function(int channel, Duration length)? onNote;
+
   /// Plays one note for [length].
   void play(int channel, int key, int velocity, Duration length) {
+    onNote?.call(channel, length);
     final token = ++_token;
     _latest[(channel, key)] = token;
     midi.noteOn(channel, key, velocity);

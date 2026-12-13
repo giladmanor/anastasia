@@ -8,8 +8,10 @@ import 'instrument_library.dart';
 import 'pitch_config.dart';
 import 'transpose.dart';
 
-/// The answer of the child: the second note is higher or lower.
-enum PitchDirection { higher, lower }
+/// The answer of the child: the second note is higher, lower, or the
+/// same. On the screen: first "<" second (higher), first ">" second
+/// (lower), first "=" second (same).
+enum PitchDirection { higher, lower, same }
 
 /// One question: two notes.
 class HigherLowerQuestion {
@@ -20,8 +22,11 @@ class HigherLowerQuestion {
 
   int get interval => (second - first).abs();
 
-  PitchDirection get answer =>
-      second > first ? PitchDirection.higher : PitchDirection.lower;
+  PitchDirection get answer => second > first
+      ? PitchDirection.higher
+      : second < first
+      ? PitchDirection.lower
+      : PitchDirection.same;
 }
 
 /// The result of one answer.
@@ -73,11 +78,18 @@ class HigherLowerTask {
   int get interval => config.intervals[level];
 
   /// Makes a new question at the current difficulty. Both notes are in the
-  /// range of the instrument.
+  /// range of the instrument. From [HigherLowerConfig.sameFrom], some
+  /// questions play the same note two times.
   HigherLowerQuestion next() {
     final up = _random.nextBool();
     final span = config.baseHigh - config.baseLow;
     final first = config.baseLow + (span > 0 ? _random.nextInt(span + 1) : 0);
+    if (level >= config.sameFrom && _random.nextInt(100) < config.samePercent) {
+      final note = first.clamp(instrument.low, instrument.high);
+      final shift = octaveShiftInto([first], instrument.low, instrument.high);
+      final same = shift == null ? note : first + shift;
+      return HigherLowerQuestion(same, same);
+    }
     final second = up ? first + interval : first - interval;
     final shift = octaveShiftInto(
       [first, second],

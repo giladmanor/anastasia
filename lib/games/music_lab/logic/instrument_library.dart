@@ -21,6 +21,29 @@ const int gunshotProgram = 128;
 /// octave.
 const int minInstrumentSpan = 12;
 
+/// The folder of the instrument pictures (1x files, with `2.0x/` files).
+const String instrumentPicturesDir = 'assets/instruments/';
+
+/// Reads the optional or required `image` value: a PNG file name in
+/// [instrumentPicturesDir], for example `trumpet.png`.
+String? _readImage(
+  YamlMap map,
+  String where,
+  List<String> errors, {
+  required bool required,
+}) {
+  final value = map['image'];
+  if (value == null) {
+    if (required) errors.add('$where: "image" is missing');
+    return null;
+  }
+  if (value is! String || !RegExp(r'^[a-z0-9_]+\.png$').hasMatch(value)) {
+    errors.add('$where: "image" must be a PNG file name, for example a.png');
+    return null;
+  }
+  return value;
+}
+
 /// One instrument.
 class Instrument {
   const Instrument({
@@ -30,6 +53,7 @@ class Instrument {
     required this.program,
     required this.low,
     required this.high,
+    this.image = '',
   });
 
   final String id;
@@ -37,6 +61,10 @@ class Instrument {
   /// The Hebrew name. The voice speaks it.
   final String name;
   final String familyId;
+
+  /// The asset path of the picture. The picture of the family if the
+  /// instrument has no picture of its own.
+  final String image;
 
   /// The General MIDI program, 1-based (1 to 128), as in the data.
   final int program;
@@ -59,7 +87,11 @@ class InstrumentFamily {
     required this.gmFamily,
     required this.color,
     required this.instruments,
+    this.image = '',
   });
+
+  /// The asset path of the picture of the family.
+  final String image;
 
   final String id;
 
@@ -94,7 +126,11 @@ class DrumFamily {
     required this.name,
     required this.color,
     required this.kits,
+    this.image = '',
   });
+
+  /// The asset path of the picture of the drum kit.
+  final String image;
 
   final String id;
   final String name;
@@ -176,6 +212,7 @@ class InstrumentLibrary {
           errors.add('$where: the GM family $gm is not permitted');
         }
         final color = readColor(entry, where, errors);
+        final familyImage = _readImage(entry, where, errors, required: true);
         final instruments = <Instrument>[];
         final items = entry['instruments'];
         if (items is! YamlList || items.isEmpty) {
@@ -187,6 +224,7 @@ class InstrumentLibrary {
               '$where, instrument ${i + 1}',
               id ?? '',
               gm,
+              familyImage == null ? '' : '$instrumentPicturesDir$familyImage',
               errors,
               checkUnique,
             );
@@ -201,6 +239,7 @@ class InstrumentLibrary {
             gmFamily: gm!,
             color: color!,
             instruments: List.unmodifiable(instruments),
+            image: '$instrumentPicturesDir$familyImage',
           ),
         );
       }
@@ -218,6 +257,7 @@ class InstrumentLibrary {
         checkUnique(id, where);
         final drumName = readText(drumMap, 'name', where, errors);
         final color = readColor(drumMap, where, errors);
+        final drumImage = _readImage(drumMap, where, errors, required: true);
         final kits = <DrumKit>[];
         final items = drumMap['kits'];
         if (items is! YamlList || items.isEmpty) {
@@ -252,6 +292,7 @@ class InstrumentLibrary {
             name: drumName!,
             color: color!,
             kits: List.unmodifiable(kits),
+            image: '$instrumentPicturesDir$drumImage',
           );
         }
       }
@@ -266,6 +307,7 @@ class InstrumentLibrary {
     String where,
     String familyId,
     int? gmFamily,
+    String familyImage,
     List<String> errors,
     void Function(String? id, String where) checkUnique,
   ) {
@@ -277,6 +319,7 @@ class InstrumentLibrary {
     final id = readId(entry, where, errors);
     checkUnique(id, where);
     final name = readText(entry, 'name', where, errors);
+    final image = _readImage(entry, where, errors, required: false);
     final program = readInt(entry, 'program', where, errors, min: 1, max: 128);
     if (program != null) {
       if (program == gunshotProgram) {
@@ -312,6 +355,7 @@ class InstrumentLibrary {
       program: program!,
       low: low!,
       high: high!,
+      image: image == null ? familyImage : '$instrumentPicturesDir$image',
     );
   }
 }

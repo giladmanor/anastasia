@@ -135,6 +135,7 @@ class _BlocksScreenState extends State<BlocksScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.taskBlocks(g),
       session: session,
+      popIn: popIn,
       body: Center(
         child: q == null
             ? const SizedBox.shrink()

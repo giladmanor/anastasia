@@ -7,6 +7,7 @@ import '../logic/pitch_tasks.dart';
 import '../logic/rhythm.dart';
 import '../music_lab_data.dart';
 import '../ui/felt_creatures.dart';
+import '../ui/instrument_pop_in.dart';
 import '../ui/task_kit.dart';
 import 'rhythm_kit.dart';
 
@@ -48,6 +49,9 @@ class _BeatGridScreenState extends State<BeatGridScreen>
   );
   bool _drums = true;
   bool _playing = false;
+
+  /// The number of the play run. Each start and each stop makes a new run.
+  int _run = 0;
   int? _step;
 
   /// The clock time of the start of the next bar.
@@ -57,7 +61,7 @@ class _BeatGridScreenState extends State<BeatGridScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     startTask(
-      program: widget.instrument.midiProgram,
+      instrument: widget.instrument,
       onStart: () => say((l10n, g) => l10n.beatGridIntro(g)),
     );
   }
@@ -90,11 +94,11 @@ class _BeatGridScreenState extends State<BeatGridScreen>
     if (_playing) return;
     setState(() => _playing = true);
     _nextBar = session.clock.now + const Duration(milliseconds: 150);
-    _bar();
+    _bar(++_run);
   }
 
-  void _bar() {
-    if (!_playing || !mounted) return;
+  void _bar(int run) {
+    if (!_playing || !mounted || run != _run) return;
     final eighth = eighthAt(_bpm);
     final steps = _grid.steps;
     final lead = _nextBar - session.clock.now;
@@ -110,12 +114,15 @@ class _BeatGridScreenState extends State<BeatGridScreen>
       lead: lead.isNegative ? Duration.zero : lead,
       tail: eighth,
     ).then((_) {
-      // The next bar starts at the end of this bar.
-      if (mounted && _playing) _bar();
+      // The next bar starts at the end of this bar. A stop completes the
+      // future at once. Then the run is old, and the loop stops (see
+      // StaircaseScreen).
+      if (mounted && _playing && run == _run) _bar(run);
     });
   }
 
   void _stop() {
+    _run++;
     setState(() {
       _playing = false;
       _step = null;
@@ -139,6 +146,10 @@ class _BeatGridScreenState extends State<BeatGridScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.musicPlayWithIt(g),
       session: session,
+      popIn: popIn,
+      // The grid fills the top of the screen. The picture of the instrument
+      // shows in the bottom left corner, left of the tempo dial.
+      popInEdge: InstrumentPopInEdge.bottom,
       body: Directionality(
         textDirection: TextDirection.ltr,
         child: Padding(
@@ -198,6 +209,9 @@ class _BeatGridScreenState extends State<BeatGridScreen>
               // (fast) on the right.
               Row(
                 children: [
+                  // The space of the picture of the instrument (the body
+                  // has a padding of 32).
+                  const SizedBox(width: InstrumentPopIn.visibleWidth - 32),
                   const CreatureView(Creature.turtle, size: 72),
                   Expanded(
                     child: Slider(

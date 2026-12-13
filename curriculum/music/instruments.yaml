@@ -11,6 +11,10 @@
 #   move their notes into this range by octaves.
 # - `name`: the Hebrew name. The voice speaks it.
 # - `color`: the color of the felt card of the family (#RRGGBB).
+# - `image`: a picture in `assets/instruments/` (a PNG file name). Each family
+#   and the drums must have one. An instrument without its own picture shows
+#   the picture of its family. Add the license of each picture to
+#   `assets/instruments/LICENSES.md`.
 #
 # Each program must be in the SoundFont `assets/soundfonts/fluid_r3_lab.sf2`.
 # To add an instrument, add it here and in `tools/music/build_soundfont.sh`,
@@ -21,12 +25,15 @@ families:
     name: פסנתרים
     gm_family: 1
     color: "#E8A0BF"
+    image: grand_piano.png
     instruments:
       - id: grand_piano
+        image: grand_piano.png
         name: פסנתר
         program: 1
         range: [33, 96]
       - id: electric_piano
+        image: electric_piano.png
         name: פסנתר חשמלי
         program: 5
         range: [36, 96]
@@ -39,8 +46,10 @@ families:
     name: פעמונים וקסילופונים
     gm_family: 2
     color: "#F6C453"
+    image: xylophone.png
     instruments:
       - id: glockenspiel
+        image: bells.png
         name: פעמונים
         program: 10
         range: [79, 108]
@@ -53,6 +62,7 @@ families:
         program: 13
         range: [45, 96]
       - id: xylophone
+        image: xylophone.png
         name: קסילופון
         program: 14
         range: [65, 108]
@@ -61,16 +71,20 @@ families:
     name: גיטרות
     gm_family: 4
     color: "#D9A066"
+    image: acoustic_guitar.png
     instruments:
       - id: nylon_guitar
+        image: acoustic_guitar.png
         name: גיטרה קלאסית
         program: 25
         range: [40, 83]
       - id: steel_guitar
+        image: red_guitar.png
         name: גיטרה אקוסטית
         program: 26
         range: [40, 83]
       - id: electric_guitar
+        image: electric_guitar.png
         name: גיטרה חשמלית
         program: 28
         range: [40, 86]
@@ -79,12 +93,15 @@ families:
     name: כלי קשת
     gm_family: 6
     color: "#C97B63"
+    image: violin.png
     instruments:
       - id: violin
+        image: violin.png
         name: כינור
         program: 41
         range: [55, 100]
       - id: cello
+        image: cello.png
         name: צ'לו
         program: 43
         range: [36, 76]
@@ -93,6 +110,7 @@ families:
         program: 46
         range: [36, 84]
       - id: harp
+        image: harp.png
         name: נבל
         program: 47
         range: [36, 96]
@@ -101,12 +119,15 @@ families:
     name: כלי נשיפה ממתכת
     gm_family: 8
     color: "#E9B949"
+    image: trumpet.png
     instruments:
       - id: trumpet
+        image: trumpet.png
         name: חצוצרה
         program: 57
         range: [55, 82]
       - id: trombone
+        image: trombone.png
         name: טרומבון
         program: 58
         range: [40, 72]
@@ -115,6 +136,7 @@ families:
         program: 59
         range: [29, 58]
       - id: french_horn
+        image: french_horn.png
         name: קרן יער
         program: 61
         range: [41, 77]
@@ -123,16 +145,20 @@ families:
     name: סקסופון וחברים
     gm_family: 9
     color: "#8FB996"
+    image: saxophone.png
     instruments:
       - id: alto_sax
+        image: saxophone.png
         name: סקסופון
         program: 66
         range: [49, 81]
       - id: oboe
+        image: oboe.png
         name: אבוב
         program: 69
         range: [58, 91]
       - id: clarinet
+        image: clarinet.png
         name: קלרינט
         program: 72
         range: [50, 91]
@@ -141,20 +167,24 @@ families:
     name: חלילים
     gm_family: 10
     color: "#9CC5E8"
+    image: flute.png
     instruments:
       - id: piccolo
         name: פיקולו
         program: 73
         range: [74, 108]
       - id: flute
+        image: flute.png
         name: חליל צד
         program: 74
         range: [60, 96]
       - id: pan_flute
+        image: pan_flute.png
         name: חליל פן
         program: 76
         range: [60, 96]
       - id: ocarina
+        image: ocarina.png
         name: אוקרינה
         program: 80
         range: [60, 84]
@@ -164,6 +194,7 @@ drums:
   id: drums
   name: תופים
   color: "#B39DDB"
+  image: drum_kit.png
   kits:
     - id: standard_kit
       name: מערכת תופים

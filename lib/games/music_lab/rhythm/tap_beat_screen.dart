@@ -134,6 +134,7 @@ class _TapBeatScreenState extends State<TapBeatScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.taskTapBeat(g),
       session: session,
+      popIn: popIn,
       top: Padding(
         padding: const EdgeInsets.only(top: 20),
         child: Column(

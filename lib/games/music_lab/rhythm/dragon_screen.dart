@@ -129,6 +129,7 @@ class _DragonScreenState extends State<DragonScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.taskDragon(g),
       session: session,
+      popIn: popIn,
       body: Column(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [

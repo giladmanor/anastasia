@@ -1,5 +1,5 @@
 /// The questions of the pitch tasks "Up, down, or same?", "Find my note",
-/// "Sort the animals", and "Make a going-up tune". Pure Dart.
+/// "Same tune?", and "Play it back". Pure Dart.
 library;
 
 import 'dart:math';
@@ -74,42 +74,68 @@ List<int> findChoices(int count, int stepCount) {
     ..sort();
 }
 
-/// Makes the notes of 3 animals for "Sort the animals": different notes in
-/// the range of [instrument], with at least [minGap] semitones between
-/// each two. The list is in a random order (the order of the animals on the
-/// screen). Returns null if the range is too small.
-List<int>? sortNotes(int minGap, Instrument instrument, Random random) {
-  // Prefer the middle of the range. Use the full range if it is necessary.
-  var low = max(instrument.low, 48);
-  var high = min(instrument.high, 84);
-  if (high - low < 2 * minGap) {
-    low = instrument.low;
-    high = instrument.high;
+/// One question of "Same tune?": the first tune and the second tune. The
+/// second tune is the same, or one note is different.
+class SameTuneQuestion {
+  const SameTuneQuestion(this.first, this.second);
+
+  final List<int> first;
+  final List<int> second;
+
+  /// True if the two tunes are the same.
+  bool get same => changedIndex == null;
+
+  /// The index of the note that changed, or null.
+  int? get changedIndex {
+    for (var i = 0; i < first.length; i++) {
+      if (first[i] != second[i]) return i;
+    }
+    return null;
   }
-  if (high - low < 2 * minGap) return null;
-  final a = low + random.nextInt(high - 2 * minGap - low + 1);
-  final b = a + minGap + random.nextInt(high - minGap - (a + minGap) + 1);
-  final c = b + minGap + random.nextInt(high - (b + minGap) + 1);
-  return [a, b, c]..shuffle(random);
 }
 
-/// True if the order (the indexes of [notes], lowest first) sorts the notes
-/// from low to high.
-bool isSortedLowToHigh(List<int> notes, List<int> order) {
-  if (order.length != notes.length) return false;
-  for (var i = 1; i < order.length; i++) {
-    if (notes[order[i]] <= notes[order[i - 1]]) return false;
+/// Makes a question of "Same tune?". The tune has [length] notes on the
+/// [scale] (a step walk: each note is near the note before). If [same] is
+/// false, one note (not the first) moves [change] semitones up or down.
+/// All the notes stay between the lowest and the highest note of [scale].
+SameTuneQuestion sameTuneQuestion({
+  required List<int> scale,
+  required int length,
+  required int change,
+  required bool same,
+  required Random random,
+}) {
+  var index = random.nextInt(scale.length);
+  final tune = <int>[scale[index]];
+  for (var i = 1; i < length; i++) {
+    final move = random.nextInt(5) - 2;
+    index = (index + move).clamp(0, scale.length - 1);
+    tune.add(scale[index]);
+  }
+  if (same) return SameTuneQuestion(tune, List.of(tune));
+  final low = scale.first;
+  final high = scale.last;
+  final at = 1 + random.nextInt(length - 1);
+  final up = random.nextBool();
+  var moved = tune[at] + (up ? change : -change);
+  if (moved < low || moved > high) moved = tune[at] + (up ? -change : change);
+  final second = List.of(tune)..[at] = moved;
+  return SameTuneQuestion(tune, second);
+}
+
+/// Returns the start of [tune] with [length] notes (all the notes if the
+/// tune is shorter).
+List<int> tuneStart(List<int> tune, int length) =>
+    tune.sublist(0, length.clamp(0, tune.length));
+
+/// Compares the notes that the child played with [target]. Returns true
+/// if each played note is correct so far.
+bool playedSoFarCorrect(List<int> played, List<int> target) {
+  if (played.length > target.length) return false;
+  for (var i = 0; i < played.length; i++) {
+    if (played[i] != target[i]) return false;
   }
   return true;
-}
-
-/// Returns the index of the first note of [tune] that does not go up from
-/// the note before, or null if each note goes up.
-int? firstNotRising(List<int> tune) {
-  for (var i = 1; i < tune.length; i++) {
-    if (tune[i] <= tune[i - 1]) return i;
-  }
-  return null;
 }
 
 /// Returns the notes of [song] moved by octaves into the lowest (for the

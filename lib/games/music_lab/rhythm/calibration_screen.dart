@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/midi/midi_service.dart';
 import '../logic/rhythm.dart';
 import '../music_lab_data.dart';
 import '../ui/task_kit.dart';
@@ -35,6 +36,8 @@ class _CalibrationScreenState extends State<CalibrationScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     startTask(onStart: () => say((l10n, g) => l10n.calibrationIntro(g)));
+    // No picture: the child looks at the beat and taps with it.
+    setLook(MidiChannels.drums, null);
   }
 
   Future<void> _start() async {
@@ -91,6 +94,7 @@ class _CalibrationScreenState extends State<CalibrationScreen>
     return TaskScaffold(
       title: (l10n, g) => l10n.calibrationButton(g),
       session: session,
+      popIn: popIn,
       top: Padding(
         padding: const EdgeInsets.only(top: 20),
         child: BeatDots(count: config.calibrationClicks, current: _current),
