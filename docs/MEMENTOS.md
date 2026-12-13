@@ -237,3 +237,80 @@ animation must stay light on the Tab A9+.
 4. How does the parent prepare a home quest: in the app, or with printed cards?
 5. Does the recipe show a fraction as a picture, a word, or a number (½)?
 6. Do the kitchen and the map need new felt art (FLUX, CC-BY 4.0)?
+
+---
+
+## 5. Music maker: tracks and instruments
+
+- Date: 2026-12-13
+- Status: `open`
+
+**Idea.** "The aim of the sound lab games is to help kids understand how to make music on a
+computer. All the play screens need to build towards that. The next level of these games would
+be to unlock (and of course develop) a music-making UI that would let the kids make their own
+music, instrument by instrument, track by track." The user wants only to register the concept
+now. Do not implement it.
+
+**Proposal.**
+
+- Aim: each "Play with it" toy of the music lab teaches one part of the music maker. Thus the
+  child knows each part before the music maker opens.
+- Unlock: the music maker opens when the child masters the capstone (13.2.3). An option is to
+  open it after all 7 modules, with the capstone as its first song.
+- The path from the lab toys to the music maker:
+
+| Lab toy | Part of the music maker that it teaches |
+|---------|------------------------------------------|
+| Instrument picker (13.2.6) | The instrument of a track. |
+| Pitch staircase (13.2.5) | The notes of a melody track, in a scale. |
+| Beat Grid (13.2.11) | The step grid and the drum track. |
+| Melody Painter (Melody, planned) | The piano roll of the melody track. |
+| Chord Blocks (Harmony, planned) | The chord track and the bass track. |
+| Band Builder (planned) | More tracks together, mute and solo, the volume. |
+| Song Builder (Form, planned) | The pattern blocks on the timeline, A/B sections. |
+
+- The tracks: one track for each instrument. The first set is melody, chords, bass, and drums.
+  Each track shows the picture of its instrument and speaks its name on a tap.
+- The editor of a track: a step grid (as the Beat Grid), or a simple piano roll. The piano roll
+  shows only the notes of one scale (for example C major or the pentatonic scale). Thus a
+  wrong note cannot occur.
+- The timeline: the child puts pattern blocks in a row, for example A A B A. A loop button plays
+  the song again and again.
+- The controls: mute and solo on each track, a volume slider on each track (velocity or CC7),
+  and the tempo dial of the Beat Grid (the turtle and the rabbit).
+- Playback: a marker moves over the grid and the timeline. The timing uses `MusicClock` and
+  `BeatScheduler` (13.2.8), so there is no drift.
+- MIDI: one channel for each track, from the channel plan of the lab (13.2.7). Melody on
+  channel 1, chords on channel 2, bass on channel 3, drums on channel 10. More tracks use the
+  free channels (5 to 9, 11 to 15).
+- Export: the app writes a Standard MIDI File (SMF, format 1, one MIDI track for each track).
+  The song stays in the profile on the device (new progress format version). "Reset progress"
+  and a delete of the profile also remove the songs.
+- Reuse: each creation of the lab becomes a pattern block in the library of the child. Examples:
+  a going-up tune (pitch L3), a Beat Grid bar, a rhythm for the dragon (rhythm L3), and the
+  capstone theme.
+- Feedback: always positive (5.8). The app praises a new block, a new track, and a full song.
+  There is no right or wrong in the music maker. Each effect is under about 1.5 seconds.
+- Voice: each button, track, and instrument has a voice. Big pictures and colors replace text,
+  so a child who cannot read can make a song (5.10).
+- The tablet: keep the drawing light (one moving marker, no heavy animation). Measure the number
+  of notes at the same time on the Tab A9+, because FluidSynth uses the CPU.
+- Events: `song_saved`, `track_added`, `song_exported`. The event gate (`event_gate.yaml`) can
+  forward them. The tutor gets only the counts (tracks, blocks, length), never the name.
+
+**Fit with the project.** The music lab (13.2): the learning graph (13.2.3), the instrument
+library (13.2.6), the MIDI service and the channel plan (13.2.7), the clock and the latency
+(13.2.8), the progress (13.2.9), and the phases (13.2.10, a new phase after phase 5). Also the
+feedback rules (5.8), the no-reading mode (5.10), the events and the tutor (8.4), and the
+privacy rules (14.2). Melody Painter, Chord Blocks, Band Builder, and Song Builder are not in
+the brief yet. Their design must agree with this memento.
+
+**Open questions.**
+
+1. How many tracks: the 4 fixed tracks, or more (up to the free MIDI channels)?
+2. A piano roll, or only step grids? Which scales can the child select?
+3. Can the child share a song with the family? How, with no internet in v1 (the hub, a file)?
+4. Which export target: a MIDI file only, or also an audio file (WAV) that any player can play?
+5. Is the unlock the capstone only, or all the modules?
+6. What is the maximum length of a song (bars, blocks) on the Tab A9+?
+7. Does a song give stars, or is the music maker free play with no stars?
