@@ -946,7 +946,8 @@ Phase 1 (v1): textures only. Phase 2 (later): characters and animation layers.
 - AI-generated images may not be protected by copyright in some countries. We still publish them
   under CC-BY 4.0, and we record the tool and the prompt in `LICENSES.md`. Check the terms of the
   AI tool: they must allow this use.
-- Third-party assets: only CC0 or CC-BY 4.0 (with attribution in `LICENSES.md`).
+- Third-party assets: only CC0, CC-BY 4.0, or MIT (with attribution in `LICENSES.md`). For an
+  MIT asset, keep the copyright and license notice in the `LICENSES.md` of its folder.
 - Do not use CC-BY-NC or CC-BY-ND assets.
 - Fonts: Hebrew fonts with the SIL Open Font License (OFL), for example Rubik, Heebo, or Varela
   Round.
@@ -985,7 +986,10 @@ Anastasia project.
 - A sound effect does not play over the voice, except very short tap sounds.
 - On Android, the app asks for audio focus. It stops the music when the app goes to the
   background.
-- Music and sound effects must have a CC0 or CC-BY 4.0 license, or be our own.
+- Music, sound effects, and SoundFonts must have a CC0, CC-BY 4.0, or MIT license, or be our own.
+  CC-BY-NC and CC-BY-ND are not permitted.
+- The music lab (13.2) uses General MIDI through a SoundFont synthesizer (`lib/core/midi/`), not
+  audio files.
 
 ## 11. Shared architecture
 

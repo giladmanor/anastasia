@@ -247,7 +247,8 @@ This repository is self-contained. Do not reference other local repositories.
   (`https://github.com/giladmanor/anastasia`).
 - Keep the copyright and license notice in each copy of the code.
 - Give attribution for each third-party asset in the `LICENSES.md` file of its folder.
-- Use only third-party assets with CC0, CC-BY 4.0, or OFL (fonts). Do not use NC or ND licenses.
+- Use only third-party assets with CC0, CC-BY 4.0, MIT, or OFL (fonts). Do not use NC or ND
+  licenses. For an MIT asset, copy its copyright and license notice into the `LICENSES.md` file.
 - Never commit art of brand characters (from films, TV, or toys), also if a child colored it.
 
 ## Themes and assets
