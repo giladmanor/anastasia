@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:anastasia/core/tts/flutter_tts_service.dart';
 import 'package:anastasia/core/tts/tts_service.dart';
 import 'package:flutter/services.dart';
@@ -118,6 +120,60 @@ void main() {
       await service.checkVoice();
       await service.speak("ג'ירפה ועוד 3 = 4");
       expect(fake.argumentsOf('speak'), 'ג׳ירפה ועוד שלוש שווה ארבע');
+    });
+  });
+
+  group('overlapping speech', () {
+    test('only the newest of two quick speak calls speaks', () async {
+      install(
+        FakeTtsChannel(
+          voices: [
+            {'name': 'Carmit', 'locale': 'he-IL'},
+          ],
+        ),
+      );
+      final service = FlutterTtsService(
+        tts: FlutterTts(),
+        platform: TtsPlatform.macos,
+      );
+      await service.checkVoice();
+      fake.calls.clear();
+      await Future.wait([service.speak('אחת'), service.speak('שתיים')]);
+      final spoken = [
+        for (final call in fake.calls)
+          if (call.method == 'speak') call.arguments,
+      ];
+      expect(spoken, ['שתיים']);
+    });
+
+    test('a stop completes the future of the current speech', () async {
+      install(
+        FakeTtsChannel(
+          voices: [
+            {'name': 'Carmit', 'locale': 'he-IL'},
+          ],
+        ),
+      );
+      final service = FlutterTtsService(
+        tts: FlutterTts(),
+        platform: TtsPlatform.macos,
+      );
+      await service.checkVoice();
+      // The platform does not answer the speak until the speech ends.
+      final never = Completer<Object?>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) {
+            if (call.method == 'speak') return never.future;
+            return fake.handle(call);
+          });
+      var done = false;
+      final speech = service.speak('שלום')..then((_) => done = true);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(done, isFalse);
+      await service.stop();
+      await speech;
+      expect(done, isTrue);
     });
   });
 

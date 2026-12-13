@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -157,21 +158,61 @@ class FlutterTtsService implements TtsService {
     );
   }
 
+  /// The number of the last [speak] or [stop]. A call with an older number
+  /// does not speak.
+  int _speech = 0;
+
+  /// Completes when the current speech ends or a newer call replaces it.
+  Completer<void>? _current;
+
+  void _endCurrent() {
+    final current = _current;
+    _current = null;
+    if (current != null && !current.isCompleted) current.complete();
+  }
+
+  /// Speaks [text]. A new [speak] or [stop] replaces the current speech.
+  ///
+  /// The `flutter_tts` plugin on macOS keeps only one result for `speak`.
+  /// Two speeches in its queue answered the same result two times ("Message
+  /// responses can be sent only once"), and the future of the first speech
+  /// never completed. Thus only the newest call sends `speak`, and the
+  /// future of a replaced call completes at once.
   @override
   Future<void> speak(String text) async {
     if (!_state.value.canSpeak || text.trim().isEmpty) return;
     final prepared = prepareForSpeech(text);
+    final id = ++_speech;
+    _endCurrent();
+    final done = Completer<void>();
+    _current = done;
     try {
       await _tts.stop();
-      final result = await _tts.speak(prepared);
-      if (result != 1) ttsLog('speak returned $result');
     } catch (error) {
-      ttsLog('speak failed: $error');
+      ttsLog('stop failed: $error');
     }
+    // A newer speak or stop came during the stop.
+    if (id != _speech) return;
+    _tts
+        .speak(prepared)
+        .then(
+          (result) {
+            if (result != 1) ttsLog('speak returned $result');
+          },
+          onError: (Object error) {
+            ttsLog('speak failed: $error');
+          },
+        )
+        .whenComplete(() {
+          if (!done.isCompleted) done.complete();
+        });
+    return done.future;
   }
 
   @override
   Future<void> stop() async {
+    _speech++;
+    _endCurrent();
     try {
       await _tts.stop();
     } catch (error) {
