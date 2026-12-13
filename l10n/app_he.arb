@@ -1,8 +1,8 @@
 {
   "@@locale": "he",
-  "appTitle": "אנסטסיה",
+  "appTitle": "Home School",
   "@appTitle": {
-    "description": "The product name. Shown in the title bar and on the home screen."
+    "description": "The app name that the user sees (the same English text in all languages). Shown in the title bar and on the home screen. The project and code name stays Anastasia."
   },
   "gamesTitle": "משחקים",
   "@gamesTitle": {
@@ -123,7 +123,7 @@
   "@profileDeleteBody": {
     "description": "Body of the delete confirmation dialog (for parents)."
   },
-  "firstRunTitle": "ברוכים הבאים לאנסטסיה!",
+  "firstRunTitle": "ברוכים הבאים ל-Home School!",
   "@firstRunTitle": {
     "description": "First-run screen: the title (for parents and the child together)."
   },
@@ -201,7 +201,7 @@
   "@voiceTestButton": {
     "description": "Button that speaks a test sentence (for parents)."
   },
-  "voiceTestSentence": "שלום! זה הקול של אנסטסיה. שלוש ועוד ארבע שווה 7.",
+  "voiceTestSentence": "שלום! זה הקול של המשחק. שלוש ועוד ארבע שווה 7.",
   "@voiceTestSentence": {
     "description": "The test sentence of the voice check. The text is for adults, so it has no gender form. The number 7 tests the number words."
   },

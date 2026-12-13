@@ -27,7 +27,7 @@ void main() {
     final context = tester.element(find.byType(Scaffold));
     expect(Localizations.localeOf(context).languageCode, 'he');
     expect(Directionality.of(context), TextDirection.rtl);
-    expect(find.text('אנסטסיה'), findsOneWidget);
+    expect(find.text('Home School'), findsOneWidget);
     expect(find.text('תשבץ מספרים'), findsOneWidget);
   });
 

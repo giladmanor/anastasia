@@ -1,8 +1,12 @@
 # Anastasia
 
-Anastasia is a set of educational games for kids. Anastasia is also the product name. The first
-game is "cross math", a crossword puzzle of addition and subtraction expressions. The full brief
-is in [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
+Anastasia is a set of educational games for kids. Anastasia is the project name and the code
+name. The app name that the user sees is "Home School" (English, the same text on all platforms):
+the Android launcher label, the macOS `PRODUCT_NAME` (`Home School.app`), and `appTitle` in the
+ARB files. The app ID, the Dart package name, the channel names, and the copyright holder
+"Anastasia project" do not change. The first game is "cross math", a crossword puzzle of
+addition and subtraction expressions. The full brief is in
+[docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 ## Status
 

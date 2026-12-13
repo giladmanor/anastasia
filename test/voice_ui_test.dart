@@ -212,10 +212,10 @@ void main() {
       final tts = await openSettings(tester);
       await tester.tap(find.byKey(const Key('testVoiceButton')));
       await tester.pumpAndSettle();
-      expect(tts.spoken, ['שלום! זה הקול של אנסטסיה. שלוש ועוד ארבע שווה 7.']);
+      expect(tts.spoken, ['שלום! זה הקול של המשחק. שלוש ועוד ארבע שווה 7.']);
       expect(
         tts.prepared.single,
-        'שלום! זה הקול של אנסטסיה. שלוש ועוד ארבע שווה שבע.',
+        'שלום! זה הקול של המשחק. שלוש ועוד ארבע שווה שבע.',
       );
     });
 
