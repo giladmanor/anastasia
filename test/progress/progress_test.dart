@@ -98,7 +98,45 @@ void main() {
       expect(back.starsSpent, 0);
       expect(back.owned, isEmpty);
       expect(back.starBalance, 7);
-      expect(back.toJson()['format'], 3);
+      expect(back.toJson()['format'], ProfileProgress.formatVersion);
+    });
+
+    test('a version 3 record gets no music data after the migration', () {
+      final json = sample().toJson()
+        ..['format'] = 3
+        ..remove('music_modules')
+        ..remove('music_instrument');
+      final back = ProfileProgress.fromJson(json);
+      expect(back.musicModules, isEmpty);
+      expect(back.musicInstrument, isNull);
+      expect(back.stars, 7);
+      expect(back.toJson()['format'], 4);
+    });
+
+    test('the music data goes back and forth', () {
+      final progress = sample()
+        ..musicInstrument = 'marimba'
+        ..musicModules['pitch'] = {'mastered': true, 'hl_level': 2};
+      final back = ProfileProgress.fromJson(
+        jsonDecode(jsonEncode(progress.toJson())) as Map<String, Object?>,
+      );
+      expect(back.musicInstrument, 'marimba');
+      expect(back.musicModules['pitch'], {'mastered': true, 'hl_level': 2});
+    });
+
+    test('bad music data is not read', () {
+      expect(
+        () => ProfileProgress.fromJson(
+          sample().toJson()..['music_modules'] = [1],
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => ProfileProgress.fromJson(
+          sample().toJson()..['music_instrument'] = 3,
+        ),
+        throwsFormatException,
+      );
     });
 
     test('the store data goes back and forth', () {

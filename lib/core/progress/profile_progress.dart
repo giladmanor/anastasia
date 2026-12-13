@@ -164,7 +164,10 @@ class ProfileProgress {
     this.hintIntroSeen = false,
     this.starsSpent = 0,
     List<String>? owned,
+    Map<String, Map<String, Object?>>? musicModules,
+    this.musicInstrument,
   }) : owned = owned ?? [],
+       musicModules = musicModules ?? {},
        levelWindow = levelWindow ?? [],
        skills = skills ?? {},
        grids = grids ?? [],
@@ -179,7 +182,10 @@ class ProfileProgress {
   /// Version 3 added [starsSpent] and [owned] (the star store). A version 1
   /// or 2 record gets 0 and an empty list. [stars] stays the total of the
   /// earned stars.
-  static const int formatVersion = 3;
+  ///
+  /// Version 4 added [musicModules] and [musicInstrument] (the music lab). A
+  /// version 1, 2, or 3 record gets an empty map and null.
+  static const int formatVersion = 4;
 
   /// The maximum length of each list of recent answers.
   static const int maxRecent = 50;
@@ -228,6 +234,15 @@ class ProfileProgress {
 
   /// True if the child saw the one-time intro screen of the hints.
   bool hintIntroSeen;
+
+  /// The progress of each module of the music lab, by module ID. The music
+  /// lab gives the content of each record (for example `mastered`). The
+  /// progress keeps it as JSON data and does not read it.
+  final Map<String, Map<String, Object?>> musicModules;
+
+  /// The ID of the instrument that the child selected in the music lab.
+  /// Null if the child did not select one.
+  String? musicInstrument;
 
   /// The total number of answers of all skills.
   int get totalAnswers => skills.values.fold(0, (sum, s) => sum + s.answers);
@@ -287,6 +302,10 @@ class ProfileProgress {
     'hint_intro_seen': hintIntroSeen,
     'stars_spent': starsSpent,
     'owned': owned,
+    'music_modules': {
+      for (final entry in musicModules.entries) entry.key: entry.value,
+    },
+    'music_instrument': musicInstrument,
   };
 
   /// Reads the stored format.
@@ -295,9 +314,10 @@ class ProfileProgress {
   /// version that this app does not know.
   factory ProfileProgress.fromJson(Map<String, Object?> json) {
     final format = json['format'];
-    if (format == 1 || format == 2) {
-      // Migration from version 1 (no hint data) and from version 2 (no store
-      // data). The missing fields get their default values below.
+    if (format == 1 || format == 2 || format == 3) {
+      // Migration from version 1 (no hint data), from version 2 (no store
+      // data), and from version 3 (no music data). The missing fields get
+      // their default values below.
       json = {...json, 'format': formatVersion};
     } else if (format != formatVersion) {
       throw FormatException('unknown progress format "$format"');
@@ -313,6 +333,14 @@ class ProfileProgress {
     final owned = json['owned'] ?? const [];
     if (owned is! List || owned.any((id) => id is! String)) {
       throw const FormatException('"owned" must be a list of texts');
+    }
+    final musicModules = json['music_modules'] ?? const {};
+    if (musicModules is! Map) {
+      throw const FormatException('the music modules must be a map');
+    }
+    final musicInstrument = json['music_instrument'];
+    if (musicInstrument != null && musicInstrument is! String) {
+      throw const FormatException('"music_instrument" must be a text');
     }
     final skills = json['skills'];
     final grids = json['grids'];
@@ -343,6 +371,11 @@ class ProfileProgress {
           ? _int(json, 'stars_spent')
           : 0,
       owned: [for (final id in owned) id as String],
+      musicModules: {
+        for (final entry in musicModules.entries)
+          entry.key as String: Map.of(_map(entry.value)),
+      },
+      musicInstrument: musicInstrument as String?,
     );
   }
 }

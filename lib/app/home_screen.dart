@@ -13,6 +13,7 @@ import '../core/ui/child_text.dart';
 import '../core/ui/chubby_star.dart';
 import '../games/cross_math/cross_math_screen.dart';
 import '../games/cross_math/logic/hint_progress.dart';
+import '../games/music_lab/music_lab_screen.dart';
 import '../l10n/app_localizations.dart';
 
 /// One entry in the game list.
@@ -38,6 +39,12 @@ final List<GameEntry> games = [
     icon: Icons.grid_on,
     // The hint levels are saved with the progress of the profile.
     builder: (_) => const CrossMathScreen(hintStoreFor: ProgressHintStore.new),
+  ),
+  GameEntry(
+    id: 'music_lab',
+    name: (l10n) => l10n.musicLabName,
+    icon: Icons.music_note_rounded,
+    builder: (_) => const MusicLabScreen(),
   ),
 ];
 
@@ -200,6 +207,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     minTileHeight: 72,
                     leading: Icon(game.icon, size: 40),
                     title: Text(game.name(l10n)),
+                    // The voice speaks the name of the game for a child who
+                    // cannot read.
+                    trailing: IconButton(
+                      key: Key('speakGame_${game.id}'),
+                      iconSize: 36,
+                      icon: const Icon(Icons.volume_up),
+                      tooltip: l10n.gameNameSpeakTooltip,
+                      onPressed: () => tts.speak(game.name(l10n)),
+                    ),
                     onTap: () => _open(game.builder),
                   ),
                 ),

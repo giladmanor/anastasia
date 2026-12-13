@@ -1,15 +1,17 @@
 # Anastasia — project brief
 
-Status: draft 5, approved for M0. Date: 2026-12-11. Drafts 2 to 5 add the answers of the user to
-the open questions of the earlier drafts.
+Status: draft 6. Date: 2026-12-12. Drafts 2 to 5 add the answers of the user to the open
+questions of the earlier drafts. Draft 6 adds game 2, the music lab (section 13.2), and permits MIT
+for third-party assets (section 9.6).
 
 This brief describes the plan for the project. It gives the decisions and the recommendations.
 There are no open questions for v1 (see section 16).
 
 ## 1. Goals and audience
 
-Anastasia is the product name. It is a set of small educational games for kids. The games run on
-macOS and on an Android tablet. The first game is "cross math": a crossword puzzle made of math
+Anastasia is the project name and the code name. It is a set of small educational games for kids.
+The app name that the user sees is "Home School" (English, the same text on all platforms). The
+games run on macOS and on an Android tablet. The first game is "cross math": a crossword puzzle made of math
 expressions.
 
 Goals:
@@ -1000,6 +1002,7 @@ lib/
     ui/          RTL widgets, MathExpression, number pad, feedback animations
     tts/         Voice interface: system TTS, number words, text fixes, voice check
     audio/       music, sound effects, ducking
+    midi/        MIDI service: SoundFont synthesizer, channel plan (music lab)
     theme/       theme pack loader
     settings/    settings store, settings screen
     profiles/    child profiles
@@ -1009,6 +1012,7 @@ lib/
     hub/         hub client: discovery, pairing, WebSocket, tutor bridge, event stream, backup
   games/
     cross_math/  game 1
+    music_lab/   game 2 (section 13.2)
 curriculum/      skill and level data (YAML)
 themes/          theme packs
 tutor/guidelines versioned prompt files
@@ -1077,15 +1081,15 @@ The hub does not send Carmit audio to the tablet.
 
 The hub comes after the first family test, together with the tutor bridge (see section 15).
 
-## 13. Future games (not in v1)
+## 13. More games
 
-### 13.1 Game 2: potato dance (idea only)
+### 13.1 Later idea: potato dance (idea only, not in v1)
 
 The app gives the child silly movement instructions in English, for example "Touch your nose!",
 "Touch your head!", "Touch your knees!". A potato figure on the screen does each move with an
 animation. The child does the same move. The idea needs more thought. We will not design it now.
 
-Open questions for game 2:
+Open questions for the potato dance:
 
 1. Which English voice: the system English voice, or a different voice?
 2. Does the app use the camera to check the move (pose detection), or does it trust the child?
@@ -1093,6 +1097,256 @@ Open questions for game 2:
 3. Does the game teach English words (body parts), or is it only for movement and fun?
 4. How do Hebrew and English mix in this game (instructions in English, help in Hebrew)?
 5. How does the potato figure move: a Rive rig with bones, or pre-made animations?
+
+### 13.2 Game 2 — music lab
+
+The user approved this design on 2026-12-12. The music lab ("מעבדת מוזיקה") teaches 7 building
+blocks of music, then a capstone: the child composes a short theme. The code is in
+`lib/games/music_lab/`. The data is in `curriculum/music/`.
+
+#### 13.2.1 Principles
+
+- All sound is General MIDI (GM). A SoundFont synthesizer plays it. The app has no recorded
+  music.
+- Each demonstration changes one variable only. For example, the pitch demonstration keeps the
+  instrument, the velocity, and the note length the same.
+- The child picks the instrument of each toy. The toys move their notes into the range of the
+  instrument.
+- A wrong answer is never punished. The game plays both options again, shows the difference, and
+  offers a retry. There is never a harsh sound.
+- The voice speaks each prompt and each name (a child who cannot read can play).
+- The rules and the thresholds are data (YAML), not code.
+
+#### 13.2.2 The loop of a module and the levels
+
+Each module has the same loop of three activities:
+
+| Activity | Hebrew (child text) | What happens |
+|----------|---------------------|--------------|
+| Hear it | "שמע/י את זה" | A demonstration that changes one variable. |
+| Play with it | "שחק/י עם זה" | A free toy with the instrument that the child picks. No right or wrong. |
+| Show it | "הראה/י מה למדת" | Adaptive tasks at three levels. |
+
+The levels of "Show it":
+
+- L1, discriminate: the child hears two or three examples and selects the difference.
+- L2, manipulate: the child changes a sound to match a target.
+- L3, create: the child makes a short pattern with a given property.
+
+#### 13.2.3 The learning graph
+
+A solid arrow is a prerequisite. A dashed arrow is a recommendation.
+
+```mermaid
+graph TD
+  pitch[Pitch]
+  rhythm[Rhythm]
+  timbre[Timbre]
+  dynamics[Dynamics]
+  melody[Melody]
+  harmony[Harmony]
+  form[Form]
+  capstone[Capstone: compose a theme]
+  pitch --> melody
+  rhythm --> melody
+  melody --> harmony
+  melody --> form
+  rhythm -.-> form
+  harmony --> capstone
+  form --> capstone
+  timbre --> capstone
+  dynamics --> capstone
+```
+
+Rules:
+
+1. A module unlocks when all its solid parents are mastered. A dashed parent never locks a
+   module.
+2. Pitch, Rhythm, Timbre, and Dynamics have no prerequisites. A new child gets Pitch and Rhythm
+   as the suggestions.
+3. The suggestion engine (`MusicGraph.suggestions`) selects from the available modules that are
+   not mastered. The best rank wins: (0) a new branch whose recommended parents are mastered,
+   (1) a good first module (`suggested_first`), (2) a new branch with a recommended parent that
+   is not mastered, (3) the other modules.
+4. The menu shows each module with its state: mastered (a `ChubbyStar`), available (full color,
+   a badge on a suggestion), or locked (pale, a lock, and the names of the missing parents). A
+   tap speaks the name. A tap on a locked module speaks what it needs.
+5. Mastery stays. A child does not lose a mastered module.
+
+The graph is data: `curriculum/music/modules.yaml` (`requires`, `recommended`,
+`suggested_first`, `built`). `MusicGraph.parse` finds unknown parents, loops, and a graph with
+no root, and gives all the errors in one exception.
+
+#### 13.2.4 The modules
+
+| Module | Hebrew name | Teaches | Prerequisites |
+|--------|-------------|---------|---------------|
+| Pitch | גובה הצליל | High and low, up and down, the size of a step. | none |
+| Rhythm | קצב | The beat, long and short notes, simple patterns. | none |
+| Timbre | צבע הצליל | The instruments and their families, by ear. | none |
+| Dynamics | חזק וחלש | Loud and soft, louder and softer (velocity, CC11). | none |
+| Melody | מנגינה | Pitch and rhythm together: a tune, its contour. | Pitch, Rhythm |
+| Harmony | הרמוניה | Notes together: a chord, a bass under a tune. | Melody |
+| Form | מבנה | Repeat and contrast: AB, ABA, a question and an answer. | Melody (Rhythm recommended) |
+| Capstone | מלחינים מנגינה | Compose a short theme with all the blocks. | Harmony, Form, Timbre, Dynamics |
+
+A module that is not built yet opens a friendly "coming soon" screen.
+
+#### 13.2.5 Module 1: pitch
+
+- **Hear it.** An elevator rides up and down, and a note rises and falls with it. Then a bear
+  (low) and a bird (high) sing. One instrument, one velocity, one note length.
+- **Play with it: the pitch staircase.** 8 steps play the C major scale, MIDI 60 to 72, moved by
+  octaves into the range of the instrument. A character moves up and down. Each step plays its
+  note at once (on the pointer down). The "giant leap" buttons move the staircase 12 semitones
+  up or down, if the range permits it. The steps go from left (low) to right (high), as on a
+  piano, also in the RTL layout.
+- **Show it.** A list of five task cards. Each card shows the level (1, 2, or 3).
+  - "Higher or lower?" (L1): two notes. The interval gets smaller with success: octave, fifth,
+    third, whole step.
+  - "Up, down, or same?" (L1): a contour of 3 notes against 3 pictures of dots and lines. The
+    step between the notes gets smaller with success: 5, 3, then 2 semitones.
+  - "Find my note" (L2): a target note plays. The child taps the steps of the staircase to hear
+    them, then presses "This is it!". The number of steps that the child can select grows: 3, 5,
+    then 8.
+  - "Sort the animals" (L2): a cat, a frog, and a chick sing one note each. The child taps them in
+    order from low to high. The minimum gap gets smaller: 7, 4, then 2 semitones.
+  - "Make a going-up tune" (L3): the child taps 4 steps. "Done!" plays the tune and checks that
+    each note is higher than the note before it.
+- **Mastery.** 8 of the last 10 "Higher or lower?" answers are correct at a third or smaller,
+  and the child passed one L2 task ("Find my note" or "Sort the animals" correct at the first
+  answer).
+- **Adaptation.** After 3 correct answers in a row, the task gets one step harder. After 2 misses
+  in a row, it gets one step easier. "Higher or lower?" then plays the matching demonstration
+  again. Only the first answer to a question counts. A retry does not count again. The last
+  difficulty of each task stays in the progress (`task_levels`).
+- **A wrong answer.** A gentle voice line, the notes again, a picture of the difference (the
+  second note moves, the correct picture or step gets a mark), and a "try again" button. "Find my
+  note" says if the target is higher or lower. A wrong answer never takes away a star.
+
+The numbers are in `curriculum/music/pitch.yaml` (`PitchConfig.parse`): the sections
+`hear_it` and `tasks` have the demonstrations and the ladders of the tasks.
+
+**Attempts and stars (all modules).** Each counted answer sends a `music_attempt` event on the
+game event bus with `{module, level, taskType, difficulty, correct, responseTimeMs, timestamp}`.
+`difficulty` is the step of the ladder of the task (0 is the easiest). `responseTimeMs` is the
+time from the moment the child can answer to the answer. For "Tap the beat", it is the distance
+from the first beat to the first tap. For "Echo me", it is the time from "Your turn!" to the
+first tap. A correct answer gives one star from the same star balance as cross math
+(`ProfileProgress.stars`).
+
+#### 13.2.6 The instrument library
+
+- The library uses the 16 GM families. Version 1 shows only 7 kid-friendly families with 3 or 4
+  instruments each: piano, chromatic percussion (bells and xylophones), guitar, strings, brass,
+  reed, and pipe. The drum kit plays on channel 10.
+- Not permitted: the Synth Effects (13) and the Sound Effects (16) families, and program 128
+  (Gunshot). The parser refuses them.
+- Each instrument has its GM program (1-based in the data; the code sends the program minus 1)
+  and a MIDI `range`. The range is at least 12 semitones. The toys move their notes into the range
+  by octaves.
+- The picker has two steps: the family cards, then the 3 or 4 instruments of the family. Each tap
+  speaks the name. The family pictures are placeholders now: a felt card in the color of the
+  family with the first letter of its name. Pictures (for example CC0 drawings) can come later.
+- The data is `curriculum/music/instruments.yaml` (`InstrumentLibrary.parse`). A test checks
+  that each instrument of the data is in the SoundFont.
+
+#### 13.2.7 MIDI audio
+
+- `lib/core/midi/`: the `MidiService` interface (program change for each channel, note on and
+  note off with velocity, CC11 expression, all notes off), `SilentMidiService`, and
+  `SoundFontMidiService`. `MidiScope` gives the service. Tests use a recording fake.
+- The plugin is `flutter_midi_pro` (MIT): FluidSynth on Android, AVFoundation
+  (`AVAudioUnitSampler`) on macOS. The synthesizer starts when the music lab opens, not at the
+  app start. If it cannot start, the app stays silent and shows a short note.
+- On Android, the plugin build downloads the official FluidSynth binaries (LGPL 2.1, a shared
+  library) on the first build, about 40 MB, and caches them.
+- The SoundFont is `assets/soundfonts/fluid_r3_lab.sf2` (about 21.5 MB): a subset of FluidR3 GM
+  (MIT) with only the instruments of the library and the Standard drum kit, in mono, with the
+  samples above 32 kHz at half rate. `tools/music/build_soundfont.sh` makes it again from the
+  source file. The license is in `assets/soundfonts/LICENSES.md`.
+
+The channel plan:
+
+| Channel | Use |
+|---------|-----|
+| 1 | The instrument of the child |
+| 2 | Harmony |
+| 3 | Bass |
+| 4 | Demonstrations ("Hear it") |
+| 10 | Drums (GM) |
+| 16 | UI sounds |
+
+#### 13.2.8 Latency and calibration
+
+- A tap starts its note on the pointer down, with no wait for the pointer up.
+- `SoundFontMidiService` asks for 48 kHz and a buffer of 128 frames (about 3 ms).
+- The Rhythm module needs a latency calibration before it judges the timing of a tap. The child
+  taps the drum with 8 clicks at 100 BPM. The app uses the median offset from the nearest click
+  (only offsets of 300 ms or less, at least 5 taps, the result from 0 to 300 ms). It stores the
+  result for the device (`music_latency_ms` in the shared preferences), not for the profile.
+  "Tap the beat" subtracts this offset from each tap. "Echo me" starts its timing at the first tap
+  of the child, so a constant delay does not change its score. Test it on the Tab A9+.
+- The rhythm tasks read the time of each beat and each tap from a monotonic clock
+  (`MusicClock`, a `Stopwatch`). `BeatScheduler` computes the wait for each event again from the
+  clock, so a late timer does not move the next beats (no drift).
+- The pitch module does not judge the timing, so it needs no calibration.
+
+#### 13.2.9 Progress
+
+- `ProfileProgress` format 4 adds `music_modules` (one JSON record for each module, for example
+  `{"mastered": true, "hl_level": 2, "hl_recent": [[4, 1], ...], "l2_passed": 1,
+  "task_levels": {"contour": 1}}` for pitch and `{"mastered": false, "best_tap_ratio": 0.875,
+  "echo_recent": [1, 0, 1], "task_levels": {"echo": 1}}` for rhythm) and
+  `music_instrument` (the ID of the last instrument). A record of format 1, 2, or 3 gets no music
+  data.
+- "Reset progress" and a delete of the profile also remove the music data.
+
+#### 13.2.10 Phases
+
+| Phase | Content |
+|-------|---------|
+| 1 | Done: the menu with the graph states, the instrument library and the picker, the MIDI service and the SoundFont, the pitch staircase, "Higher or lower?" with its adaptation, the music data in the progress. |
+| 2 | Done, except the family pictures: the pitch module complete: "Hear it" (the elevator, the bear and the bird), "Up, down, or same?", "Find my note", "Sort the animals", "Make a going-up tune", mastery, attempt events, and stars. |
+| 3 | Rhythm: done (section 13.2.11). Timbre and Dynamics: not started. |
+| 4 | Melody, Harmony, Form. |
+| 5 | The capstone: compose a theme. Events for the tutor. |
+
+#### 13.2.11 Module 2: rhythm
+
+- **Hear it.** Three demonstrations on the drum channel:
+  - The bouncing ball: the ball touches the floor on each of 8 beats, with a click.
+  - The turtle and the rabbit: the turtle plays a pattern at 70 BPM, then the rabbit plays the
+    same pattern at 150 BPM. The blocks of the pattern light up with each note.
+  - Long and short: a pattern plays, and its notes show as long and short felt blocks.
+- **Play with it: the Beat Grid.** A sequencer of one bar with 8 steps (eighths) and 3 rows. The
+  rows play the drums on channel 10 (hi-hat, snare, kick) or, after a tap on "My instrument",
+  three notes of the instrument of the child. A tap on a cell plays its sound at once. The tempo
+  dial goes from the turtle (70 BPM) to the rabbit (160 BPM). Each bar starts at the end of the
+  bar before it, from the monotonic clock.
+- **Show it.**
+  - "Which blocks match?" (L1): a pattern plays. The child selects the one of 3 block pictures
+    that matches it. The other pictures have 3, then 2, then 1 change.
+  - "Faster or slower?" (L1): the same pattern plays two times. The child selects the rabbit
+    (faster) or the turtle (slower). The tempo ratio gets smaller: 1.6, 1.35, then 1.2.
+  - "Tap the beat" (L2): 4 count-in clicks (accent), then 8 beats. The child taps the drum on each
+    beat. A beat is a hit if a tap is in the window: ±150 ms at the start, down to ±80 ms with
+    success. A run passes with 80% of the beats or more.
+  - "Echo me" (L2): the game plays a pattern of 4 beats. Then the child taps it back. The
+    patterns start with quarter and half notes, then eighths, then rests. An echo is correct if
+    each note has a tap in ±160 ms and there are no extra taps.
+  - "A rhythm for the dragon" (L3): the child adds long and short blocks to a bar of 8 eighths.
+    The rhythm must fill the bar and have at least one long note and one short note. The dragon
+    dances while the rhythm plays.
+  - "Drum check": the latency calibration (section 13.2.8). It opens by itself before the first
+    "Tap the beat" on a device.
+- **Mastery.** One run of "Tap the beat" with 80% or more of the beats in the window, and 4 of the
+  last 5 "Echo me" answers correct.
+- **Adaptation and wrong answers.** The same ladder as pitch (2 correct answers in a row up, 2
+  misses in a row down). A wrong answer gets a gentle line, the pattern again with the correct
+  picture marked, and a "try again" button.
+- The numbers are in `curriculum/music/rhythm.yaml` (`RhythmConfig.parse`). The scoring is pure
+  Dart (`logic/rhythm.dart`) with unit tests that use fake times.
 
 ## 14. Non-goals, privacy, and accessibility
 
@@ -1106,7 +1360,7 @@ Open questions for game 2:
 - A voice model in the app or on the hub (see 3.5).
 - A direct Claude API client in the app (see 8.10).
 - Multiplication and division in cross math.
-- Game 2.
+- The potato dance (13.1).
 
 ### 14.2 Privacy and network
 
@@ -1149,8 +1403,12 @@ Open questions for game 2:
 | M8 | Hub and tutor | Hub service, mDNS discovery, pairing, WebSocket. `tools/tutor_mcp/` with the MCP tools, the event stream, and the event gate. Guidelines v1 (Claude draft, user review). Tutor bridge, handover with the 30-second wait and the "waiting" song, decision validator, tutor log. Progress backup on the hub. |
 | M9 | Family test 2 and v1 | Test with the tutor and the hub. Estimate the API cost from the tutor log. Release v1 by side-load. |
 | M5b | Star store and characters | Done. 7 character sprites from colored public-domain line art (section 9.7), the star store with the catalog as data (section 5.12), the balance (earned minus spent) and the owned items in the progress (format 3), the peeking character (section 5.13). |
+| ML1 | Music lab, phase 1 | Done, except the test on the Tab A9+ (pending). Section 13.2: the music lab entry on the home screen, the menu with the learning graph (data and engine), the instrument library and the two-step picker, `core/midi` with `flutter_midi_pro` and the FluidR3 GM subset, the pitch staircase with the giant leap, "Higher or lower?" with its adaptation, the music data in the progress (format 4). Open: family pictures, the sound on the tablet. |
+| ML2 | Music lab, phase 2 | Done, except the family pictures and the test on the Tab A9+. The pitch module complete (13.2.5): "Hear it", the four other tasks, the task list, mastery, the `music_attempt` events, and stars. |
+| ML3 | Music lab, phases 3 to 5 | In progress. Rhythm is done (13.2.11), except the test of the latency and the timing on the Tab A9+. Timbre, Dynamics, Melody, Harmony, Form, and the capstone are not started (13.2.10). |
 | Later | Theme phase 2 | Characters and animation layers from the AI tool. |
 
 ## 16. Open questions
 
-No open questions for v1. The open questions for game 2 are in 13.1.
+No open questions for v1. The open questions for the potato dance are in 13.1. The open
+decisions of the music lab are in the milestones (section 15).

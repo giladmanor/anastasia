@@ -1,0 +1,170 @@
+# The instrument library of the music lab (brief, section 13.2.6).
+#
+# Each family is one General MIDI (GM) family (`gm_family`, 1 to 16). Version
+# 1 shows only the kid-friendly families below. The Synth Effects (13) and the
+# Sound Effects (16) families are not permitted, and program 128 (Gunshot) is
+# never permitted.
+#
+# - `program`: the GM program number, 1-based (1 to 128). The code sends the
+#   number minus 1.
+# - `range`: the lowest and the highest MIDI note that sound good. The toys
+#   move their notes into this range by octaves.
+# - `name`: the Hebrew name. The voice speaks it.
+# - `color`: the color of the felt card of the family (#RRGGBB).
+#
+# Each program must be in the SoundFont `assets/soundfonts/fluid_r3_lab.sf2`.
+# To add an instrument, add it here and in `tools/music/build_soundfont.sh`,
+# then build the SoundFont again.
+
+families:
+  - id: piano
+    name: פסנתרים
+    gm_family: 1
+    color: "#E8A0BF"
+    instruments:
+      - id: grand_piano
+        name: פסנתר
+        program: 1
+        range: [33, 96]
+      - id: electric_piano
+        name: פסנתר חשמלי
+        program: 5
+        range: [36, 96]
+      - id: harpsichord
+        name: צ'מבלו
+        program: 7
+        range: [36, 89]
+
+  - id: chromatic_percussion
+    name: פעמונים וקסילופונים
+    gm_family: 2
+    color: "#F6C453"
+    instruments:
+      - id: glockenspiel
+        name: פעמונים
+        program: 10
+        range: [79, 108]
+      - id: music_box
+        name: תיבת נגינה
+        program: 11
+        range: [60, 96]
+      - id: marimba
+        name: מרימבה
+        program: 13
+        range: [45, 96]
+      - id: xylophone
+        name: קסילופון
+        program: 14
+        range: [65, 108]
+
+  - id: guitar
+    name: גיטרות
+    gm_family: 4
+    color: "#D9A066"
+    instruments:
+      - id: nylon_guitar
+        name: גיטרה קלאסית
+        program: 25
+        range: [40, 83]
+      - id: steel_guitar
+        name: גיטרה אקוסטית
+        program: 26
+        range: [40, 83]
+      - id: electric_guitar
+        name: גיטרה חשמלית
+        program: 28
+        range: [40, 86]
+
+  - id: strings
+    name: כלי קשת
+    gm_family: 6
+    color: "#C97B63"
+    instruments:
+      - id: violin
+        name: כינור
+        program: 41
+        range: [55, 100]
+      - id: cello
+        name: צ'לו
+        program: 43
+        range: [36, 76]
+      - id: pizzicato
+        name: מיתרים בפריטה
+        program: 46
+        range: [36, 84]
+      - id: harp
+        name: נבל
+        program: 47
+        range: [36, 96]
+
+  - id: brass
+    name: כלי נשיפה ממתכת
+    gm_family: 8
+    color: "#E9B949"
+    instruments:
+      - id: trumpet
+        name: חצוצרה
+        program: 57
+        range: [55, 82]
+      - id: trombone
+        name: טרומבון
+        program: 58
+        range: [40, 72]
+      - id: tuba
+        name: טובה
+        program: 59
+        range: [29, 58]
+      - id: french_horn
+        name: קרן יער
+        program: 61
+        range: [41, 77]
+
+  - id: reed
+    name: סקסופון וחברים
+    gm_family: 9
+    color: "#8FB996"
+    instruments:
+      - id: alto_sax
+        name: סקסופון
+        program: 66
+        range: [49, 81]
+      - id: oboe
+        name: אבוב
+        program: 69
+        range: [58, 91]
+      - id: clarinet
+        name: קלרינט
+        program: 72
+        range: [50, 91]
+
+  - id: pipe
+    name: חלילים
+    gm_family: 10
+    color: "#9CC5E8"
+    instruments:
+      - id: piccolo
+        name: פיקולו
+        program: 73
+        range: [74, 108]
+      - id: flute
+        name: חליל צד
+        program: 74
+        range: [60, 96]
+      - id: pan_flute
+        name: חליל פן
+        program: 76
+        range: [60, 96]
+      - id: ocarina
+        name: אוקרינה
+        program: 80
+        range: [60, 84]
+
+# The drum kits play on MIDI channel 10 (bank 128 in the SoundFont).
+drums:
+  id: drums
+  name: תופים
+  color: "#B39DDB"
+  kits:
+    - id: standard_kit
+      name: מערכת תופים
+      program: 1

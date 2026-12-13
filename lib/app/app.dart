@@ -4,6 +4,9 @@ import '../core/audio/audio_scope.dart';
 import '../core/audio/sound_effects.dart';
 import '../core/events/game_event_scope.dart';
 import '../core/events/game_events.dart';
+import '../core/midi/midi_scope.dart';
+import '../core/midi/midi_service.dart';
+import '../core/midi/soundfont_midi_service.dart';
 import '../core/profiles/first_run_profile_screen.dart';
 import '../core/profiles/profile.dart';
 import '../core/profiles/profile_controller.dart';
@@ -45,7 +48,13 @@ class AnastasiaApp extends StatefulWidget {
     this.soundEffects,
     this.progressRepository,
     this.storeData,
+    this.midi,
   });
+
+  /// The MIDI synthesizer of the music lab. If null, the app uses
+  /// [SoundFontMidiService]. It starts only when a music screen opens.
+  /// Tests give a fake.
+  final MidiService? midi;
 
   /// The data of the star store. If null, the app loads it from the assets.
   /// Tests give a catalog.
@@ -91,6 +100,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   late final ProgressRepository _progress;
   late final ProfileController _profiles;
   late final StoreData _storeData = widget.storeData ?? StoreData.fromAssets();
+  late final MidiService _midi = widget.midi ?? SoundFontMidiService();
   GameEventLogger? _eventLogger;
 
   @override
@@ -146,6 +156,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
     _eventLogger?.cancel();
     if (widget.eventBus == null) _bus.close();
     _profiles.dispose();
+    if (widget.midi == null) _midi.dispose();
     super.dispose();
   }
 
@@ -161,24 +172,27 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
             repository: _progress,
             child: StoreScope(
               data: _storeData,
-              child: ProfilesScope(
-                controller: _profiles,
-                child: ListenableBuilder(
-                  listenable: _profiles,
-                  builder: (context, child) => ProfileScope(
-                    profile: _profiles.active ?? ChildProfile.none,
-                    child: child!,
-                  ),
-                  child: MaterialApp(
-                    navigatorKey: _navigatorKey,
-                    onGenerateTitle: (context) =>
-                        AppLocalizations.of(context).appTitle,
-                    debugShowCheckedModeBanner: false,
-                    locale: widget.locale,
-                    supportedLocales: AppLocalizations.supportedLocales,
-                    localizationsDelegates: appLocalizationsDelegates,
-                    theme: buildAppTheme(feltUnicornPack),
-                    home: const AppStart(),
+              child: MidiScope(
+                midi: _midi,
+                child: ProfilesScope(
+                  controller: _profiles,
+                  child: ListenableBuilder(
+                    listenable: _profiles,
+                    builder: (context, child) => ProfileScope(
+                      profile: _profiles.active ?? ChildProfile.none,
+                      child: child!,
+                    ),
+                    child: MaterialApp(
+                      navigatorKey: _navigatorKey,
+                      onGenerateTitle: (context) =>
+                          AppLocalizations.of(context).appTitle,
+                      debugShowCheckedModeBanner: false,
+                      locale: widget.locale,
+                      supportedLocales: AppLocalizations.supportedLocales,
+                      localizationsDelegates: appLocalizationsDelegates,
+                      theme: buildAppTheme(feltUnicornPack),
+                      home: const AppStart(),
+                    ),
                   ),
                 ),
               ),

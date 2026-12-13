@@ -1,0 +1,75 @@
+# The settings of the pitch module (brief, section 13.2.5).
+
+# "Play with it": the pitch staircase.
+staircase:
+  # The notes of the 8 steps, the lowest first (C major, MIDI 60 to 72). The
+  # toy moves all the steps by octaves into the range of the instrument.
+  steps: [60, 62, 64, 65, 67, 69, 71, 72]
+  # The "giant leap" moves the staircase this number of semitones up or down,
+  # if the range of the instrument permits it.
+  giant_leap: 12
+  velocity: 96
+  # The length of each note, in milliseconds.
+  note_ms: 600
+
+# "Show it": "Higher or lower?".
+higher_lower:
+  # The intervals in semitones, from the easiest to the hardest: octave,
+  # fifth, major third, whole step.
+  intervals: [12, 7, 4, 2]
+  # The difficulty goes one step harder after this number of correct answers
+  # in a row.
+  step_up_after: 3
+  # The difficulty goes one step easier after this number of misses in a row.
+  # Then the game plays the matching demonstration again.
+  step_down_after: 2
+  velocity: 96
+  note_ms: 700
+  # The silence between the two notes, in milliseconds.
+  gap_ms: 300
+  # The lowest and the highest first note, before the move into the range of
+  # the instrument.
+  base_low: 55
+  base_high: 72
+
+# The mastery rule of the module.
+mastery:
+  # The last answers of "Higher or lower?" that count.
+  window: 10
+  # The correct answers in the window.
+  correct: 8
+  # Only answers with an interval of this size or smaller count (a third).
+  max_interval: 4
+  # The passed level 2 tasks ("Find my note").
+  l2_passed: 1
+
+# "Hear it": the elevator, then the bear and the bird. One instrument, one
+# velocity, one note length (MIDI channel 4).
+hear_it:
+  velocity: 90
+  note_ms: 450
+  # The elevator rides up on these notes, then down on the same notes.
+  elevator: [60, 62, 64, 65, 67, 69, 71, 72]
+  # The song of the bear (the lowest octave of the instrument) and of the
+  # bird (the highest octave).
+  song: [60, 64, 67, 64, 60]
+
+# The other "Show it" tasks.
+tasks:
+  # A task goes one step harder after this number of correct answers in a
+  # row, and one step easier after this number of misses in a row.
+  step_up_after: 3
+  step_down_after: 2
+  # "Up, down, or same?": the semitones between two neighbor notes, from
+  # the easiest to the hardest.
+  contour_steps: [5, 3, 2]
+  note_ms: 600
+  gap_ms: 150
+  # "Find my note" (level 2): the number of steps that the child can select,
+  # from the easiest to the hardest.
+  find_choices: [3, 5, 8]
+  # "Sort the animals" (level 2): the smallest interval between two animals,
+  # from the easiest to the hardest.
+  sort_gaps: [7, 4, 2]
+  # "Make a going-up tune" (level 3): the number of notes.
+  tune_notes: 4

@@ -14,7 +14,9 @@ M0 (brief), M1 (project skeleton), M2 (voice), M3 (curriculum and puzzle logic),
 (cross-math UI) are done. The tests of M2 and M4 on the Tab A9+ are pending: no tablet was
 connected. M5 (profiles and settings) is in progress: the stars, the stored progress, the
 adaptation, and the child profiles are done (see below). The star store with 7 characters and the
-peeking character are done (see below).
+peeking character are done (see below). Game 2, the music lab, is in phase 3 (brief, section 13.2;
+see below): the menu, the instrument picker, the MIDI service, the pitch module, and the rhythm
+module are done.
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
@@ -132,6 +134,52 @@ The star store and the characters (brief, 5.12, 5.13, 9.7):
   one two times in a row.
 - Events: `store_open`, `item_bought`.
 - `tools/screenshots/store_screenshots_test.dart` makes screenshots of the store and a peek.
+
+The music lab (game 2, brief 13.2), phases 1 to 3:
+
+- The home screen has a second game entry, "מעבדת מוזיקה" (`music_lab`). Each game entry has a
+  speaker button that speaks its name.
+- `curriculum/music/`: `instruments.yaml` (7 GM families, 3 or 4 instruments each, the drum kit;
+  1-based GM programs and a MIDI `range`), `modules.yaml` (the 7 modules, the capstone, and the
+  learning graph), `pitch.yaml` (the staircase, "Higher or lower?", "Hear it", the ladders of
+  the tasks, and the mastery rule), `rhythm.yaml` (the sounds, the tempos, the windows, the
+  patterns, the calibration, and the mastery rule).
+- `lib/games/music_lab/logic/` (pure Dart): `InstrumentLibrary.parse` (refuses the GM families 13
+  and 16 and program 128 Gunshot), `MusicGraph` (parse, states, missing parents, suggestions),
+  `PitchConfig`, `octaveShiftInto`, `Staircase`, `HigherLowerTask` (adaptive), `PitchRecord`
+  (the mastery rule), `pitch_tasks.dart` (contour, find, sort, tune), `AdaptiveLadder`,
+  `RhythmConfig`, `rhythm.dart` (patterns, `scoreBeatTaps`, `scoreEcho`, `calibrationOffset`,
+  the questions, `BeatGrid`), `RhythmRecord`. Each parser gives all the errors in one
+  `MusicDataException`.
+- `lib/games/music_lab/`: `MusicLabScreen` (the menu with the graph states), `ComingSoonScreen`,
+  `ui/instrument_picker.dart` (two steps), `ui/module_hub_screen.dart` (the three activities
+  and the task list of a module), `ui/task_kit.dart` (`MusicTaskMixin`, `FeltButton`,
+  `TaskScaffold`), `ui/felt_creatures.dart` (painted animals), `ui/stairs_view.dart`,
+  `pitch/` (Hear it, the staircase, five tasks), `rhythm/` (Hear it, the Beat Grid, five tasks,
+  the calibration; `RhythmTaskMixin` runs timed events), `ui/note_player.dart` (notes with a
+  length, cancellable sequences). `MusicLabScope` gives the data, the clock, and the latency
+  store (tests give the data from the files, a `FunctionMusicClock` on the fake time, and a
+  `MemoryLatencyStore`).
+- Each counted answer calls `MusicLabSession.recordAttempt`: a `music_attempt` event
+  `{module, level, taskType, difficulty, correct, responseTimeMs, timestamp}`, one star
+  (`progress.stars`) for a correct answer, and a save. Only the first answer to a question counts.
+- `lib/core/midi/music_clock.dart`: `MusicClock` (monotonic), `BeatScheduler` (no drift).
+  `lib/core/midi/latency_store.dart`: the latency for the device (`music_latency_ms`), not for
+  the profile.
+- `lib/core/midi/`: `MidiService` (channels 1 to 16, 0-based programs), `MidiChannels` (1 child,
+  2 harmony, 3 bass, 4 demonstrations, 10 drums, 16 UI), `SilentMidiService`,
+  `SoundFontMidiService` (`flutter_midi_pro`), and `MidiScope`. `AnastasiaApp` has a `midi`
+  parameter. Tests use `RecordingMidiService` (`test/support/fake_midi.dart`). The synthesizer
+  starts when the music lab opens. A tap plays its note on the pointer down.
+- `assets/soundfonts/fluid_r3_lab.sf2`: a subset of FluidR3 GM (MIT), about 21.5 MB.
+  `tools/music/build_soundfont.sh` builds it with `tools/music/subset_sf2.py`. To add an
+  instrument, add it to `instruments.yaml` and to the preset list of the script. A test checks
+  that each instrument of the data is in the SoundFont. Do not commit a file larger than about
+  30 MB.
+- Progress format 4: `music_modules` (one record for each module) and `music_instrument`.
+- `test/support/music_test_app.dart` has the shared test app of the music lab and `pumpUntil`.
+- Not done yet: Timbre, Dynamics, Melody, Harmony, Form, the capstone, the family pictures, the
+  test on the Tab A9+ (the sound, the latency, and the tap timing).
 
 ## Self-contained repository
 
@@ -285,16 +333,18 @@ This repository is self-contained. Do not reference other local repositories.
 
 ```
 lib/app/         app shell
-lib/core/        ui, tts, audio, theme, settings, profiles, progress, curriculum, adapt, store
-lib/games/       one folder for each game (cross_math first)
-curriculum/      skill and level data
+lib/core/        ui, tts, audio, midi, theme, settings, profiles, progress, curriculum, adapt,
+                 store
+lib/games/       one folder for each game (cross_math, music_lab)
+curriculum/      skill and level data, music/ (the music lab data)
 store/           store catalog and peek settings
-assets/          shared assets (characters/)
+assets/          shared assets (characters/, soundfonts/)
 art/source/      source images (not in the app build)
 themes/          theme packs
 tutor/guidelines versioned tutor prompts
 l10n/            ARB files
-tools/           tutor_mcp/, hub/, asset export, data and license checks
+tools/           tutor_mcp/, hub/, asset export, music/ (SoundFont subset), data and license
+                 checks
 docs/BRIEF.md    the project brief
 ```
 

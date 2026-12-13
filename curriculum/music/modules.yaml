@@ -1,0 +1,66 @@
+# The modules of the music lab and the learning graph (brief, section 13.2.3).
+#
+# - `requires`: the solid parents. A module unlocks when the child masters
+#   all of them.
+# - `recommended`: the dashed parents. They do not lock the module. The
+#   suggestion prefers a module whose recommended parents are mastered.
+# - `suggested_first`: a good first module for a new child.
+# - `built`: true if the module has activities. Other modules open a
+#   "coming soon" screen.
+# - `name`: the Hebrew name. The voice speaks it.
+# - `order`: the place of the tile in the menu, the smallest first.
+# - `color`: the color of the felt tile (#RRGGBB).
+
+modules:
+  - id: pitch
+    name: גובה הצליל
+    order: 1
+    color: "#9CC5E8"
+    requires: []
+    suggested_first: true
+    built: true
+
+  - id: rhythm
+    name: קצב
+    order: 2
+    color: "#F4A3A8"
+    requires: []
+    suggested_first: true
+    built: true
+
+  - id: timbre
+    name: צבע הצליל
+    order: 3
+    color: "#B5D99C"
+    requires: []
+
+  - id: dynamics
+    name: חזק וחלש
+    order: 4
+    color: "#F6C453"
+    requires: []
+
+  - id: melody
+    name: מנגינה
+    order: 5
+    color: "#C9A7E4"
+    requires: [pitch, rhythm]
+
+  - id: harmony
+    name: הרמוניה
+    order: 6
+    color: "#F2B880"
+    requires: [melody]
+
+  - id: form
+    name: מבנה
+    order: 7
+    color: "#8FD3C7"
+    requires: [melody]
+    recommended: [rhythm]
+
+  - id: capstone
+    name: מלחינים מנגינה
+    order: 8
+    color: "#E8A0BF"
+    requires: [harmony, form, timbre, dynamics]
