@@ -181,6 +181,18 @@ The music lab (game 2, brief 13.2), phases 1 to 3:
 - Not done yet: Timbre, Dynamics, Melody, Harmony, Form, the capstone, the family pictures, the
   test on the Tab A9+ (the sound, the latency, and the tap timing).
 
+## Mementos
+
+The user gives notes ("mementos") for later review or implementation. Keep them in
+`docs/MEMENTOS.md`.
+
+- When the user gives a new note, add it at the end of `docs/MEMENTOS.md`. Use the format
+  that the header of that file gives: the number, the title, the date, the status `open`, the
+  idea, the proposal, the fit with the project, and the open questions.
+- Do not implement a memento until the user asks for it.
+- The status values are `open`, `approved`, `done`, and `dropped`.
+- When the user approves a memento, move its design to `docs/BRIEF.md`. Then change its status.
+
 ## Self-contained repository
 
 This repository is self-contained. Do not reference other local repositories.
@@ -346,6 +358,7 @@ l10n/            ARB files
 tools/           tutor_mcp/, hub/, asset export, music/ (SoundFont subset), data and license
                  checks
 docs/BRIEF.md    the project brief
+docs/MEMENTOS.md notes for later
 ```
 
 A game uses `core` only through its public interface. A game does not import a different game.
