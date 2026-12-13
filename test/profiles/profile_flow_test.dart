@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import 'package:anastasia/core/debug/debug_labels_store.dart';
 import 'package:anastasia/app/app.dart';
 import 'package:anastasia/core/profiles/first_run_profile_screen.dart';
 import 'package:anastasia/core/profiles/profile.dart';
@@ -38,6 +39,7 @@ class TestApp {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       AnastasiaApp(
+        debugLabelsStore: MemoryDebugLabelsStore(),
         tts: tts,
         voiceCheckStore: MemoryVoiceCheckStore(),
         progressRepository: progress,

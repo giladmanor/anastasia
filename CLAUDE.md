@@ -403,3 +403,64 @@ A game uses `core` only through its public interface. A game does not import a d
   A permanent fix needs sudo (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`).
 - The macOS build needs CocoaPods (`brew install cocoapods`), because `flutter_tts` has no Swift
   Package Manager support.
+
+### UI debug labels
+
+The UI debug labels mode helps the user to name a part of the UI. When the mode is on, each
+visible text gets a light blue tint and a small blue tag with a unique ID. A dark tag in the
+bottom-left corner shows the class name of the screen (for example `MusicLabScreen`).
+
+- Turn the mode on in the settings ("Developer", "UI debug labels"). On a keyboard, press
+  Cmd+Shift+D or Ctrl+Shift+D on any screen.
+- The value is in the shared preferences (`debug_labels_enabled`, one value for the device).
+- A tag never blocks a control of the app. The scan finds the controls that take a tap (a
+  gesture detector with a tap, a double tap, or a long press, and a `Listener` with a pointer
+  down or up). The layout puts each tag out of the controls when it can. On a control, a click
+  goes to the control. Option+click (Alt+click) there copies the ID.
+- Only the tags take taps. A tap on a tag copies its ID to the clipboard, and the tag shows a
+  check mark for about 1 second. A tap at any other point goes to the app.
+
+The ID has the form `<scope>/<anchor>/<source>`, and `#<n>` only if the ID is not unique:
+
+- `<scope>`: the screen class (for example `MusicLabScreen`), a dialog class (`AlertDialog`,
+  `Dialog`), or the first widget class of this repository in a route with no screen class
+  (for example `InstrumentPicker`).
+- `<anchor>`: the nearest widget class of this repository, then the nearest `ValueKey<String>` in
+  brackets. Examples: `ModuleTile[musicModule_pitch]`, `PadKey[pad_7]`, `[game_cross_math]`.
+  Generic widgets (`Stitched`, `FeltButton`, `TickAnimation`, `ChildText`) are not anchors.
+- `<source>`: the ARB key (`musicLockedNeeds`), two or more keys of a joined text
+  (`fillMissing+hintStartRow`), the YAML file and path (`modules.yaml:pitch.name`), `text` for
+  other text (numbers, math, names), or `input` for the text in a text field.
+- `#<n>`: the index in the reading order, when the same ID shows more than one time.
+
+Examples: `MusicLabScreen/ModuleTile[musicModule_form]/musicLockedNeeds`,
+`StoreScreen/_Celebrating[storeItem_pinky]/characters.yaml:pinky.name`,
+`CrossMathScreen/PadKey[pad_7]/text`.
+
+To find an ID in the code:
+
+1. Grep the scope class in `lib/` to find the screen file.
+2. Grep the key in brackets (for example `musicModule_` or `storeItem_`) to find the widget.
+3. Grep the ARB key in `l10n/` and `lib/`, or open the YAML file and the path.
+
+Notes:
+
+- A YAML path uses the `id` of a list item and not the key of the list. Thus `pitch.name` is the
+  `name` of the module with `id: pitch` in `curriculum/music/modules.yaml`.
+- A tooltip of the framework (for example "הקודם" of the back button, when the mouse is on it)
+  gets a tag with the source `text`. Example: `PitchHearItScreen/TaskScaffold/text`.
+- A text behind a modal barrier (a dialog) or behind a colored layer over the full screen (the
+  hint intro) gets no tag.
+- The hint painters (`ui/hint_painters.dart`, `ui/hint_intro.dart`) paint some text with a
+  `TextPainter`. This text is not in the render tree, so it gets no tag.
+- The code is in `lib/core/debug/`. `DebugLabelMap` changes each ARB value to a pattern
+  (placeholders, `select`, `plural`) and keeps the YAML texts. `scanDebugLabels` finds the visible
+  texts after each frame. `DebugLabelsOverlay` (in `MaterialApp.builder`) paints the tags. When
+  the mode is off, it does no work.
+- `lib/core/debug/repo_widget_names.dart` lists the widget classes of `lib/`. It is generated. If
+  you add or remove a widget class, `test/debug/repo_widget_names_test.dart` fails. Make the list
+  again: `flutter test test/debug/repo_widget_names_test.dart
+  --dart-define=UPDATE_REPO_WIDGETS=true`.
+- The ARB files are assets for this mode (`pubspec.yaml`). The YAML files are already assets.
+- `tools/screenshots/debug_labels_screenshots_test.dart` makes a shot of each screen with the mode
+  on. It also writes the IDs of each shot to a `.txt` file and fails if an ID is not unique.

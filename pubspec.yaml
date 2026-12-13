@@ -46,3 +46,7 @@ flutter:
     - curriculum/music/
     # The General MIDI SoundFont of the music lab (lib/core/midi/).
     - assets/soundfonts/fluid_r3_lab.sf2
+    # The ARB files. The UI debug labels find the ARB key of each text on
+    # screen (lib/core/debug/).
+    - l10n/app_he.arb
+    - l10n/app_en.arb

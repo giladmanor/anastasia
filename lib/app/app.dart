@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/audio/audio_scope.dart';
 import '../core/audio/sound_effects.dart';
+import '../core/debug/debug_labels.dart';
+import '../core/debug/debug_labels_overlay.dart';
+import '../core/debug/debug_labels_store.dart';
 import '../core/events/game_event_scope.dart';
 import '../core/events/game_events.dart';
 import '../core/midi/midi_scope.dart';
@@ -49,7 +52,22 @@ class AnastasiaApp extends StatefulWidget {
     this.progressRepository,
     this.storeData,
     this.midi,
+    this.debugLabelsStore,
+    this.debugLabelMap,
+    this.theme,
   });
+
+  /// The theme. If null, the app uses the theme of the felt unicorns pack.
+  /// The screenshot tools give a theme with fonts that they load.
+  final ThemeData? theme;
+
+  /// Keeps the switch of the UI debug labels. If null, the app uses the
+  /// shared preferences. Tests give a store in memory.
+  final DebugLabelsStore? debugLabelsStore;
+
+  /// Loads the map of the ARB keys for the UI debug labels. If null, the app
+  /// loads the ARB files from the assets. Tests read the files.
+  final DebugLabelMapLoader? debugLabelMap;
 
   /// The MIDI synthesizer of the music lab. If null, the app uses
   /// [SoundFontMidiService]. It starts only when a music screen opens.
@@ -101,6 +119,10 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
   late final ProfileController _profiles;
   late final StoreData _storeData = widget.storeData ?? StoreData.fromAssets();
   late final MidiService _midi = widget.midi ?? SoundFontMidiService();
+  late final DebugLabelsController _debugLabels = DebugLabelsController(
+    store: widget.debugLabelsStore,
+    loadMap: widget.debugLabelMap,
+  )..load();
   GameEventLogger? _eventLogger;
 
   @override
@@ -157,6 +179,7 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
     if (widget.eventBus == null) _bus.close();
     _profiles.dispose();
     if (widget.midi == null) _midi.dispose();
+    _debugLabels.dispose();
     super.dispose();
   }
 
@@ -174,24 +197,30 @@ class _AnastasiaAppState extends State<AnastasiaApp> {
               data: _storeData,
               child: MidiScope(
                 midi: _midi,
-                child: ProfilesScope(
-                  controller: _profiles,
-                  child: ListenableBuilder(
-                    listenable: _profiles,
-                    builder: (context, child) => ProfileScope(
-                      profile: _profiles.active ?? ChildProfile.none,
-                      child: child!,
-                    ),
-                    child: MaterialApp(
-                      navigatorKey: _navigatorKey,
-                      onGenerateTitle: (context) =>
-                          AppLocalizations.of(context).appTitle,
-                      debugShowCheckedModeBanner: false,
-                      locale: widget.locale,
-                      supportedLocales: AppLocalizations.supportedLocales,
-                      localizationsDelegates: appLocalizationsDelegates,
-                      theme: buildAppTheme(feltUnicornPack),
-                      home: const AppStart(),
+                child: DebugLabelsScope(
+                  controller: _debugLabels,
+                  child: ProfilesScope(
+                    controller: _profiles,
+                    child: ListenableBuilder(
+                      listenable: _profiles,
+                      builder: (context, child) => ProfileScope(
+                        profile: _profiles.active ?? ChildProfile.none,
+                        child: child!,
+                      ),
+                      child: MaterialApp(
+                        navigatorKey: _navigatorKey,
+                        onGenerateTitle: (context) =>
+                            AppLocalizations.of(context).appTitle,
+                        debugShowCheckedModeBanner: false,
+                        locale: widget.locale,
+                        supportedLocales: AppLocalizations.supportedLocales,
+                        localizationsDelegates: appLocalizationsDelegates,
+                        theme: widget.theme ?? buildAppTheme(feltUnicornPack),
+                        home: const AppStart(),
+                        // The UI debug labels (see CLAUDE.md, Conventions).
+                        builder: (context, child) =>
+                            DebugLabelsOverlay(child: child!),
+                      ),
                     ),
                   ),
                 ),

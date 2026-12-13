@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:anastasia/app/app.dart';
+import 'package:anastasia/core/debug/debug_labels_store.dart';
 import 'package:anastasia/core/events/game_events.dart';
 import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
@@ -39,6 +40,7 @@ class StoreTestApp {
     bus.events.listen(events.add);
     await tester.pumpWidget(
       AnastasiaApp(
+        debugLabelsStore: MemoryDebugLabelsStore(),
         tts: tts,
         voiceCheckStore: MemoryVoiceCheckStore(),
         progressRepository: progress,

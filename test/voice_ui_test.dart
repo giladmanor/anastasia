@@ -1,4 +1,5 @@
 import 'package:anastasia/app/app.dart';
+import 'package:anastasia/core/debug/debug_labels_store.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/settings/voice_check_screen.dart';
 import 'package:anastasia/core/tts/tts_service.dart';
@@ -15,6 +16,7 @@ void main() {
       final tts = FakeTtsService();
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
@@ -30,6 +32,7 @@ void main() {
       final tts = FakeTtsService();
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
@@ -44,6 +47,7 @@ void main() {
       final tts = FakeTtsService();
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
@@ -65,6 +69,7 @@ void main() {
       final store = MemoryVoiceCheckStore();
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: store,
           progressRepository: MemoryProgressRepository(),
@@ -97,6 +102,7 @@ void main() {
       final tts = FakeTtsService(result: VoiceStatus.hebrewMissing);
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(dismissed: true),
           progressRepository: MemoryProgressRepository(),
@@ -111,6 +117,7 @@ void main() {
     testWidgets('A ready voice does not open the voice check', (tester) async {
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: FakeTtsService(),
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
@@ -130,6 +137,7 @@ void main() {
       );
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
@@ -153,6 +161,7 @@ void main() {
       );
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
@@ -168,6 +177,7 @@ void main() {
       final tts = FakeTtsService(result: VoiceStatus.hebrewMissing);
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),
@@ -192,6 +202,7 @@ void main() {
       final tts = FakeTtsService();
       await tester.pumpWidget(
         AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(),
           tts: tts,
           voiceCheckStore: MemoryVoiceCheckStore(),
           progressRepository: MemoryProgressRepository(),

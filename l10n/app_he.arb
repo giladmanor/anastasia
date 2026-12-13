@@ -2816,6 +2816,18 @@
       }
     }
   },
+  "settingsDeveloperTitle": "מפתחים",
+  "@settingsDeveloperTitle": {
+    "description": "Settings: the title of the developer section at the end (for parents)."
+  },
+  "settingsDebugLabels": "תוויות ניפוי של הממשק",
+  "@settingsDebugLabels": {
+    "description": "Settings: the switch of the UI debug labels (for parents and developers). When it is on, each text on screen shows its ARB key."
+  },
+  "settingsDebugLabelsHint": "כל טקסט במסך מקבל תווית עם מזהה. הקשה על תווית מעתיקה אותו. קיצור: Cmd+Shift+D.",
+  "@settingsDebugLabelsHint": {
+    "description": "Settings: the second line of the UI debug labels switch (for parents and developers)."
+  },
   "staircaseSequenceHint": "{gender, select, male{הקש על משבצת בכל עמודה כדי לבחור צליל. אחר כך לחץ על \"נגן\".} female{הקישי על משבצת בכל עמודה כדי לבחור צליל. אחר כך לחצי על \"נגני\".} other{הקישו על משבצת בכל עמודה כדי לבחור צליל. אחר כך לחצו על \"נגנו\".}}",
   "@staircaseSequenceHint": {
     "description": "Child text. The voice line that explains the step sequence of the staircase.",

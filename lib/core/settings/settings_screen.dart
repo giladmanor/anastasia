@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../curriculum/curriculum.dart';
+import '../debug/debug_labels.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_list_screen.dart';
 import '../tts/tts_scope.dart';
@@ -14,7 +15,7 @@ import 'voice_check_screen.dart';
 /// is no parent gate for now. A gate is a later option.
 ///
 /// The screen has the child profiles, the voice buttons, and the progress
-/// of the active profile.
+/// of the active profile. A small developer section comes at the end.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.curriculum});
 
@@ -76,6 +77,43 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             ProgressPanel(curriculum: curriculum),
+            const _DeveloperSection(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The developer section: the switch of the UI debug labels.
+///
+/// The section shows only if there is a [DebugLabelsScope].
+class _DeveloperSection extends StatelessWidget {
+  const _DeveloperSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = DebugLabelsScope.maybeOf(context);
+    if (controller == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 32),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.settingsDeveloperTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            SwitchListTile(
+              key: const Key('debugLabelsSwitch'),
+              title: Text(l10n.settingsDebugLabels),
+              subtitle: Text(l10n.settingsDebugLabelsHint),
+              value: controller.enabled,
+              onChanged: controller.setEnabled,
+            ),
           ],
         ),
       ),

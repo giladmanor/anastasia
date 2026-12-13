@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:anastasia/app/app.dart';
+import 'package:anastasia/core/debug/debug_labels_store.dart';
 import 'package:anastasia/core/events/game_events.dart';
 import 'package:anastasia/core/midi/latency_store.dart';
 import 'package:anastasia/core/midi/music_clock.dart';
@@ -16,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_midi.dart';
 import 'fake_tts.dart';
+import 'label_map_files.dart';
 import 'music_files.dart';
 import 'store_files.dart';
 import 'test_profiles.dart';
@@ -24,11 +26,15 @@ final MusicLabData musicData = loadMusicLabFiles();
 
 /// The app with [noa] (a girl), the music data from the files, and fakes.
 class MusicTestApp {
-  MusicTestApp([ProfileProgress? progress, int? latencyMs = 0])
-    : repository = MemoryProgressRepository({
-        if (progress != null) progress.profileId: jsonEncode(progress.toJson()),
-      }),
-      latency = MemoryLatencyStore(latencyMs);
+  MusicTestApp([
+    ProfileProgress? progress,
+    int? latencyMs = 0,
+    this.debugLabels = false,
+  ]) : repository = MemoryProgressRepository({
+         if (progress != null)
+           progress.profileId: jsonEncode(progress.toJson()),
+       }),
+       latency = MemoryLatencyStore(latencyMs);
 
   final MemoryProgressRepository repository;
   final FakeTtsService tts = FakeTtsService();
@@ -36,6 +42,9 @@ class MusicTestApp {
   final GameEventBus bus = GameEventBus();
   final List<GameEvent> events = [];
   final MemoryLatencyStore latency;
+
+  /// True to start the app with the UI debug labels on.
+  final bool debugLabels;
 
   /// The `music_attempt` events.
   List<Map<String, Object?>> get attempts => [
@@ -61,6 +70,8 @@ class MusicTestApp {
         ),
         latency: latency,
         child: AnastasiaApp(
+          debugLabelsStore: MemoryDebugLabelsStore(enabled: debugLabels),
+          debugLabelMap: debugLabels ? () async => repositoryLabelMap() : null,
           tts: tts,
           midi: midi,
           eventBus: bus,

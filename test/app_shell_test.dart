@@ -1,4 +1,5 @@
 import 'package:anastasia/app/app.dart';
+import 'package:anastasia/core/debug/debug_labels_store.dart';
 import 'package:anastasia/core/profiles/profile_repository.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/settings/settings_screen.dart';
@@ -13,6 +14,7 @@ import 'support/test_profiles.dart';
 
 /// The app with a fake voice, so that the tests need no platform code.
 AnastasiaApp testApp({MemoryProfileRepository? profiles}) => AnastasiaApp(
+  debugLabelsStore: MemoryDebugLabelsStore(),
   tts: FakeTtsService(),
   voiceCheckStore: MemoryVoiceCheckStore(),
   progressRepository: MemoryProgressRepository(),
