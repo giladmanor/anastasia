@@ -1,0 +1,78 @@
+# The settings of the timbre module, "צבע הצליל" (brief, section 13.2.12).
+#
+# The instruments are IDs of curriculum/music/instruments.yaml. A tune is a
+# list of [MIDI key, length in eighth notes]. The game moves each tune by
+# octaves into the range of the instrument that plays it.
+
+# A task goes one step harder after this number of correct answers in a
+# row, and one step easier after this number of misses in a row.
+adaptive:
+  step_up_after: 2
+  step_down_after: 2
+
+bpm: 120
+velocity: 90
+
+# The short tunes of the demonstrations and the tasks. All the
+# instruments play the same tunes, so only the timbre changes.
+tunes:
+  - [[60, 1], [64, 1], [67, 1], [72, 2], [67, 1], [64, 2]]
+  - [[67, 1], [65, 1], [64, 1], [62, 1], [60, 4]]
+  - [[60, 2], [62, 1], [64, 1], [65, 2], [67, 2]]
+  - [[72, 1], [67, 1], [64, 1], [67, 1], [72, 4]]
+
+# "Hear it": the same tune with one instrument of each family (the
+# parade), and the instruments of one family.
+hear_it:
+  parade: [grand_piano, xylophone, nylon_guitar, violin, trumpet, clarinet, flute]
+
+# "Play with it": the instrument board. Each key plays one note with the
+# selected instrument.
+play:
+  keys: [60, 62, 64, 67, 69, 72]
+
+# "Show it".
+tasks:
+  # "Which instrument?" (L1): a tune plays, and the child selects its
+  # instrument. The options come from different families. The number of
+  # the options for each step of the ladder.
+  which_instrument:
+    options: [2, 3, 4]
+    pool: [grand_piano, xylophone, nylon_guitar, violin, cello, harp, trumpet, tuba, alto_sax, clarinet, flute, pan_flute]
+
+  # "Same instrument?" (L1): the tune plays two times. The second
+  # instrument is the same, or from another family (the first steps), or
+  # from the same family (the last steps).
+  same_instrument:
+    steps: [other_family, other_family, same_family]
+    same_ratio: 0.4
+
+  # "Which family?" (L1): an instrument plays, and the child selects its
+  # family. The number of the family cards for each step.
+  which_family:
+    options: [2, 3, 4]
+
+  # "Find the instrument" (L2): a hidden instrument plays the tune. The
+  # child tries the cards (each card plays the tune), then checks. The
+  # number of the cards for each step.
+  match_sound:
+    options: [3, 4, 6]
+
+  # "The instrument parade" (L3): the child gives an instrument to each
+  # part of a tune. Each part needs an instrument of a different family.
+  parade:
+    parts:
+      - [[60, 1], [64, 1], [67, 2]]
+      - [[65, 1], [69, 1], [72, 2]]
+      - [[67, 1], [64, 1], [60, 2]]
+    choices: [grand_piano, xylophone, nylon_guitar, violin, trumpet, clarinet, flute, harp]
+
+# The mastery rule: 8 of the last 10 "Which instrument?" answers correct
+# with 3 or more cards (step 1 or more), and one correct first answer of
+# "Find the instrument".
+mastery:
+  task: which_instrument
+  window: 10
+  correct: 8
+  min_difficulty: 1
+  pass_tasks: [match_sound]

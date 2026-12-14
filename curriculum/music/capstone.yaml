@@ -1,0 +1,93 @@
+# The settings of the capstone, "מלחינים מנגינה" (brief, section 13.2.17).
+#
+# The child composes a short theme from the blocks of the modules: two
+# parts of a melody, a plan (form), a rhythm of the drums, a loudness, the
+# chords, and the instrument. A tune is a list of [MIDI key, length in
+# eighth notes]. Each part is one bar of 8 eighths.
+
+bpm: 100
+
+# The first part (A). `chord`: the notes of the chord of the bar, `bass`:
+# the bass note.
+parts_a:
+  - id: a1
+    notes: [[60, 2], [64, 2], [67, 2], [64, 2]]
+    chord: [60, 64, 67]
+    bass: 48
+  - id: a2
+    notes: [[67, 1], [65, 1], [64, 2], [62, 2], [60, 2]]
+    chord: [60, 64, 67]
+    bass: 48
+  - id: a3
+    notes: [[64, 2], [64, 1], [65, 1], [67, 4]]
+    chord: [60, 64, 67]
+    bass: 48
+
+# The second part (B): a contrast.
+parts_b:
+  - id: b1
+    notes: [[69, 2], [67, 2], [65, 2], [62, 2]]
+    chord: [60, 65, 69]
+    bass: 41
+  - id: b2
+    notes: [[71, 1], [72, 1], [74, 2], [71, 2], [67, 2]]
+    chord: [59, 62, 67]
+    bass: 43
+  - id: b3
+    notes: [[65, 1], [65, 1], [69, 2], [67, 4]]
+    chord: [60, 65, 69]
+    bass: 41
+
+# The plans. The letter a is the first part, b is the second part.
+forms: [ab, aba, aaba, abab]
+
+# The rhythms of the drums (channel 10). `hits`: [eighth of the bar, GM
+# drum key]. `name`: the Hebrew name (the voice speaks it).
+grooves:
+  - id: none
+    name: בלי תופים
+    hits: []
+  - id: march
+    name: מצעד
+    hits: [[0, 36], [2, 38], [4, 36], [6, 38]]
+  - id: dance
+    name: ריקוד
+    hits: [[0, 36], [1, 42], [2, 38], [3, 42], [4, 36], [5, 36], [6, 38], [7, 42]]
+
+# The loudness. The velocity goes from `from` at the start of the theme to
+# `to` at its end.
+dynamics:
+  - id: soft
+    name: חלש
+    from: 50
+    to: 50
+  - id: medium
+    name: בינוני
+    from: 80
+    to: 80
+  - id: loud
+    name: חזק
+    from: 110
+    to: 110
+  - id: grow
+    name: מתחזק
+    from: 45
+    to: 120
+
+# The instruments of the chords (channel 2) and the bass (channel 3).
+chord_instrument: grand_piano
+bass_instrument: cello
+drum_velocity: 90
+
+# The theme of "Hear an example".
+example:
+  instrument: flute
+  part_a: a1
+  part_b: b2
+  form: aba
+  groove: march
+  dynamic: grow
+  harmony: true
+
+# The most stored themes. The oldest theme goes away first.
+max_themes: 10

@@ -10,6 +10,12 @@ import 'logic/instrument_library.dart';
 import 'logic/music_graph.dart';
 import 'logic/pitch_config.dart';
 import 'logic/rhythm_config.dart';
+import 'logic/timbre.dart';
+import 'logic/capstone.dart';
+import 'logic/form.dart';
+import 'logic/harmony.dart';
+import 'logic/melody.dart';
+import 'logic/dynamics.dart';
 
 /// The asset of the instrument library.
 const String instrumentsAsset = 'curriculum/music/instruments.yaml';
@@ -23,20 +29,64 @@ const String pitchAsset = 'curriculum/music/pitch.yaml';
 /// The asset of the settings of the rhythm module.
 const String rhythmAsset = 'curriculum/music/rhythm.yaml';
 
+/// The asset of the settings of the timbre module.
+const String timbreAsset = 'curriculum/music/timbre.yaml';
+
+/// The asset of the settings of the dynamics module.
+const String dynamicsAsset = 'curriculum/music/dynamics.yaml';
+
+/// The asset of the settings of the melody module.
+const String melodyAsset = 'curriculum/music/melody.yaml';
+
+/// The asset of the settings of the harmony module.
+const String harmonyAsset = 'curriculum/music/harmony.yaml';
+
+/// The asset of the settings of the form module.
+const String formAsset = 'curriculum/music/form.yaml';
+
+/// The asset of the settings of the capstone module.
+const String capstoneAsset = 'curriculum/music/capstone.yaml';
+
 /// The data of the music lab: the instruments, the learning graph, and the
-/// settings of the pitch module.
+/// settings of each module.
 class MusicLabData {
   const MusicLabData({
     required this.instruments,
     required this.graph,
     required this.pitch,
     required this.rhythm,
+    required this.timbre,
+    required this.capstone,
+    required this.form,
+    required this.harmony,
+    required this.melody,
+    required this.dynamics,
   });
 
   final InstrumentLibrary instruments;
   final MusicGraph graph;
   final PitchConfig pitch;
   final RhythmConfig rhythm;
+  final TimbreConfig timbre;
+  final CapstoneConfig capstone;
+  final FormConfig form;
+  final HarmonyConfig harmony;
+  final MelodyConfig melody;
+  final DynamicsConfig dynamics;
+
+  /// A copy with another learning graph (for tests).
+  MusicLabData copyWith({MusicGraph? graph}) => MusicLabData(
+    instruments: instruments,
+    graph: graph ?? this.graph,
+    pitch: pitch,
+    rhythm: rhythm,
+    timbre: timbre,
+    capstone: capstone,
+    form: form,
+    harmony: harmony,
+    melody: melody,
+    dynamics: dynamics,
+  );
 }
 
 /// Loads the data of the music lab from the app assets. Throws a
@@ -60,11 +110,36 @@ Future<MusicLabData> loadMusicLabDataFromAssets([AssetBundle? bundle]) async {
       await assets.loadString(rhythmAsset),
       name: rhythmAsset,
     ),
+    timbre: TimbreConfig.parse(
+      await assets.loadString(timbreAsset),
+      name: timbreAsset,
+    ),
+    capstone: CapstoneConfig.parse(
+      await assets.loadString(capstoneAsset),
+      name: capstoneAsset,
+    ),
+    form: FormConfig.parse(await assets.loadString(formAsset), name: formAsset),
+    harmony: HarmonyConfig.parse(
+      await assets.loadString(harmonyAsset),
+      name: harmonyAsset,
+    ),
+    melody: MelodyConfig.parse(
+      await assets.loadString(melodyAsset),
+      name: melodyAsset,
+    ),
+    dynamics: DynamicsConfig.parse(
+      await assets.loadString(dynamicsAsset),
+      name: dynamicsAsset,
+    ),
   );
 }
 
 /// The type of the event of one attempt in the music lab.
 const String musicAttemptEvent = 'music_attempt';
+
+/// The type of the event of a theme that the child composed (the
+/// capstone).
+const String musicThemeEvent = 'music_theme';
 
 /// The game ID of the music lab events.
 const String musicLabGameId = 'music_lab';
@@ -129,6 +204,34 @@ class MusicLabSession {
           'difficulty': difficulty,
           'correct': correct,
           'responseTimeMs': responseTimeMs,
+          'timestamp': now.toUtc().toIso8601String(),
+        },
+      ),
+    );
+    save();
+  }
+
+  /// Records one theme that the child composed in the capstone.
+  ///
+  /// The function sends a `music_theme` event with `{module: capstone,
+  /// instrument, partA, partB, form, groove, dynamic, harmony, bars,
+  /// first, timestamp}`, gives one star, and saves the progress. `first`
+  /// is true for the first theme of the child. The caller first puts the
+  /// capstone record into the progress. The event has no name of the
+  /// child.
+  void recordTheme(Map<String, Object?> theme, {required bool first}) {
+    final now = DateTime.now();
+    progress.stars += 1;
+    bus?.emit(
+      GameEvent(
+        type: musicThemeEvent,
+        gameId: musicLabGameId,
+        profileId: progress.profileId,
+        time: now,
+        data: {
+          'module': 'capstone',
+          ...theme,
+          'first': first,
           'timestamp': now.toUtc().toIso8601String(),
         },
       ),

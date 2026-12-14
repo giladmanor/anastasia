@@ -14,9 +14,9 @@ M0 (brief), M1 (project skeleton), M2 (voice), M3 (curriculum and puzzle logic),
 (cross-math UI) are done. The tests of M2 and M4 on the Tab A9+ are pending: no tablet was
 connected. M5 (profiles and settings) is in progress: the stars, the stored progress, the
 adaptation, and the child profiles are done (see below). The star store with 7 characters and the
-peeking character are done (see below). Game 2, the music lab, is in phase 3 (brief, section 13.2;
-see below): the menu, the instrument picker, the MIDI service, the pitch module, and the rhythm
-module are done.
+peeking character are done (see below). Game 2, the music lab, has all its phases (brief, section 13.2;
+see below): the menu, the instrument picker, the MIDI service, the 7 modules, and the capstone
+are done. The tests of the music lab on the Tab A9+ are pending.
 
 The M1 skeleton has the RTL app shell, the l10n with gender forms, a `MathExpression` stub,
 widget tests, CI, the asset license check, and the secret check. There is no game logic yet.
@@ -135,7 +135,7 @@ The star store and the characters (brief, 5.12, 5.13, 9.7):
 - Events: `store_open`, `item_bought`.
 - `tools/screenshots/store_screenshots_test.dart` makes screenshots of the store and a peek.
 
-The music lab (game 2, brief 13.2), phases 1 to 3:
+The music lab (game 2, brief 13.2), phases 1 to 5:
 
 - The home screen has a second game entry, "מעבדת מוזיקה" (`music_lab`). Each game entry has a
   speaker button that speaks its name.
@@ -197,8 +197,39 @@ The music lab (game 2, brief 13.2), phases 1 to 3:
 - Design principle (brief 13.2.1): the lab teaches how to make music on a computer. The
   music-making screen (instrument by instrument, track by track) is a memento, not built now.
 - `test/support/music_test_app.dart` has the shared test app of the music lab and `pumpUntil`.
-- Not done yet: Timbre, Dynamics, Melody, Harmony, Form, the capstone, the music-making screen,
-  the test on the Tab A9+ (the sound, the latency, and the tap timing).
+- The modules 3 to 7 (brief 13.2.12 to 13.2.16) are timbre, dynamics, melody, harmony, and form.
+  Each module has a data file in `curriculum/music/` (`<module>.yaml`), a pure Dart parser and
+  the questions in `logic/<module>.dart`, and a UI folder `lib/games/music_lab/<module>/`
+  (`<module>_module_screen.dart` with "Hear it" and "Play with it", `<module>_tasks.dart` with
+  five tasks).
+- The shared parts of these modules:
+  - `logic/music_yaml_reader.dart` (`MusicYamlReader`, collects all the errors);
+  - `logic/tune.dart` (`MusicNote`, `Tune`, shapes, changes);
+  - `logic/module_rules.dart` (`AdaptiveRule`, `MasteryRule`, `ModuleRecord`);
+  - `ui/task_sound.dart` (`TaskSound`, `ModuleKit`, `recordModuleAttempt`, `playTune`);
+  - `ui/choice_task.dart` (`ChoiceTaskScreen`, L1 and L2; keys `choice_<i>`, `choiceCheck`);
+  - `ui/slot_task.dart` (`SlotTaskScreen`, L3; keys `slot_<i>`, `slotDone`);
+  - `ui/demo_screen.dart` (the "Hear it" screen) and `ui/melody_roll.dart` (a small piano roll).
+- `ModuleRecord` JSON: `{mastered, recent, passed, task_levels}` in `music_modules`. The
+  progress format stays 4.
+- Dynamics uses the velocity for each note and CC11 (`MidiService.expression`) for the swell and
+  the held note of the loudness toy. It resets CC11 to 127 after use. The two plugin platforms
+  support CC11. Test it on the Tab A9+.
+- Timbre questions do not show the picture of the instrument (the pop-in), because the picture
+  gives the answer.
+- Harmony plays the chords on `grand_piano` (channel 2) and the bass on `cello` (channel 3). No
+  new SoundFont instruments were necessary.
+- The capstone (`capstone/capstone_screen.dart`, `logic/capstone.dart`,
+  `curriculum/music/capstone.yaml`, brief 13.2.17): the child selects the instrument, two parts,
+  the plan, the drums, the loudness, and the chords, then plays and saves the theme. A save gives
+  one star and sends `music_theme` (`MusicLabSession.recordTheme`). The first save masters the
+  capstone. The record keeps the newest 10 themes.
+- Tutor events (brief 13.2.18): `music_attempt` and `music_theme`. `tools/tutor_mcp/` does not
+  exist yet, so there is no event gate entry.
+- All modules are built, so the real data never opens `ComingSoonScreen`. Tests use
+  `unbuiltData(id)` from `test/support/music_test_app.dart` to show it.
+- Not done yet: the music-making screen (memento 5), the tests on the Tab A9+ (the sound, the
+  latency, the tap timing, and CC11).
 
 ## Mementos
 

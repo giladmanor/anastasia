@@ -215,7 +215,7 @@ void main() {
     await tapKey(tester, 'game_music_lab');
     await shot(tester, 'music_menu');
     await tapKey(tester, 'musicModule_timbre');
-    await shot(tester, 'music_coming_soon');
+    await shot(tester, 'timbre_hub');
     await back(tester);
 
     await tapKey(tester, 'musicModule_pitch');
@@ -271,6 +271,85 @@ void main() {
       await shot(tester, 'rhythm_task_$task');
       await back(tester);
     }
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('music lab modules 3 to 7 and the capstone', (tester) async {
+    final progress = ProfileProgress(profileId: noa.id)
+      ..musicInstrument = 'grand_piano';
+    for (final id in [
+      'pitch',
+      'rhythm',
+      'timbre',
+      'dynamics',
+      'melody',
+      'harmony',
+      'form',
+    ]) {
+      progress.musicModules[id] = {'mastered': true};
+    }
+    await pumpApp(tester, progress: progress);
+    await tapKey(tester, 'game_music_lab');
+    const tasks = {
+      'timbre': [
+        'which_instrument',
+        'same_instrument',
+        'which_family',
+        'match_sound',
+        'parade',
+      ],
+      'dynamics': [
+        'loud_soft',
+        'louder_softer',
+        'accent',
+        'match_level',
+        'hill',
+      ],
+      'melody': [
+        'melody_contour',
+        'what_changed',
+        'which_tune',
+        'finish_tune',
+        'make_tune',
+      ],
+      'harmony': [
+        'one_or_many',
+        'major_minor',
+        'same_chord',
+        'match_chord',
+        'chord_song',
+      ],
+      'form': [
+        'same_new',
+        'which_form',
+        'question_answer',
+        'finish_form',
+        'build_form',
+      ],
+    };
+    for (final MapEntry(key: module, value: list) in tasks.entries) {
+      await tapKey(tester, 'musicModule_$module');
+      await tapKey(tester, '${module}HearIt');
+      await shot(tester, '${module}_hear_it');
+      await back(tester);
+      await tapKey(tester, '${module}PlayWithIt');
+      await settle(tester, seconds: 2);
+      await shot(tester, '${module}_play');
+      await back(tester);
+      await tapKey(tester, '${module}ShowIt');
+      for (final task in list) {
+        await tapKey(tester, 'task_$task');
+        await settle(tester, seconds: 4);
+        await shot(tester, '${module}_task_$task');
+        await back(tester);
+      }
+      await back(tester);
+      await back(tester);
+    }
+    await tapKey(tester, 'musicModule_capstone');
+    await settle(tester, seconds: 2);
+    await shot(tester, 'capstone');
+    await back(tester);
     await tester.pump(const Duration(seconds: 2));
   });
 }

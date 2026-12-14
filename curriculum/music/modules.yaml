@@ -33,24 +33,28 @@ modules:
     order: 3
     color: "#B5D99C"
     requires: []
+    built: true
 
   - id: dynamics
     name: חזק וחלש
     order: 4
     color: "#F6C453"
     requires: []
+    built: true
 
   - id: melody
     name: מנגינה
     order: 5
     color: "#C9A7E4"
     requires: [pitch, rhythm]
+    built: true
 
   - id: harmony
     name: הרמוניה
     order: 6
     color: "#F2B880"
     requires: [melody]
+    built: true
 
   - id: form
     name: מבנה
@@ -58,9 +62,11 @@ modules:
     color: "#8FD3C7"
     requires: [melody]
     recommended: [rhythm]
+    built: true
 
   - id: capstone
     name: מלחינים מנגינה
     order: 8
     color: "#E8A0BF"
     requires: [harmony, form, timbre, dynamics]
+    built: true

@@ -1,0 +1,101 @@
+# The settings of the melody module, "מנגינה" (brief, section 13.2.14).
+#
+# A melody joins pitch and rhythm. A tune is a list of [MIDI key, length
+# in eighth notes]. The game moves each tune by octaves into the range of
+# the instrument of the child.
+
+# A task goes one step harder after this number of correct answers in a
+# row, and one step easier after this number of misses in a row.
+adaptive:
+  step_up_after: 2
+  step_down_after: 2
+
+bpm: 100
+velocity: 90
+
+# The home note: a tune that ends on it sounds finished.
+home: 60
+
+# The steps of the melodies (a pentatonic scale, the lowest first). The
+# melody maker and "Make a tune" use these rows.
+scale: [60, 62, 64, 67, 69, 72]
+
+# "Hear it". The first demonstration keeps the notes and changes the
+# rhythm (even notes, then the rhythm). The second keeps the rhythm and
+# changes the notes (one note, then the notes).
+hear_it:
+  keys: [60, 64, 67, 69, 67]
+  lengths: [1, 1, 2, 2, 4]
+  even_length: 2
+  flat_key: 64
+  # The third demonstration: the tune draws a line, up and down.
+  line: [[60, 1], [62, 1], [64, 2], [67, 2], [69, 2], [67, 2], [64, 2], [60, 4]]
+
+# "Play with it": the melody maker. One bar of 8 eighth notes.
+play:
+  steps: 8
+
+# "Show it".
+tasks:
+  # "Which line?" (L1): a tune plays. The child selects the line of its
+  # shape. For each step: the number of the notes and the shapes of the
+  # options. The notes are eighths and quarters; the last note is long.
+  melody_contour:
+    steps:
+      - {notes: 4, shapes: [up, down]}
+      - {notes: 5, shapes: [up, down, hill]}
+      - {notes: 6, shapes: [up, down, hill, valley]}
+    lengths: [1, 2]
+    last_length: 4
+
+  # "What changed?" (L1): the tune plays two times. The second time, the
+  # rhythm or the notes change, or (from the step `same_from`) nothing
+  # changes. The change of a note in semitones for each step.
+  what_changed:
+    pitch_changes: [5, 3, 2]
+    same_from: 1
+    tunes:
+      - [[60, 2], [64, 1], [64, 1], [67, 2], [64, 2]]
+      - [[67, 1], [67, 1], [69, 2], [67, 2], [64, 2]]
+      - [[64, 2], [62, 1], [60, 1], [62, 2], [64, 2]]
+      - [[60, 1], [62, 1], [64, 2], [65, 1], [64, 1], [62, 2]]
+
+  # "Which picture?" (L1): a tune plays. The child selects its picture
+  # (the height and the length of each note). The number of the pictures
+  # and the changes in each wrong picture for each step.
+  which_tune:
+    options: [2, 3, 3]
+    changes: [2, 2, 1]
+    tunes:
+      - [[60, 2], [62, 2], [64, 2], [60, 2]]
+      - [[64, 1], [64, 1], [65, 2], [67, 4]]
+      - [[67, 2], [65, 1], [64, 1], [62, 2], [60, 2]]
+      - [[60, 1], [64, 1], [67, 2], [64, 2], [60, 2]]
+      - [[72, 2], [67, 2], [69, 1], [67, 1], [64, 2]]
+
+  # "Finish the tune" (L2): a tune plays with no last note. The child tries
+  # the last notes, then checks. The correct last note is the last note of
+  # the tune. The number of the choices for each step.
+  finish_tune:
+    options: [2, 3, 4]
+    tunes:
+      - [[60, 1], [62, 1], [64, 1], [65, 1], [67, 2], [64, 2], [62, 2], [60, 4]]
+      - [[67, 2], [64, 2], [67, 2], [64, 2], [62, 1], [64, 1], [62, 2], [60, 4]]
+      - [[64, 2], [64, 2], [65, 2], [67, 2], [67, 2], [65, 2], [64, 2], [62, 2], [60, 4]]
+      - [[60, 2], [64, 2], [67, 4], [65, 2], [62, 2], [60, 4]]
+
+  # "Make a tune" (L3): one bar of 8 eighth notes on the steps of the
+  # scale. The tune starts and ends on the home note, uses this number of
+  # different notes or more, and has a long note and a short note.
+  make_tune:
+    eighths: 8
+    min_different: 3
+
+# The mastery rule: 8 of the last 10 "Which line?" answers correct at step
+# 1 or more, and one correct first answer of "Finish the tune".
+mastery:
+  task: melody_contour
+  window: 10
+  correct: 8
+  min_difficulty: 1
+  pass_tasks: [finish_tune]

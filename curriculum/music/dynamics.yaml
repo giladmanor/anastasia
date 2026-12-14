@@ -1,0 +1,96 @@
+# The settings of the dynamics module, "חזק וחלש" (brief, section 13.2.13).
+#
+# The loudness of a note is its MIDI velocity (1 to 127). The swell of a
+# long note uses the expression controller (CC11, 0 to 127). A tune is a
+# list of [MIDI key, length in eighth notes].
+
+# A task goes one step harder after this number of correct answers in a
+# row, and one step easier after this number of misses in a row.
+adaptive:
+  step_up_after: 2
+  step_down_after: 2
+
+bpm: 100
+
+# The instrument of the demonstrations and the questions. The piano of the
+# SoundFont answers well to the velocity. "Play with it" uses the
+# instrument of the child.
+task_instrument: grand_piano
+
+# "Hear it". Each demonstration keeps the notes and changes the loudness
+# only.
+hear_it:
+  tune: [[60, 2], [64, 2], [67, 2], [72, 4]]
+  loud: 115
+  soft: 35
+  # The louder and softer demonstration: one note, repeated, from the
+  # first velocity to the second velocity and back.
+  ramp_key: 67
+  ramp_notes: 8
+  ramp: [25, 125]
+  # The swell: one long note. The expression (CC11) goes from the first
+  # value to the second value and back, in the given number of steps.
+  swell_key: 67
+  swell: [15, 127]
+  swell_ms: 3000
+  swell_steps: 30
+
+# "Play with it": the loudness slider and the keys.
+play:
+  keys: [60, 62, 64, 67, 69, 72]
+  min_velocity: 20
+  max_velocity: 127
+
+# "Show it".
+tasks:
+  # "Which is louder?" (L1): the tune plays two times, one louder. The
+  # difference of the velocities for each step of the ladder.
+  loud_soft:
+    tune: [[60, 2], [64, 2], [67, 2]]
+    center: 75
+    differences: [80, 60, 40, 28]
+
+  # "Louder or softer?" (L1): one note, repeated. It gets louder, softer,
+  # or (from the step `steady_from`) stays the same. The change from the
+  # first note to the last note for each step.
+  louder_softer:
+    key: 67
+    notes: 5
+    middle: 75
+    changes: [90, 60, 40]
+    steady_from: 1
+
+  # "Find the loud note" (L1): one note, repeated. One of the notes is
+  # louder. The extra velocity of the loud note for each step.
+  accent:
+    key: 64
+    notes: 4
+    base: 55
+    accents: [60, 40, 25]
+
+  # "Match the loudness" (L2): a note plays at one loudness. The child
+  # tries the loudness buttons, then checks. The velocities of the buttons
+  # for each step, the softest first.
+  match_level:
+    key: 67
+    levels:
+      - [35, 115]
+      - [35, 75, 115]
+      - [30, 60, 90, 120]
+
+  # "The loudness hill" (L3): the child sets the loudness of each note.
+  # The tune must get louder to a top, then softer. The velocities of the
+  # three loudness steps.
+  hill:
+    tune: [[60, 2], [62, 2], [64, 2], [65, 2], [67, 2], [72, 4]]
+    levels: [40, 75, 115]
+
+# The mastery rule: 8 of the last 10 "Which is louder?" answers correct at
+# step 2 or more (a difference of 40 or less), and one correct first answer
+# of "Match the loudness".
+mastery:
+  task: loud_soft
+  window: 10
+  correct: 8
+  min_difficulty: 2
+  pass_tasks: [match_level]

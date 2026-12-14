@@ -1,0 +1,102 @@
+# The settings of the form module, "מבנה" (brief, section 13.2.16).
+#
+# Form is the plan of a piece: parts that repeat and parts that change. A
+# part is a phrase of one bar. A form is a text of letters, for example
+# "aba": the same letter is the same phrase. A tune is a list of [MIDI
+# key, length in eighth notes]. The phrases play with the instrument of
+# the child.
+
+# A task goes one step harder after this number of correct answers in a
+# row, and one step easier after this number of misses in a row.
+adaptive:
+  step_up_after: 2
+  step_down_after: 2
+
+bpm: 110
+velocity: 90
+
+# The phrases. Each one has a felt shape (circle, square, triangle, or
+# diamond) and a color for the pictures. Each phrase is 8 eighths long.
+phrases:
+  - id: circle
+    shape: circle
+    color: "#F4A3A8"
+    notes: [[60, 2], [64, 2], [67, 2], [64, 2]]
+  - id: square
+    shape: square
+    color: "#9CC5E8"
+    notes: [[69, 1], [67, 1], [65, 2], [64, 2], [62, 2]]
+  - id: triangle
+    shape: triangle
+    color: "#B5D99C"
+    notes: [[72, 2], [71, 1], [69, 1], [67, 4]]
+  - id: diamond
+    shape: diamond
+    color: "#F6C453"
+    notes: [[62, 1], [64, 1], [65, 1], [67, 1], [69, 2], [67, 2]]
+
+# "Hear it".
+hear_it:
+  # Same and new: a phrase, the same phrase, then a new phrase.
+  same_new: [circle, circle, square]
+  # The sandwich: a phrase, a new phrase, then the first phrase again.
+  sandwich: [circle, square, circle]
+  # A question (it ends up in the air) and an answer (it ends at home).
+  question: [[60, 2], [62, 2], [64, 2], [67, 2]]
+  answer: [[65, 2], [64, 2], [62, 2], [60, 2]]
+
+# "Show it".
+tasks:
+  # "Same or new?" (L1): two phrases. The second phrase is the same, or a
+  # changed phrase. The change for each step: 0 is another phrase, a number
+  # is the number of the changed notes.
+  same_new:
+    changes: [0, 2, 1]
+    same_ratio: 0.4
+
+  # "Which plan?" (L1): some phrases play. The child selects the picture
+  # of the plan. The plans of the options for each step.
+  which_form:
+    steps:
+      - [ab, aa]
+      - [aab, aba, abb]
+      - [aaba, abab, abba]
+
+  # "Question or answer?" (L1): one phrase. Does it end like a question
+  # or like an answer? The length of the last note (in eighths) for each
+  # step: a long last note is easier.
+  question_answer:
+    last_eighths: [6, 4, 2]
+    questions:
+      - [[60, 2], [62, 2], [64, 2], [67, 2]]
+      - [[64, 2], [65, 2], [67, 2], [69, 2]]
+      - [[67, 2], [64, 2], [65, 2], [62, 2]]
+      - [[60, 1], [64, 1], [67, 2], [71, 2], [74, 2]]
+    answers:
+      - [[67, 2], [65, 2], [64, 2], [60, 2]]
+      - [[64, 2], [62, 2], [62, 2], [60, 2]]
+      - [[62, 1], [64, 1], [65, 2], [62, 2], [60, 2]]
+      - [[72, 2], [67, 2], [64, 2], [60, 2]]
+
+  # "Finish the song" (L2): a plan plays with no last phrase. The child
+  # tries the phrases, then checks. The last letter of each plan is an
+  # earlier letter. The number of the phrases to try for each step.
+  finish_form:
+    forms: [aba, abab, aaba, abca]
+    options: [2, 3]
+
+  # "Build a song" (L3): the child fills the slots with phrases. The song
+  # starts and ends with the same phrase, and has this number of
+  # different phrases or more.
+  build_form:
+    slots: 4
+    min_different: 2
+
+# The mastery rule: 8 of the last 10 "Which plan?" answers correct at step
+# 1 or more, and one correct first answer of "Finish the song".
+mastery:
+  task: which_form
+  window: 10
+  correct: 8
+  min_difficulty: 1
+  pass_tasks: [finish_form]

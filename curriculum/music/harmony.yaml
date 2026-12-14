@@ -1,0 +1,126 @@
+# The settings of the harmony module, "הרמוניה" (brief, section 13.2.15).
+#
+# Harmony is notes together: a chord, and a bass under a tune. The chords
+# play on MIDI channel 2 and the bass on channel 3. The tune plays with the
+# instrument of the child on channel 1. A tune is a list of [MIDI key,
+# length in eighth notes]. A bar has 8 eighth notes.
+
+# A task goes one step harder after this number of correct answers in a
+# row, and one step easier after this number of misses in a row.
+adaptive:
+  step_up_after: 2
+  step_down_after: 2
+
+bpm: 100
+velocity: 80
+
+# The instruments of the chords and the bass (IDs of instruments.yaml).
+chord_instrument: grand_piano
+bass_instrument: cello
+
+# The chord pads. `notes`: the notes of the chord. `bass`: the bass note.
+# `name`: the Hebrew name (the voice speaks it). The first chord is the
+# home chord.
+chords:
+  - id: home
+    name: דו
+    notes: [60, 64, 67]
+    bass: 48
+    color: "#F6C453"
+  - id: four
+    name: פה
+    notes: [60, 65, 69]
+    bass: 41
+    color: "#9CC5E8"
+  - id: five
+    name: סול
+    notes: [59, 62, 67]
+    bass: 43
+    color: "#F4A3A8"
+  - id: six
+    name: לה
+    notes: [57, 60, 64]
+    bass: 45
+    color: "#B5D99C"
+
+# The tune of "Hear it", "Play with it", and "Chords for a song": "Ode to
+# Joy" (Beethoven, 1824, public domain). One list for each bar, and the
+# chord of each bar.
+song:
+  bars:
+    - [[64, 2], [64, 2], [65, 2], [67, 2]]
+    - [[67, 2], [65, 2], [64, 2], [62, 2]]
+    - [[60, 2], [60, 2], [62, 2], [64, 2]]
+    - [[64, 3], [62, 1], [62, 4]]
+    - [[64, 2], [64, 2], [65, 2], [67, 2]]
+    - [[67, 2], [65, 2], [64, 2], [62, 2]]
+    - [[60, 2], [60, 2], [62, 2], [64, 2]]
+    - [[62, 3], [60, 1], [60, 4]]
+  chords: [home, five, home, five, home, five, home, home]
+
+# "Hear it".
+hear_it:
+  note: 60
+  chord: [60, 64, 67]
+  major: [60, 64, 67]
+  minor: [60, 63, 67]
+  chord_ms: 1600
+
+# "Show it".
+tasks:
+  # "One or many?" (L1): one note, or a chord. The notes of the chord for
+  # each step: wide, then close, then two notes.
+  one_or_many:
+    steps:
+      - [48, 64, 79]
+      - [60, 64, 67]
+      - [60, 67]
+    chord_ms: 1400
+
+  # "Happy or sad?" (L1): a major chord (happy) or a minor chord (sad). The
+  # roots of the chords, and the length of the chord for each step.
+  major_minor:
+    roots: [57, 60, 62, 65]
+    chord_ms: [1800, 1200, 700]
+
+  # "Same chord?" (L1): two chords. The other chord has its root this
+  # number of semitones away for each step. 0: the same root, the other
+  # mode (major or minor).
+  same_chord:
+    root_changes: [7, 5, 0]
+    same_ratio: 0.4
+    roots: [57, 60, 62, 65]
+    chord_ms: 1200
+
+  # "Find the chord" (L2): one bar of the tune plays with its chord. The
+  # child tries the chord pads, then checks. The notes of each bar are
+  # notes of its chord only. The number of the pads for each step.
+  match_chord:
+    options: [2, 3, 4]
+    bars:
+      - notes: [[60, 2], [64, 2], [67, 2], [64, 2]]
+        chord: home
+      - notes: [[65, 2], [69, 2], [72, 2], [69, 2]]
+        chord: four
+      - notes: [[67, 2], [71, 2], [74, 2], [71, 2]]
+        chord: five
+      - notes: [[69, 2], [72, 2], [76, 2], [72, 2]]
+        chord: six
+
+  # "Chords for a song" (L3): the child gives a chord to each of `bars`
+  # bars of the song, from the bar `from_bar` (0 is the first bar). A chord
+  # fits a bar if the notes of the chord sound for half of the bar or more.
+  # The last bar must have the chord `end_chord`.
+  chord_song:
+    from_bar: 4
+    bars: 4
+    end_chord: home
+
+# The mastery rule: 8 of the last 10 "Happy or sad?" answers correct at
+# step 1 or more, and one correct first answer of "Find the chord".
+mastery:
+  task: major_minor
+  window: 10
+  correct: 8
+  min_difficulty: 1
+  pass_tasks: [match_chord]

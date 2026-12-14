@@ -1201,7 +1201,8 @@ no root, and gives all the errors in one exception.
 | Form | מבנה | Repeat and contrast: AB, ABA, a question and an answer. | Melody (Rhythm recommended) |
 | Capstone | מלחינים מנגינה | Compose a short theme with all the blocks. | Harmony, Form, Timbre, Dynamics |
 
-A module that is not built yet opens a friendly "coming soon" screen.
+A module that is not built yet opens a friendly "coming soon" screen. All the modules and the
+capstone are built now, so the real data does not show this screen.
 
 #### 13.2.5 Module 1: pitch
 
@@ -1351,6 +1352,8 @@ The channel plan:
   "echo_recent": [1, 0, 1], "task_levels": {"echo": 1}}` for rhythm) and
   `music_instrument` (the ID of the last instrument). A record of format 1, 2, or 3 gets no music
   data.
+- The modules 3 to 7 keep a `ModuleRecord` (see "The shared parts of the modules 3 to 7"). The
+  capstone keeps its themes (13.2.17). These records do not change the format.
 - "Reset progress" and a delete of the profile also remove the music data.
 
 #### 13.2.10 Phases
@@ -1359,9 +1362,9 @@ The channel plan:
 |-------|---------|
 | 1 | Done: the menu with the graph states, the instrument library and the picker, the MIDI service and the SoundFont, the pitch staircase, "Higher or lower?" with its adaptation, the music data in the progress. |
 | 2 | Done: the pitch module complete: "Hear it" (the elevator, the bear and the bird), the step sequence of the staircase, "Higher or lower?" with "=", "Up, down, or same?", "Find my note", "Same tune?", "Play it back", mastery, attempt events, stars, and the instrument pictures. |
-| 3 | Rhythm: done (section 13.2.11). Timbre and Dynamics: not started. |
-| 4 | Melody, Harmony, Form. |
-| 5 | The capstone: compose a theme. Events for the tutor. |
+| 3 | Done: Rhythm (13.2.11), Timbre (13.2.12), Dynamics (13.2.13). |
+| 4 | Done: Melody (13.2.14), Harmony (13.2.15), Form (13.2.16). |
+| 5 | Done: the capstone, compose a theme (13.2.17), and the events for the tutor (13.2.18). |
 
 #### 13.2.11 Module 2: rhythm
 
@@ -1398,6 +1401,282 @@ The channel plan:
   picture marked, and a "try again" button.
 - The numbers are in `curriculum/music/rhythm.yaml` (`RhythmConfig.parse`). The scoring is pure
   Dart (`logic/rhythm.dart`) with unit tests that use fake times.
+
+#### 13.2.12 Module 3: timbre
+
+Timbre ("צבע הצליל") is the color of a sound: each instrument sounds different, also when it plays
+the same notes. In each demonstration and question, the notes, the velocity, and the lengths stay
+the same. Only the instrument changes.
+
+- **Hear it.** Three demonstrations on channel 4:
+  - The instrument parade: the same short tune with one instrument of each family. The card of
+    the instrument that sounds grows and lights up.
+  - A family of instruments: the same tune with each instrument of one family. Each tap shows
+    the next family.
+  - One note: the very same note with three instruments.
+- **Play with it: the instrument board.** The cards of all the instruments and six felt keys. A
+  tap on a card selects the instrument and speaks its name. A key plays its note at once (on the
+  pointer down), moved by octaves into the range of the instrument.
+- **Show it.** In a question, the picture of the instrument does not pop in, because the picture
+  gives the answer. The card of the answer gets a mark after the answer.
+  - "Which instrument?" (L1, `which_instrument`): a tune plays. The child selects its instrument
+    card. The cards are of different families. The ladder adds cards: 2, 3, then 4.
+  - "Same instrument?" (L1, `same_instrument`): the tune plays two times. The child answers "the
+    same instrument" or "another instrument". About 40% of the questions use the same
+    instrument. The other instrument is of another family at the first steps, and of the same
+    family at the last step.
+  - "Which family?" (L1, `which_family`): an instrument plays. The child selects the card of its
+    family: 2, 3, then 4 family cards.
+  - "Find the instrument" (L2, `match_sound`): a hidden instrument plays the tune. Each tap on a
+    card plays the tune with that instrument. "Check" gives the answer. The ladder adds cards: 3,
+    4, then 6. After a wrong answer, the hidden instrument plays, then the correct card.
+  - "The small orchestra" (L3, `parade`): a tune has three parts. A tap on a part gives it the
+    next instrument and plays the part. The child gives each part an instrument of a different
+    family. "Done" plays the orchestra, then checks the rule. A voice line tells what is missing
+    (an empty part, or two instruments of the same family).
+- **Mastery.** 8 of the last 10 "Which instrument?" answers are correct with 3 cards or more
+  (step 1 or more), and one correct first answer of "Find the instrument".
+- **Adaptation and wrong answers.** The same ladder as rhythm (2 correct answers in a row up, 2
+  misses in a row down). A wrong answer gets a gentle line, the sound again, and a mark on the
+  correct card. Only the first answer to a question counts.
+- The numbers and the instrument lists are in `curriculum/music/timbre.yaml`
+  (`TimbreConfig.parse`). The questions are pure Dart (`logic/timbre.dart`). The instruments are
+  IDs of `instruments.yaml`. A test checks that each ID is in the library.
+
+#### 13.2.13 Module 4: dynamics
+
+Dynamics ("חזק וחלש") is the loudness of the music. The loudness of a note is its MIDI velocity.
+The swell of a long note uses the expression controller (CC11). In each demonstration and
+question, the notes stay the same. Only the loudness changes. The questions use the grand piano
+of the data (`task_instrument`), because its velocity layers make the difference clear. "Play with
+it" uses the instrument of the child.
+
+- **Hear it.** Three demonstrations on channel 4:
+  - The bear and the chick: the bear plays a short tune loud (velocity 115), then the chick plays
+    the same tune soft (velocity 35).
+  - Louder and softer: one note repeats 8 times. It gets louder, then softer. A felt circle grows
+    and gets smaller with the loudness.
+  - A swelling note: one long note. Its expression (CC11) goes from 15 to 127 and back in 3
+    seconds. At the end, the expression goes back to 127.
+- **Play with it: the loudness toy.** A big slider from the chick (soft) to the bear (loud), six
+  keys, and a "long note" pad. A key plays at once with the velocity of the slider (20 to 127).
+  While the child holds the pad, the slider changes the expression (CC11) of the note at once.
+  When the screen closes, the expression goes back to 127.
+- **Show it.**
+  - "Which is louder?" (L1, `loud_soft`): the tune plays two times. The child selects 1 or 2.
+    The difference of the velocities gets smaller: 80, 60, 40, then 28. After the answer, the two
+    circles show the two loudness levels.
+  - "Louder or softer?" (L1, `louder_softer`): one note repeats 5 times. The child selects
+    "louder", "softer", or (from step 1) "the same". Bar pictures show each answer. The change
+    gets smaller: 90, 60, then 40.
+  - "Find the loud note" (L1, `accent`): 4 notes, one of them louder. The child taps its
+    number. The extra velocity gets smaller: 60, 40, then 25.
+  - "Match the loudness" (L2, `match_level`): a note plays at one level. The child tries the
+    loudness buttons (each tap plays its level), then taps "Check". The ladder adds levels: 2,
+    3, then 4.
+  - "The loudness hill" (L3, `hill`): a tune of 6 notes. A tap on a note gives it the next of
+    three loudness steps and plays it. The tune must get louder to a top, then softer (at least
+    one step up, at least one step down, and no dip). A voice line tells what is missing.
+- **Mastery.** 8 of the last 10 "Which is louder?" answers are correct at step 2 or more (a
+  difference of 40 or less), and one correct first answer of "Match the loudness".
+- **Adaptation and wrong answers.** The same as timbre.
+- **CC11.** `flutter_midi_pro` sends a control change on Android (FluidSynth, `fluid_synth_cc`)
+  and on macOS (`AVAudioUnitSampler.sendController`). Thus the app uses CC11 for the swell and
+  the held note, and the velocity for the other notes. Test the swell on the Tab A9+.
+- The numbers are in `curriculum/music/dynamics.yaml` (`DynamicsConfig.parse`). The questions and
+  the check of the hill are pure Dart (`logic/dynamics.dart`).
+
+#### 13.2.14 Module 5: melody
+
+A melody ("מנגינה") joins pitch and rhythm: notes of different heights, each with a length. The
+module needs Pitch and Rhythm. All the sound uses the instrument of the child on channel 1. The
+melodies move by octaves into the range of the instrument. The main picture is the piano roll of
+a music program (`MelodyRoll`, `ui/melody_roll.dart`): one felt block for each note, the height
+is the pitch and the width is the length, always left to right.
+
+- **Hear it.** Three demonstrations:
+  - The rhythm joins: the same notes, first all of the same length, then with a rhythm. Two piano
+    rolls show the two plays (only the widths change).
+  - The notes join: the same rhythm, first on one note, then with the notes (only the heights
+    change).
+  - The melody draws a line: a tune goes up, then down, like a hill. Each block lights up when
+    its note plays.
+- **Play with it: the melody maker.** A grid of 8 eighth notes (the columns) and the 6 steps of a
+  pentatonic scale (the rows, C D E G A C). A tap on a cell puts a note there and plays it. A
+  second tap removes it. An empty column after a note holds the note, so the note gets long. An
+  empty column at the start is a silence. "Play" plays the bar in a loop, with a marker on the
+  column.
+- **Show it.**
+  - "Which line?" (L1, `melody_contour`): a tune plays. The child selects the line of its shape:
+    up, down, a hill, or a valley. The ladder: 4 notes and 2 shapes, 5 notes and 3 shapes, then 6
+    notes and 4 shapes. After the answer, the piano roll of the tune shows.
+  - "What changed?" (L1, `what_changed`): the tune plays two times. The child selects "the
+    rhythm", "the notes", or (from step 1) "nothing". A change of the rhythm swaps the lengths
+    of two neighbor notes. A change of the notes moves one note by 5, then 3, then 2 semitones.
+    After the answer, the two piano rolls show the change.
+  - "Which picture?" (L1, `which_tune`): a tune plays. The child selects its piano roll. The
+    ladder: 2 pictures with 2 changes, 3 pictures with 2 changes, then 3 pictures with 1 change.
+  - "Finish the tune" (L2, `finish_tune`): a tune plays with no last note. The picture shows a
+    "?" in the place of the last note. Each tap on a step plays the tune with that ending and
+    shows it. "Check" gives the answer. The correct ending is the home note. The ladder adds
+    choices: 2, 3, then 4.
+  - "My melody" (L3, `make_tune`): one bar of 8 slots. A tap on a slot gives it the next step
+    (a slot after the first can also hold the note before it). The tune must start and end on
+    the home note (the lowest step), use 3 different notes or more, and have a long note and a
+    short note. A voice line tells what is missing.
+- **Mastery.** 8 of the last 10 "Which line?" answers are correct at step 1 or more, and one
+  correct first answer of "Finish the tune".
+- **Adaptation and wrong answers.** The same as timbre.
+- The numbers and the tunes are in `curriculum/music/melody.yaml` (`MelodyConfig.parse`). The
+  questions are pure Dart (`logic/melody.dart`, `logic/tune.dart`).
+
+#### 13.2.15 Module 6: harmony
+
+Harmony ("הרמוניה") is notes together: a chord, and a bass under a tune. The module needs
+Melody. The chords play on channel 2 with the grand piano, and the bass on channel 3 with the
+cello (`chord_instrument` and `bass_instrument` in the data). The tune plays with the instrument
+of the child on channel 1. The SoundFont needs no new instrument. The four chord pads are data:
+the home chord (C, "דו"), F ("פה"), G ("סול"), and A minor ("לה"), each with its notes, its bass
+note, its color, and its name. The song is "Ode to Joy" (Beethoven, 1824, public domain), with a
+chord for each bar.
+
+- **Hear it.** Three demonstrations:
+  - One and together: one note, then a chord.
+  - Happy and sad: a major chord (a sun), then the minor chord on the same root (a cloud). Only
+    one note changes.
+  - A bass under the tune: the first 4 bars of the song alone (a bird), then with the chords and
+    the bass (a bird and a bear).
+- **Play with it: the chord pads.** Four big felt pads. A pad plays its chord at once (on the
+  pointer down), and its bass if "Bass" is on. "The tune" plays the song with the instrument of
+  the child, so the child can play chords with it.
+- **Show it.**
+  - "One or many?" (L1, `one_or_many`): one note, or a chord. The ladder: a wide chord, a close
+    chord, then two notes. One note is a note of the chord.
+  - "Happy or sad?" (L1, `major_minor`): a major or a minor chord on a random root. The chord
+    gets shorter: 1.8, 1.2, then 0.7 seconds.
+  - "Same chord?" (L1, `same_chord`): two chords. About 40% are the same. The other chord has
+    its root 7, then 5 semitones away, and at the last step the same root in the other mode.
+  - "Find the chord" (L2, `match_chord`): a bar of a tune plays with its chord and bass. The
+    notes of each bar are notes of its chord only (the parser checks it). Each tap on a pad plays
+    the bar with that chord. "Check" gives the answer. The wrong pads do not have all the notes
+    of the bar. The ladder adds pads: 2, 3, then 4.
+  - "Chords for a song" (L3, `chord_song`): the last 4 bars of the song. A tap on a bar gives it
+    the next chord and plays the bar with it. A chord fits a bar if the notes of the chord sound
+    for half of the bar or more. The last bar must have the home chord. A voice line tells what
+    is missing.
+- **Mastery.** 8 of the last 10 "Happy or sad?" answers are correct at step 1 or more, and one
+  correct first answer of "Find the chord".
+- **Adaptation and wrong answers.** The same as timbre.
+- The numbers, the chords, and the song are in `curriculum/music/harmony.yaml`
+  (`HarmonyConfig.parse`). The questions and the checks are pure Dart (`logic/harmony.dart`).
+
+#### 13.2.16 Module 7: form
+
+Form ("מבנה") is the plan of a piece: parts that repeat and parts that change. The module needs
+Melody (Rhythm is recommended). A part is a phrase of one bar (8 eighths). Each phrase has a felt
+shape and a color (circle, square, triangle, diamond), so the plan shows as a row of shapes: the
+same shape is the same phrase. A plan in the data is a text of letters, for example `aba`. The
+game gives a random different phrase to each letter. The phrases play with the instrument of the
+child on channel 1.
+
+- **Hear it.** Three demonstrations:
+  - Same and new: a phrase, the same phrase again, then a new phrase. Each shape lights up when
+    its phrase plays.
+  - The sandwich: a phrase, a new phrase, then the first phrase again (ABA).
+  - Question and answer: a phrase that ends up in the air (a "?"), then a phrase that ends at the
+    home note (a house).
+- **Play with it: the form blocks.** A palette of the 4 shapes and a row of 6 places. A tap on a
+  shape plays its phrase and selects it. A tap on a place puts the selected phrase there, or
+  takes it away. "Play" plays the row, and each place lights up with its phrase.
+- **Show it.**
+  - "Same or new?" (L1, `same_new`): two phrases. The child answers "the same" or "new". About
+    40% are the same. The other phrase is another phrase at step 0, then the same phrase with 2
+    changed notes, then with 1 changed note.
+  - "Which plan?" (L1, `which_form`): some phrases play. The child selects the row of shapes of
+    the plan. The ladder: AB or AA, then AAB, ABA, or ABB, then AABA, ABAB, or ABBA.
+  - "Question or answer?" (L1, `question_answer`): one phrase. The child answers "a question"
+    (it ends up in the air) or "an answer" (it ends at the home note). The last note gets
+    shorter: 6, 4, then 2 eighths.
+  - "Finish the song" (L2, `finish_form`): a plan plays with no last phrase (ABA, ABAB, AABA, or
+    ABCA). The last letter is always an earlier letter, so the answer is a repeat. Each tap on a
+    shape plays the plan with that ending and shows it. "Check" gives the answer. The ladder adds
+    shapes: 2, then 3.
+  - "Build a song" (L3, `build_form`): 4 places. A tap on a place gives it the next phrase and
+    plays it. The song must start and end with the same phrase (a repeat), and have 2 different
+    phrases or more (a contrast). A voice line tells what is missing.
+- **Mastery.** 8 of the last 10 "Which plan?" answers are correct at step 1 or more, and one
+  correct first answer of "Finish the song".
+- **Adaptation and wrong answers.** The same as timbre.
+- The numbers, the phrases, and the plans are in `curriculum/music/form.yaml`
+  (`FormConfig.parse`). The questions and the check are pure Dart (`logic/form.dart`).
+
+#### 13.2.17 The capstone: compose a theme
+
+The capstone ("מלחינים מנגינה") needs Harmony, Form, Timbre, and Dynamics. The child composes a
+short theme from the blocks of the modules, then plays it. It is one screen with no tasks and no
+levels. It is small on purpose: the full music-making screen (instrument by instrument, track by
+track) is memento 5, and it is not built now.
+
+- **The choices.** Each row has a label (a tap speaks it) and some chips:
+  - the instrument (the picker of 13.2.6);
+  - the first part (A): 3 bars of a melody, each one shown as a small piano roll;
+  - the second part (B): 3 bars that are a contrast to A;
+  - the plan: AB, ABA, AABA, or ABAB, as a row of felt shapes (form);
+  - the drums: no drums, a march, or a dance (rhythm);
+  - the loudness: soft, medium, loud, or louder and louder (dynamics);
+  - the chords: on or off (harmony). The chords play on a piano (channel 2) and the bass on a
+    cello (channel 3). Each part has its own chord and bass note in the data.
+  A tap on a part plays it. A tap on a drum rhythm or a loudness speaks its name.
+- **Play.** "Play my melody" plays the theme bar by bar on a grid of eighth notes: the melody on
+  channel 1, the chords and the bass, and the drums on channel 10. The shapes of the plan light
+  up bar by bar. "Hear an example" plays the example theme of the data with its own instrument.
+- **Save.** "Save" plays the theme first if the child did not play it after the last change.
+  Then it keeps the theme in the record of the capstone (the newest 10 themes), gives one star,
+  speaks a compliment, and sends the event `music_theme`. The first saved theme masters the
+  capstone. There is no wrong answer in the capstone.
+- **Record.** `{"mastered": true, "themes": [{"instrument": "flute", "part_a": "a1", "part_b":
+  "b2", "form": "aba", "groove": "march", "dynamic": "grow", "harmony": true}, ...]}` in
+  `music_modules["capstone"]`. The progress format does not change.
+- The parts, the plans, the drum rhythms, the loudness levels, and the example are in
+  `curriculum/music/capstone.yaml` (`CapstoneConfig.parse`, `logic/capstone.dart`).
+
+#### 13.2.18 The events for the tutor
+
+The music lab sends two event types on the game event bus. The events have the random profile
+ID and never the name of the child.
+
+- `music_attempt` (each module, each counted answer): `{module, level, taskType, difficulty,
+  correct, responseTimeMs, timestamp}`. Only the first answer to a question counts. An L3 task
+  sends one event for the first "Done" of each creation (difficulty 0, level 3).
+- `music_theme` (the capstone, each saved theme): `{module: "capstone", instrument, partA,
+  partB, form, groove, dynamic, harmony, bars, first, timestamp}`. `first` is true for the first
+  theme of the child.
+
+The event gate of the tutor (`tools/tutor_mcp/event_gate.yaml`, milestone M8) does not exist
+yet. When M8 adds it, the proposal is: `forward` for `music_theme` and `log` for
+`music_attempt`.
+
+**The shared parts of the modules 3 to 7.** Timbre, dynamics, melody, harmony, and form use the
+same parts:
+
+- `ModuleRecord` (`logic/module_rules.dart`): the record of the module in `music_modules`, for
+  example `{"mastered": false, "recent": [[2, 1], [1, 0]], "passed": ["match_sound"],
+  "task_levels": {"which_instrument": 2}}`. `recent` keeps the first answers of the task of the
+  mastery rule (the step and the result). `passed` keeps the tasks that the child passed. The
+  progress format does not change (version 4), because `music_modules` keeps a free map for each
+  module.
+- `AdaptiveRule` and `MasteryRule`: the sections `adaptive` and `mastery` of each data file. The
+  mastery rule gives the task, the window, the number of correct answers, the lowest step, and the
+  tasks of which one must be passed.
+- `ChoiceTaskScreen` (`ui/choice_task.dart`): the generic screen of an L1 or L2 task. The child
+  hears a question and selects a picture. A task with "Check" (an L2 task) plays each picture on
+  a tap and takes the answer from the "Check" button.
+- `SlotTaskScreen` (`ui/slot_task.dart`): the generic screen of an L3 task. The child fills a
+  row of slots, plays them, and taps "Done". The first "Done" of each creation counts.
+- `DemoScreen` (`ui/demo_screen.dart`): the generic "Hear it" screen.
+- `MusicYamlReader` (`logic/music_yaml_reader.dart`): reads the data and collects all the errors
+  for one `MusicDataException`. A tune in the data is a list of `[MIDI key, length in eighth
+  notes]`.
 
 ## 14. Non-goals, privacy, and accessibility
 
@@ -1456,7 +1735,7 @@ The channel plan:
 | M5b | Star store and characters | Done. 7 character sprites from colored public-domain line art (section 9.7), the star store with the catalog as data (section 5.12), the balance (earned minus spent) and the owned items in the progress (format 3), the peeking character (section 5.13). |
 | ML1 | Music lab, phase 1 | Done, except the test on the Tab A9+ (pending). Section 13.2: the music lab entry on the home screen, the menu with the learning graph (data and engine), the instrument library and the two-step picker, `core/midi` with `flutter_midi_pro` and the FluidR3 GM subset, the pitch staircase with the giant leap, "Higher or lower?" with its adaptation, the music data in the progress (format 4). Open: family pictures, the sound on the tablet. |
 | ML2 | Music lab, phase 2 | Done, except the family pictures and the test on the Tab A9+. The pitch module complete (13.2.5): "Hear it", the four other tasks, the task list, mastery, the `music_attempt` events, and stars. |
-| ML3 | Music lab, phases 3 to 5 | In progress. Rhythm is done (13.2.11), except the test of the latency and the timing on the Tab A9+. Timbre, Dynamics, Melody, Harmony, Form, and the capstone are not started (13.2.10). |
+| ML3 | Music lab, phases 3 to 5 | Done: Rhythm, Timbre, Dynamics, Melody, Harmony, Form, the capstone, and the tutor events (13.2.10 to 13.2.18). Pending: the tests on the Tab A9+ (the sound, the latency, the tap timing, and CC11). |
 | Later | Theme phase 2 | Characters and animation layers from the AI tool. |
 
 ## 16. Open questions

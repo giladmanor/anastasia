@@ -9,11 +9,17 @@ import '../../core/progress/progress_scope.dart';
 import '../../core/tts/tts_scope.dart';
 import '../../core/ui/child_text.dart';
 import '../../l10n/app_localizations.dart';
+import 'capstone/capstone_screen.dart';
 import 'coming_soon_screen.dart';
+import 'dynamics/dynamics_module_screen.dart';
+import 'form/form_module_screen.dart';
+import 'harmony/harmony_module_screen.dart';
 import 'logic/music_graph.dart';
+import 'melody/melody_module_screen.dart';
 import 'music_lab_data.dart';
 import 'pitch/pitch_module_screen.dart';
 import 'rhythm/rhythm_module_screen.dart';
+import 'timbre/timbre_module_screen.dart';
 import 'ui/module_tile.dart';
 import 'ui/music_motifs.dart';
 
@@ -100,6 +106,12 @@ class _MusicLabScreenState extends State<MusicLabScreen> {
     return switch (module.id) {
       'pitch' => PitchModuleScreen(session: session, module: module),
       'rhythm' => RhythmModuleScreen(session: session, module: module),
+      'timbre' => TimbreModuleScreen(session: session, module: module),
+      'dynamics' => DynamicsModuleScreen(session: session, module: module),
+      'melody' => MelodyModuleScreen(session: session, module: module),
+      'harmony' => HarmonyModuleScreen(session: session, module: module),
+      'form' => FormModuleScreen(session: session, module: module),
+      'capstone' => CapstoneScreen(session: session, module: module),
       _ => null,
     };
   }

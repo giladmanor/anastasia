@@ -72,7 +72,7 @@ void main() {
     });
 
     both('"coming soon" speaks its text again', (tester, labels) async {
-      final app = pianoApp(labels);
+      final app = pianoApp(labels)..data = unbuiltData('timbre');
       await app.pump(tester);
       await app.openMusicLab(tester);
       await tester.tap(find.byKey(const Key('musicModule_timbre')));

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:anastasia/app/app.dart';
 import 'package:anastasia/core/debug/debug_labels_store.dart';
@@ -9,6 +10,7 @@ import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/store/store_scope.dart';
 import 'package:anastasia/core/tts/voice_check_store.dart';
+import 'package:anastasia/games/music_lab/logic/music_graph.dart';
 import 'package:anastasia/games/music_lab/music_lab_data.dart';
 import 'package:anastasia/games/music_lab/music_lab_screen.dart';
 import 'package:anastasia/games/music_lab/pitch/pitch_module_screen.dart';
@@ -46,6 +48,9 @@ class MusicTestApp {
   /// True to start the app with the UI debug labels on.
   final bool debugLabels;
 
+  /// The data of the music lab. A test can change it before [pump].
+  MusicLabData data = musicData;
+
   /// The `music_attempt` events.
   List<Map<String, Object?>> get attempts => [
     for (final e in events)
@@ -64,7 +69,7 @@ class MusicTestApp {
     final start = tester.binding.clock.now();
     await tester.pumpWidget(
       MusicLabScope(
-        data: Future.value(musicData),
+        data: Future.value(data),
         clock: FunctionMusicClock(
           () => tester.binding.clock.now().difference(start),
         ),
@@ -125,6 +130,16 @@ class MusicTestApp {
     await tester.pump();
     if (after > Duration.zero) await tester.pump(after);
   }
+}
+
+/// The music data with the module [id] not built (it opens "coming
+/// soon").
+MusicLabData unbuiltData(String id) {
+  final text = File(modulesAsset).readAsStringSync().replaceAllMapped(
+    RegExp('(- id: $id\n(?:    .*\n)*?)    built: true\n'),
+    (m) => m[1]!,
+  );
+  return musicData.copyWith(graph: MusicGraph.parse(text));
 }
 
 ProfileProgress progressWith({

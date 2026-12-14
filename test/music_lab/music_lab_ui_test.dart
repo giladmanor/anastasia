@@ -90,7 +90,7 @@ void main() {
     testWidgets('a module that is not built opens "coming soon"', (
       tester,
     ) async {
-      final app = MusicTestApp();
+      final app = MusicTestApp()..data = unbuiltData('timbre');
       await app.pump(tester);
       await app.openMusicLab(tester);
       await tester.tap(find.byKey(const Key('musicModule_timbre')));

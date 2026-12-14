@@ -3040,5 +3040,1514 @@
         "type": "String"
       }
     }
+  },
+  "timbreModuleIntro": "{gender, select, male{כל כלי נשמע אחרת, גם כשהוא מנגן את אותם הצלילים. בוא נקשיב לצבע של הצליל!} female{כל כלי נשמע אחרת, גם כשהוא מנגן את אותם הצלילים. בואי נקשיב לצבע של הצליל!} other{כל כלי נשמע אחרת, גם כשהוא מנגן את אותם הצלילים. בואו נקשיב לצבע של הצליל!}}",
+  "@timbreModuleIntro": {
+    "description": "Child text. The voice line when the timbre module opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreMasteredLine": "{gender, select, male{אלוף! למדת את צבע הצליל!} female{אלופה! למדת את צבע הצליל!} other{אלופים! למדתם את צבע הצליל!}}",
+  "@timbreMasteredLine": {
+    "description": "Child text. The voice line when the child masters the timbre module.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreDemoParade": "{gender, select, male{מצעד הכלים} female{מצעד הכלים} other{מצעד הכלים}}",
+  "@timbreDemoParade": {
+    "description": "Child text. The button of the demonstration: the same tune with one instrument of each family.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreDemoParadeLine": "{gender, select, male{אותה מנגינה בכלים שונים. הקשב לצבע של כל כלי.} female{אותה מנגינה בכלים שונים. הקשיבי לצבע של כל כלי.} other{אותה מנגינה בכלים שונים. הקשיבו לצבע של כל כלי.}}",
+  "@timbreDemoParadeLine": {
+    "description": "Child text. The voice line before the instrument parade.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreDemoFamily": "{gender, select, male{משפחה של כלים} female{משפחה של כלים} other{משפחה של כלים}}",
+  "@timbreDemoFamily": {
+    "description": "Child text. The button of the demonstration: the instruments of one family.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreDemoFamilyLine": "{gender, select, male{אלה כלים מאותה משפחה. הצבעים שלהם דומים.} female{אלה כלים מאותה משפחה. הצבעים שלהם דומים.} other{אלה כלים מאותה משפחה. הצבעים שלהם דומים.}}",
+  "@timbreDemoFamilyLine": {
+    "description": "Child text. The voice line before the demonstration of one family.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreDemoNote": "{gender, select, male{צליל אחד} female{צליל אחד} other{צליל אחד}}",
+  "@timbreDemoNote": {
+    "description": "Child text. The button of the demonstration: one note with three instruments.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreDemoNoteLine": "{gender, select, male{אותו צליל בדיוק, בשלושה כלים. מה שונה? הצבע!} female{אותו צליל בדיוק, בשלושה כלים. מה שונה? הצבע!} other{אותו צליל בדיוק, בשלושה כלים. מה שונה? הצבע!}}",
+  "@timbreDemoNoteLine": {
+    "description": "Child text. The voice line before the demonstration of one note with three instruments.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreBoardIntro": "{gender, select, male{בחר כלי, ונגן בקלידים.} female{בחרי כלי, ונגני בקלידים.} other{בחרו כלי, ונגנו בקלידים.}}",
+  "@timbreBoardIntro": {
+    "description": "Child text. The voice line when the instrument board opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskWhichInstrument": "{gender, select, male{איזה כלי?} female{איזה כלי?} other{איזה כלי?}}",
+  "@taskWhichInstrument": {
+    "description": "Child text. The name of the task 'Which instrument?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichInstrumentIntro": "{gender, select, male{הקשב למנגינה. איזה כלי מנגן?} female{הקשיבי למנגינה. איזה כלי מנגן?} other{הקשיבו למנגינה. איזה כלי מנגן?}}",
+  "@whichInstrumentIntro": {
+    "description": "Child text. The voice line when 'Which instrument?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichInstrumentWrong": "{gender, select, male{כמעט! הקשב שוב. הכלי הזה ניגן.} female{כמעט! הקשיבי שוב. הכלי הזה ניגן.} other{כמעט! הקשיבו שוב. הכלי הזה ניגן.}}",
+  "@whichInstrumentWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Which instrument?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSameInstrument": "{gender, select, male{אותו כלי?} female{אותו כלי?} other{אותו כלי?}}",
+  "@taskSameInstrument": {
+    "description": "Child text. The name of the task 'Same instrument?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameInstrumentIntro": "{gender, select, male{המנגינה מתנגנת פעמיים. זה אותו כלי, או כלי אחר?} female{המנגינה מתנגנת פעמיים. זה אותו כלי, או כלי אחר?} other{המנגינה מתנגנת פעמיים. זה אותו כלי, או כלי אחר?}}",
+  "@sameInstrumentIntro": {
+    "description": "Child text. The voice line when 'Same instrument?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameInstrumentWrong": "{gender, select, male{כמעט! הקשב שוב לשתי הפעמים.} female{כמעט! הקשיבי שוב לשתי הפעמים.} other{כמעט! הקשיבו שוב לשתי הפעמים.}}",
+  "@sameInstrumentWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Same instrument?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameInstrumentSame": "{gender, select, male{אותו כלי} female{אותו כלי} other{אותו כלי}}",
+  "@sameInstrumentSame": {
+    "description": "Child text. The answer 'the same instrument'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameInstrumentDifferent": "{gender, select, male{כלי אחר} female{כלי אחר} other{כלי אחר}}",
+  "@sameInstrumentDifferent": {
+    "description": "Child text. The answer 'another instrument'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskWhichFamily": "{gender, select, male{איזו משפחה?} female{איזו משפחה?} other{איזו משפחה?}}",
+  "@taskWhichFamily": {
+    "description": "Child text. The name of the task 'Which family?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichFamilyIntro": "{gender, select, male{הקשב. לאיזו משפחה שייך הכלי?} female{הקשיבי. לאיזו משפחה שייך הכלי?} other{הקשיבו. לאיזו משפחה שייך הכלי?}}",
+  "@whichFamilyIntro": {
+    "description": "Child text. The voice line when 'Which family?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichFamilyWrong": "{gender, select, male{כמעט! הקשב שוב. זו המשפחה שלו.} female{כמעט! הקשיבי שוב. זו המשפחה שלו.} other{כמעט! הקשיבו שוב. זו המשפחה שלו.}}",
+  "@whichFamilyWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Which family?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMatchSound": "{gender, select, male{מצא את הכלי} female{מצאי את הכלי} other{מצאו את הכלי}}",
+  "@taskMatchSound": {
+    "description": "Child text. The name of the task 'Find the instrument'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "matchSoundIntro": "{gender, select, male{כלי נסתר מנגן. נסה את הכרטיסים, ובחר את הכלי שנשמע אותו דבר.} female{כלי נסתר מנגן. נסי את הכרטיסים, ובחרי את הכלי שנשמע אותו דבר.} other{כלי נסתר מנגן. נסו את הכרטיסים, ובחרו את הכלי שנשמע אותו דבר.}}",
+  "@matchSoundIntro": {
+    "description": "Child text. The voice line when 'Find the instrument' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "matchSoundWrong": "{gender, select, male{כמעט! הקשב שוב לכלי הנסתר, ואז לכלי הנכון.} female{כמעט! הקשיבי שוב לכלי הנסתר, ואז לכלי הנכון.} other{כמעט! הקשיבו שוב לכלי הנסתר, ואז לכלי הנכון.}}",
+  "@matchSoundWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Find the instrument'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskParade": "{gender, select, male{התזמורת הקטנה} female{התזמורת הקטנה} other{התזמורת הקטנה}}",
+  "@taskParade": {
+    "description": "Child text. The name of the task 'The small orchestra'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "paradeIntro": "{gender, select, male{תן כלי לכל חלק של המנגינה. כל חלק צריך כלי ממשפחה אחרת. הקש על חלק כדי להחליף כלי.} female{תני כלי לכל חלק של המנגינה. כל חלק צריך כלי ממשפחה אחרת. הקישי על חלק כדי להחליף כלי.} other{תנו כלי לכל חלק של המנגינה. כל חלק צריך כלי ממשפחה אחרת. הקישו על חלק כדי להחליף כלי.}}",
+  "@paradeIntro": {
+    "description": "Child text. The voice line when 'The small orchestra' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "paradeEmpty": "{gender, select, male{לכל חלק צריך כלי. הקש על החלק הריק.} female{לכל חלק צריך כלי. הקישי על החלק הריק.} other{לכל חלק צריך כלי. הקישו על החלק הריק.}}",
+  "@paradeEmpty": {
+    "description": "Child text. The voice line when a part of 'The small orchestra' has no instrument.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "paradeSameFamily": "{gender, select, male{יש שני כלים מאותה משפחה. נסה כלי ממשפחה אחרת.} female{יש שני כלים מאותה משפחה. נסי כלי ממשפחה אחרת.} other{יש שני כלים מאותה משפחה. נסו כלי ממשפחה אחרת.}}",
+  "@paradeSameFamily": {
+    "description": "Child text. The voice line when two parts of 'The small orchestra' have instruments of the same family.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "paradeOk": "{gender, select, male{איזו תזמורת יפה! כל חלק בצבע אחר!} female{איזו תזמורת יפה! כל חלק בצבע אחר!} other{איזו תזמורת יפה! כל חלק בצבע אחר!}}",
+  "@paradeOk": {
+    "description": "Child text. The voice line after a correct small orchestra.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynamicsModuleIntro": "{gender, select, male{אותה מוזיקה יכולה להיות חזקה או חלשה. בוא נשחק עם העוצמה!} female{אותה מוזיקה יכולה להיות חזקה או חלשה. בואי נשחק עם העוצמה!} other{אותה מוזיקה יכולה להיות חזקה או חלשה. בואו נשחק עם העוצמה!}}",
+  "@dynamicsModuleIntro": {
+    "description": "Child text. The voice line when the dynamics module opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynamicsMasteredLine": "{gender, select, male{אלוף! למדת חזק וחלש!} female{אלופה! למדת חזק וחלש!} other{אלופים! למדתם חזק וחלש!}}",
+  "@dynamicsMasteredLine": {
+    "description": "Child text. The voice line when the child masters the dynamics module.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoLoudSoft": "{gender, select, male{הדוב והאפרוח} female{הדוב והאפרוח} other{הדוב והאפרוח}}",
+  "@dynDemoLoudSoft": {
+    "description": "Child text. The button of the demonstration: the bear plays loud, the chick plays soft.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoLoudSoftLine": "{gender, select, male{הדוב מנגן חזק, והאפרוח מנגן חלש. אותם צלילים בדיוק.} female{הדוב מנגן חזק, והאפרוח מנגן חלש. אותם צלילים בדיוק.} other{הדוב מנגן חזק, והאפרוח מנגן חלש. אותם צלילים בדיוק.}}",
+  "@dynDemoLoudSoftLine": {
+    "description": "Child text. The voice line before the demonstration of loud and soft.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoRamp": "{gender, select, male{מתחזק ונחלש} female{מתחזק ונחלש} other{מתחזק ונחלש}}",
+  "@dynDemoRamp": {
+    "description": "Child text. The button of the demonstration: louder, then softer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoRampLine": "{gender, select, male{צליל אחד חוזר. הוא מתחזק, ואז נחלש.} female{צליל אחד חוזר. הוא מתחזק, ואז נחלש.} other{צליל אחד חוזר. הוא מתחזק, ואז נחלש.}}",
+  "@dynDemoRampLine": {
+    "description": "Child text. The voice line before the demonstration of louder and softer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoSwell": "{gender, select, male{צליל שגדל} female{צליל שגדל} other{צליל שגדל}}",
+  "@dynDemoSwell": {
+    "description": "Child text. The button of the demonstration: one long note that swells.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoSwellLine": "{gender, select, male{צליל ארוך אחד. העוצמה שלו גדלה, ואז קטנה.} female{צליל ארוך אחד. העוצמה שלו גדלה, ואז קטנה.} other{צליל ארוך אחד. העוצמה שלו גדלה, ואז קטנה.}}",
+  "@dynDemoSwellLine": {
+    "description": "Child text. The voice line before the demonstration of a swell.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynamicsPlayIntro": "{gender, select, male{הזז את הכפתור: ליד האפרוח זה חלש, ליד הדוב זה חזק. נגן בקלידים, או החזק את הצליל הארוך.} female{הזיזי את הכפתור: ליד האפרוח זה חלש, ליד הדוב זה חזק. נגני בקלידים, או החזיקי את הצליל הארוך.} other{הזיזו את הכפתור: ליד האפרוח זה חלש, ליד הדוב זה חזק. נגנו בקלידים, או החזיקו את הצליל הארוך.}}",
+  "@dynamicsPlayIntro": {
+    "description": "Child text. The voice line when the loudness toy opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynamicsHold": "{gender, select, male{צליל ארוך} female{צליל ארוך} other{צליל ארוך}}",
+  "@dynamicsHold": {
+    "description": "Child text. The label of the pad that holds a long note.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskLoudSoft": "{gender, select, male{מתי חזק יותר?} female{מתי חזק יותר?} other{מתי חזק יותר?}}",
+  "@taskLoudSoft": {
+    "description": "Child text. The name of the task 'Which is louder?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "loudSoftIntro": "{gender, select, male{המנגינה מתנגנת פעמיים. מתי היא חזקה יותר, בפעם הראשונה או בפעם השנייה?} female{המנגינה מתנגנת פעמיים. מתי היא חזקה יותר, בפעם הראשונה או בפעם השנייה?} other{המנגינה מתנגנת פעמיים. מתי היא חזקה יותר, בפעם הראשונה או בפעם השנייה?}}",
+  "@loudSoftIntro": {
+    "description": "Child text. The voice line when 'Which is louder?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "loudSoftWrong": "{gender, select, male{כמעט! הקשב שוב לשתי הפעמים.} female{כמעט! הקשיבי שוב לשתי הפעמים.} other{כמעט! הקשיבו שוב לשתי הפעמים.}}",
+  "@loudSoftWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Which is louder?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskLouderSofter": "{gender, select, male{מתחזק או נחלש?} female{מתחזק או נחלש?} other{מתחזק או נחלש?}}",
+  "@taskLouderSofter": {
+    "description": "Child text. The name of the task 'Louder or softer?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "louderSofterIntro": "{gender, select, male{הקשב לצליל שחוזר. הוא מתחזק, נחלש, או נשאר אותו דבר?} female{הקשיבי לצליל שחוזר. הוא מתחזק, נחלש, או נשאר אותו דבר?} other{הקשיבו לצליל שחוזר. הוא מתחזק, נחלש, או נשאר אותו דבר?}}",
+  "@louderSofterIntro": {
+    "description": "Child text. The voice line when 'Louder or softer?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "louderSofterWrong": "{gender, select, male{כמעט! הקשב שוב לצליל.} female{כמעט! הקשיבי שוב לצליל.} other{כמעט! הקשיבו שוב לצליל.}}",
+  "@louderSofterWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Louder or softer?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynLouder": "{gender, select, male{מתחזק} female{מתחזק} other{מתחזק}}",
+  "@dynLouder": {
+    "description": "Child text. The answer 'it gets louder'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynSofter": "{gender, select, male{נחלש} female{נחלש} other{נחלש}}",
+  "@dynSofter": {
+    "description": "Child text. The answer 'it gets softer'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynSteady": "{gender, select, male{אותו דבר} female{אותו דבר} other{אותו דבר}}",
+  "@dynSteady": {
+    "description": "Child text. The answer 'it stays the same'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskAccent": "{gender, select, male{מצא את הצליל החזק} female{מצאי את הצליל החזק} other{מצאו את הצליל החזק}}",
+  "@taskAccent": {
+    "description": "Child text. The name of the task 'Find the loud note'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "accentIntro": "{gender, select, male{הקשב לצלילים. אחד מהם חזק יותר. איזה?} female{הקשיבי לצלילים. אחד מהם חזק יותר. איזה?} other{הקשיבו לצלילים. אחד מהם חזק יותר. איזה?}}",
+  "@accentIntro": {
+    "description": "Child text. The voice line when 'Find the loud note' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "accentWrong": "{gender, select, male{כמעט! הקשב שוב. זה הצליל החזק.} female{כמעט! הקשיבי שוב. זה הצליל החזק.} other{כמעט! הקשיבו שוב. זה הצליל החזק.}}",
+  "@accentWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Find the loud note'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMatchLevel": "{gender, select, male{אותה עוצמה} female{אותה עוצמה} other{אותה עוצמה}}",
+  "@taskMatchLevel": {
+    "description": "Child text. The name of the task 'Match the loudness'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "matchLevelIntro": "{gender, select, male{הקשב לצליל. נסה את הכפתורים, ובחר את הכפתור באותה עוצמה.} female{הקשיבי לצליל. נסי את הכפתורים, ובחרי את הכפתור באותה עוצמה.} other{הקשיבו לצליל. נסו את הכפתורים, ובחרו את הכפתור באותה עוצמה.}}",
+  "@matchLevelIntro": {
+    "description": "Child text. The voice line when 'Match the loudness' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "matchLevelWrong": "{gender, select, male{כמעט! הקשב שוב לצליל, ואז לכפתור הנכון.} female{כמעט! הקשיבי שוב לצליל, ואז לכפתור הנכון.} other{כמעט! הקשיבו שוב לצליל, ואז לכפתור הנכון.}}",
+  "@matchLevelWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Match the loudness'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskHill": "{gender, select, male{גבעת העוצמה} female{גבעת העוצמה} other{גבעת העוצמה}}",
+  "@taskHill": {
+    "description": "Child text. The name of the task 'The loudness hill'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hillIntro": "{gender, select, male{הקש על כל צליל כדי לשנות את העוצמה שלו. המנגינה צריכה להתחזק עד לפסגה, ואז להיחלש.} female{הקישי על כל צליל כדי לשנות את העוצמה שלו. המנגינה צריכה להתחזק עד לפסגה, ואז להיחלש.} other{הקישו על כל צליל כדי לשנות את העוצמה שלו. המנגינה צריכה להתחזק עד לפסגה, ואז להיחלש.}}",
+  "@hillIntro": {
+    "description": "Child text. The voice line when 'The loudness hill' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hillFlat": "{gender, select, male{כל הצלילים באותה עוצמה. הקש על הצלילים כדי לשנות אותם.} female{כל הצלילים באותה עוצמה. הקישי על הצלילים כדי לשנות אותם.} other{כל הצלילים באותה עוצמה. הקישו על הצלילים כדי לשנות אותם.}}",
+  "@hillFlat": {
+    "description": "Child text. The voice line when all the notes of the loudness hill have the same loudness.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hillNotHill": "{gender, select, male{כמעט! קודם להתחזק עד לפסגה, ואז להיחלש.} female{כמעט! קודם להתחזק עד לפסגה, ואז להיחלש.} other{כמעט! קודם להתחזק עד לפסגה, ואז להיחלש.}}",
+  "@hillNotHill": {
+    "description": "Child text. The voice line when the loudness hill does not go up, then down.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hillOk": "{gender, select, male{איזו גבעה יפה! שמעת איך זה מתחזק ונחלש?} female{איזו גבעה יפה! שמעת איך זה מתחזק ונחלש?} other{איזו גבעה יפה! שמעתם איך זה מתחזק ונחלש?}}",
+  "@hillOk": {
+    "description": "Child text. The voice line after a correct loudness hill.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melodyModuleIntro": "{gender, select, male{מנגינה היא צלילים בגבהים שונים, עם קצב. בוא נבנה מנגינות!} female{מנגינה היא צלילים בגבהים שונים, עם קצב. בואי נבנה מנגינות!} other{מנגינה היא צלילים בגבהים שונים, עם קצב. בואו נבנה מנגינות!}}",
+  "@melodyModuleIntro": {
+    "description": "Child text. The voice line when the melody module opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melodyMasteredLine": "{gender, select, male{אלוף! למדת מה זו מנגינה!} female{אלופה! למדת מה זו מנגינה!} other{אלופים! למדתם מה זו מנגינה!}}",
+  "@melodyMasteredLine": {
+    "description": "Child text. The voice line when the child masters the melody module.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoRhythm": "{gender, select, male{הקצב מצטרף} female{הקצב מצטרף} other{הקצב מצטרף}}",
+  "@melDemoRhythm": {
+    "description": "Child text. The button of the demonstration: the same notes get a rhythm.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoRhythmLine": "{gender, select, male{אותם צלילים. קודם כולם באותו אורך, ואז עם קצב. כך נולדת מנגינה.} female{אותם צלילים. קודם כולם באותו אורך, ואז עם קצב. כך נולדת מנגינה.} other{אותם צלילים. קודם כולם באותו אורך, ואז עם קצב. כך נולדת מנגינה.}}",
+  "@melDemoRhythmLine": {
+    "description": "Child text. The voice line before the demonstration: the same notes, first even, then with a rhythm.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoNotes": "{gender, select, male{הצלילים מצטרפים} female{הצלילים מצטרפים} other{הצלילים מצטרפים}}",
+  "@melDemoNotes": {
+    "description": "Child text. The button of the demonstration: the same rhythm gets notes.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoNotesLine": "{gender, select, male{אותו קצב. קודם צליל אחד, ואז צלילים בגבהים שונים.} female{אותו קצב. קודם צליל אחד, ואז צלילים בגבהים שונים.} other{אותו קצב. קודם צליל אחד, ואז צלילים בגבהים שונים.}}",
+  "@melDemoNotesLine": {
+    "description": "Child text. The voice line before the demonstration: the same rhythm, first one note, then different notes.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoLine": "{gender, select, male{המנגינה מציירת קו} female{המנגינה מציירת קו} other{המנגינה מציירת קו}}",
+  "@melDemoLine": {
+    "description": "Child text. The button of the demonstration: the melody draws a line.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoLineLine": "{gender, select, male{הקשב: המנגינה עולה, ואז יורדת, כמו גבעה.} female{הקשיבי: המנגינה עולה, ואז יורדת, כמו גבעה.} other{הקשיבו: המנגינה עולה, ואז יורדת, כמו גבעה.}}",
+  "@melDemoLineLine": {
+    "description": "Child text. The voice line before the demonstration of the line of a melody.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melodyMakerIntro": "{gender, select, male{הקש על משבצות כדי לשים צלילים. משבצת ריקה אחרי צליל הופכת אותו לארוך. אחר כך לחץ על נגן.} female{הקישי על משבצות כדי לשים צלילים. משבצת ריקה אחרי צליל הופכת אותו לארוך. אחר כך לחצי על נגני.} other{הקישו על משבצות כדי לשים צלילים. משבצת ריקה אחרי צליל הופכת אותו לארוך. אחר כך לחצו על נגנו.}}",
+  "@melodyMakerIntro": {
+    "description": "Child text. The voice line when the melody maker opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMelodyContour": "{gender, select, male{איזה קו?} female{איזה קו?} other{איזה קו?}}",
+  "@taskMelodyContour": {
+    "description": "Child text. The name of the task 'Which line?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melContourIntro": "{gender, select, male{הקשב למנגינה. איזה קו מראה את הצורה שלה?} female{הקשיבי למנגינה. איזה קו מראה את הצורה שלה?} other{הקשיבו למנגינה. איזה קו מראה את הצורה שלה?}}",
+  "@melContourIntro": {
+    "description": "Child text. The voice line when 'Which line?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melContourWrong": "{gender, select, male{כמעט! הקשב שוב. זה הקו של המנגינה.} female{כמעט! הקשיבי שוב. זה הקו של המנגינה.} other{כמעט! הקשיבו שוב. זה הקו של המנגינה.}}",
+  "@melContourWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Which line?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskWhatChanged": "{gender, select, male{מה השתנה?} female{מה השתנה?} other{מה השתנה?}}",
+  "@taskWhatChanged": {
+    "description": "Child text. The name of the task 'What changed?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whatChangedIntro": "{gender, select, male{המנגינה מתנגנת פעמיים. מה השתנה בפעם השנייה: הקצב, הצלילים, או שום דבר?} female{המנגינה מתנגנת פעמיים. מה השתנה בפעם השנייה: הקצב, הצלילים, או שום דבר?} other{המנגינה מתנגנת פעמיים. מה השתנה בפעם השנייה: הקצב, הצלילים, או שום דבר?}}",
+  "@whatChangedIntro": {
+    "description": "Child text. The voice line when 'What changed?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whatChangedWrong": "{gender, select, male{כמעט! הקשב שוב לשתי הפעמים, והסתכל בציורים.} female{כמעט! הקשיבי שוב לשתי הפעמים, והסתכלי בציורים.} other{כמעט! הקשיבו שוב לשתי הפעמים, והסתכלו בציורים.}}",
+  "@whatChangedWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'What changed?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whatChangedRhythm": "{gender, select, male{הקצב} female{הקצב} other{הקצב}}",
+  "@whatChangedRhythm": {
+    "description": "Child text. The answer 'the rhythm changed'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whatChangedNotes": "{gender, select, male{הצלילים} female{הצלילים} other{הצלילים}}",
+  "@whatChangedNotes": {
+    "description": "Child text. The answer 'the notes changed'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whatChangedNothing": "{gender, select, male{שום דבר} female{שום דבר} other{שום דבר}}",
+  "@whatChangedNothing": {
+    "description": "Child text. The answer 'nothing changed'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskWhichTune": "{gender, select, male{איזה ציור?} female{איזה ציור?} other{איזה ציור?}}",
+  "@taskWhichTune": {
+    "description": "Child text. The name of the task 'Which picture?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichTuneIntro": "{gender, select, male{הקשב למנגינה. איזה ציור מראה אותה? גובה הבלוק הוא גובה הצליל, והרוחב הוא האורך שלו.} female{הקשיבי למנגינה. איזה ציור מראה אותה? גובה הבלוק הוא גובה הצליל, והרוחב הוא האורך שלו.} other{הקשיבו למנגינה. איזה ציור מראה אותה? גובה הבלוק הוא גובה הצליל, והרוחב הוא האורך שלו.}}",
+  "@whichTuneIntro": {
+    "description": "Child text. The voice line when 'Which picture?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichTuneWrong": "{gender, select, male{כמעט! הקשב שוב. זה הציור של המנגינה.} female{כמעט! הקשיבי שוב. זה הציור של המנגינה.} other{כמעט! הקשיבו שוב. זה הציור של המנגינה.}}",
+  "@whichTuneWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Which picture?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskFinishTune": "{gender, select, male{סיים את המנגינה} female{סיימי את המנגינה} other{סיימו את המנגינה}}",
+  "@taskFinishTune": {
+    "description": "Child text. The name of the task 'Finish the tune'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "finishTuneIntro": "{gender, select, male{למנגינה חסר הצליל האחרון. נסה את הצלילים, ובחר את הצליל שמסיים אותה הכי טוב.} female{למנגינה חסר הצליל האחרון. נסי את הצלילים, ובחרי את הצליל שמסיים אותה הכי טוב.} other{למנגינה חסר הצליל האחרון. נסו את הצלילים, ובחרו את הצליל שמסיים אותה הכי טוב.}}",
+  "@finishTuneIntro": {
+    "description": "Child text. The voice line when 'Finish the tune' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "finishTuneWrong": "{gender, select, male{כמעט! הקשב: כך המנגינה חוזרת הביתה.} female{כמעט! הקשיבי: כך המנגינה חוזרת הביתה.} other{כמעט! הקשיבו: כך המנגינה חוזרת הביתה.}}",
+  "@finishTuneWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Finish the tune'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMakeTune": "{gender, select, male{המנגינה שלי} female{המנגינה שלי} other{המנגינה שלי}}",
+  "@taskMakeTune": {
+    "description": "Child text. The name of the task 'My melody'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "makeTuneIntro": "{gender, select, male{הקש על כל משבצת כדי לבחור צליל. משבצת עם קו ממשיכה את הצליל הקודם. המנגינה מתחילה ונגמרת בצליל הבית, הצליל הכי נמוך.} female{הקישי על כל משבצת כדי לבחור צליל. משבצת עם קו ממשיכה את הצליל הקודם. המנגינה מתחילה ונגמרת בצליל הבית, הצליל הכי נמוך.} other{הקישו על כל משבצת כדי לבחור צליל. משבצת עם קו ממשיכה את הצליל הקודם. המנגינה מתחילה ונגמרת בצליל הבית, הצליל הכי נמוך.}}",
+  "@makeTuneIntro": {
+    "description": "Child text. The voice line when 'My melody' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "makeTuneHome": "{gender, select, male{המנגינה צריכה להתחיל ולהיגמר בצליל הבית, הצליל הכי נמוך.} female{המנגינה צריכה להתחיל ולהיגמר בצליל הבית, הצליל הכי נמוך.} other{המנגינה צריכה להתחיל ולהיגמר בצליל הבית, הצליל הכי נמוך.}}",
+  "@makeTuneHome": {
+    "description": "Child text. The voice line when 'My melody' does not start and end on the home note.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "makeTuneMore": "{gender, select, male{נסה עוד צלילים שונים: לפחות שלושה.} female{נסי עוד צלילים שונים: לפחות שלושה.} other{נסו עוד צלילים שונים: לפחות שלושה.}}",
+  "@makeTuneMore": {
+    "description": "Child text. The voice line when 'My melody' has too few different notes.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "makeTuneLongShort": "{gender, select, male{המנגינה צריכה צליל ארוך וגם צליל קצר. קו אחרי צליל הופך אותו לארוך.} female{המנגינה צריכה צליל ארוך וגם צליל קצר. קו אחרי צליל הופך אותו לארוך.} other{המנגינה צריכה צליל ארוך וגם צליל קצר. קו אחרי צליל הופך אותו לארוך.}}",
+  "@makeTuneLongShort": {
+    "description": "Child text. The voice line when 'My melody' has no long note or no short note.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "makeTuneOk": "{gender, select, male{איזו מנגינה יפה! אתה מלחין!} female{איזו מנגינה יפה! את מלחינה!} other{איזו מנגינה יפה! אתם מלחינים!}}",
+  "@makeTuneOk": {
+    "description": "Child text. The voice line after a correct 'My melody'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmonyModuleIntro": "{gender, select, male{הרמוניה היא כמה צלילים שמתנגנים יחד. בוא נשמע אקורדים!} female{הרמוניה היא כמה צלילים שמתנגנים יחד. בואי נשמע אקורדים!} other{הרמוניה היא כמה צלילים שמתנגנים יחד. בואו נשמע אקורדים!}}",
+  "@harmonyModuleIntro": {
+    "description": "Child text. The voice line when the harmony module opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmonyMasteredLine": "{gender, select, male{אלוף! למדת הרמוניה!} female{אלופה! למדת הרמוניה!} other{אלופים! למדתם הרמוניה!}}",
+  "@harmonyMasteredLine": {
+    "description": "Child text. The voice line when the child masters the harmony module.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoOneMany": "{gender, select, male{אחד ויחד} female{אחד ויחד} other{אחד ויחד}}",
+  "@harmDemoOneMany": {
+    "description": "Child text. The button of the demonstration: one note, then a chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoOneManyLine": "{gender, select, male{קודם צליל אחד. ואז כמה צלילים יחד: זה אקורד.} female{קודם צליל אחד. ואז כמה צלילים יחד: זה אקורד.} other{קודם צליל אחד. ואז כמה צלילים יחד: זה אקורד.}}",
+  "@harmDemoOneManyLine": {
+    "description": "Child text. The voice line before the demonstration of one note and a chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoMode": "{gender, select, male{שמח ועצוב} female{שמח ועצוב} other{שמח ועצוב}}",
+  "@harmDemoMode": {
+    "description": "Child text. The button of the demonstration: a happy chord and a sad chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoModeLine": "{gender, select, male{אקורד שמח, ואז אקורד עצוב. רק צליל אחד משתנה.} female{אקורד שמח, ואז אקורד עצוב. רק צליל אחד משתנה.} other{אקורד שמח, ואז אקורד עצוב. רק צליל אחד משתנה.}}",
+  "@harmDemoModeLine": {
+    "description": "Child text. The voice line before the demonstration of a major and a minor chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoBass": "{gender, select, male{בס מתחת למנגינה} female{בס מתחת למנגינה} other{בס מתחת למנגינה}}",
+  "@harmDemoBass": {
+    "description": "Child text. The button of the demonstration: a bass under the tune.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoBassLine": "{gender, select, male{קודם המנגינה לבד. ואז עם בס נמוך מתחתיה.} female{קודם המנגינה לבד. ואז עם בס נמוך מתחתיה.} other{קודם המנגינה לבד. ואז עם בס נמוך מתחתיה.}}",
+  "@harmDemoBassLine": {
+    "description": "Child text. The voice line before the demonstration of a bass under a tune.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmonyPadsIntro": "{gender, select, male{הקש על הכריות כדי לנגן אקורדים. לחץ על המנגינה, ונגן אקורדים יחד איתה.} female{הקישי על הכריות כדי לנגן אקורדים. לחצי על המנגינה, ונגני אקורדים יחד איתה.} other{הקישו על הכריות כדי לנגן אקורדים. לחצו על המנגינה, ונגנו אקורדים יחד איתה.}}",
+  "@harmonyPadsIntro": {
+    "description": "Child text. The voice line when the chord pads open.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmonyTune": "{gender, select, male{המנגינה} female{המנגינה} other{המנגינה}}",
+  "@harmonyTune": {
+    "description": "Child text. The button that plays the tune of the chord pads.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmonyBass": "{gender, select, male{בס} female{בס} other{בס}}",
+  "@harmonyBass": {
+    "description": "Child text. The button that turns the bass of the chord pads on or off.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskOneOrMany": "{gender, select, male{אחד או הרבה?} female{אחד או הרבה?} other{אחד או הרבה?}}",
+  "@taskOneOrMany": {
+    "description": "Child text. The name of the task 'One or many?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "oneOrManyIntro": "{gender, select, male{הקשב. זה צליל אחד, או כמה צלילים יחד?} female{הקשיבי. זה צליל אחד, או כמה צלילים יחד?} other{הקשיבו. זה צליל אחד, או כמה צלילים יחד?}}",
+  "@oneOrManyIntro": {
+    "description": "Child text. The voice line when 'One or many?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "oneOrManyWrong": "{gender, select, male{כמעט! הקשב שוב.} female{כמעט! הקשיבי שוב.} other{כמעט! הקשיבו שוב.}}",
+  "@oneOrManyWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'One or many?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "oneNote": "{gender, select, male{צליל אחד} female{צליל אחד} other{צליל אחד}}",
+  "@oneNote": {
+    "description": "Child text. The answer 'one note'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "manyNotes": "{gender, select, male{כמה צלילים יחד} female{כמה צלילים יחד} other{כמה צלילים יחד}}",
+  "@manyNotes": {
+    "description": "Child text. The answer 'some notes together'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMajorMinor": "{gender, select, male{שמח או עצוב?} female{שמח או עצוב?} other{שמח או עצוב?}}",
+  "@taskMajorMinor": {
+    "description": "Child text. The name of the task 'Happy or sad?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "majorMinorIntro": "{gender, select, male{הקשב לאקורד. הוא נשמע שמח או עצוב?} female{הקשיבי לאקורד. הוא נשמע שמח או עצוב?} other{הקשיבו לאקורד. הוא נשמע שמח או עצוב?}}",
+  "@majorMinorIntro": {
+    "description": "Child text. The voice line when 'Happy or sad?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "majorMinorWrong": "{gender, select, male{כמעט! הקשב שוב לאקורד.} female{כמעט! הקשיבי שוב לאקורד.} other{כמעט! הקשיבו שוב לאקורד.}}",
+  "@majorMinorWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Happy or sad?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "chordHappy": "{gender, select, male{שמח} female{שמח} other{שמח}}",
+  "@chordHappy": {
+    "description": "Child text. The answer 'happy' (a major chord).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "chordSad": "{gender, select, male{עצוב} female{עצוב} other{עצוב}}",
+  "@chordSad": {
+    "description": "Child text. The answer 'sad' (a minor chord).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSameChord": "{gender, select, male{אותו אקורד?} female{אותו אקורד?} other{אותו אקורד?}}",
+  "@taskSameChord": {
+    "description": "Child text. The name of the task 'Same chord?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameChordIntro": "{gender, select, male{שני אקורדים. זה אותו אקורד, או אקורד אחר?} female{שני אקורדים. זה אותו אקורד, או אקורד אחר?} other{שני אקורדים. זה אותו אקורד, או אקורד אחר?}}",
+  "@sameChordIntro": {
+    "description": "Child text. The voice line when 'Same chord?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameChordWrong": "{gender, select, male{כמעט! הקשב שוב לשני האקורדים.} female{כמעט! הקשיבי שוב לשני האקורדים.} other{כמעט! הקשיבו שוב לשני האקורדים.}}",
+  "@sameChordWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Same chord?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameChordSame": "{gender, select, male{אותו אקורד} female{אותו אקורד} other{אותו אקורד}}",
+  "@sameChordSame": {
+    "description": "Child text. The answer 'the same chord'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameChordOther": "{gender, select, male{אקורד אחר} female{אקורד אחר} other{אקורד אחר}}",
+  "@sameChordOther": {
+    "description": "Child text. The answer 'another chord'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMatchChord": "{gender, select, male{מצא את האקורד} female{מצאי את האקורד} other{מצאו את האקורד}}",
+  "@taskMatchChord": {
+    "description": "Child text. The name of the task 'Find the chord'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "matchChordIntro": "{gender, select, male{הקשב למנגינה עם האקורד שלה. נסה את הכריות, ובחר את האקורד שמתאים.} female{הקשיבי למנגינה עם האקורד שלה. נסי את הכריות, ובחרי את האקורד שמתאים.} other{הקשיבו למנגינה עם האקורד שלה. נסו את הכריות, ובחרו את האקורד שמתאים.}}",
+  "@matchChordIntro": {
+    "description": "Child text. The voice line when 'Find the chord' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "matchChordWrong": "{gender, select, male{כמעט! הקשב שוב, ואז לאקורד הנכון.} female{כמעט! הקשיבי שוב, ואז לאקורד הנכון.} other{כמעט! הקשיבו שוב, ואז לאקורד הנכון.}}",
+  "@matchChordWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Find the chord'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskChordSong": "{gender, select, male{אקורדים לשיר} female{אקורדים לשיר} other{אקורדים לשיר}}",
+  "@taskChordSong": {
+    "description": "Child text. The name of the task 'Chords for a song'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "chordSongIntro": "{gender, select, male{תן אקורד לכל חלק של השיר. הקש על חלק כדי להחליף אקורד. השיר נגמר באקורד הבית, {chord}.} female{תני אקורד לכל חלק של השיר. הקישי על חלק כדי להחליף אקורד. השיר נגמר באקורד הבית, {chord}.} other{תנו אקורד לכל חלק של השיר. הקישו על חלק כדי להחליף אקורד. השיר נגמר באקורד הבית, {chord}.}}",
+  "@chordSongIntro": {
+    "description": "Child text. The voice line when 'Chords for a song' opens. The placeholder is the name of the home chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "chord": {
+        "type": "String"
+      }
+    }
+  },
+  "chordSongEmpty": "{gender, select, male{לכל חלק צריך אקורד.} female{לכל חלק צריך אקורד.} other{לכל חלק צריך אקורד.}}",
+  "@chordSongEmpty": {
+    "description": "Child text. The voice line when a part of 'Chords for a song' has no chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "chordSongMisfit": "{gender, select, male{אקורד אחד לא מתאים למנגינה. הקשב, ונסה אקורד אחר.} female{אקורד אחד לא מתאים למנגינה. הקשיבי, ונסי אקורד אחר.} other{אקורד אחד לא מתאים למנגינה. הקשיבו, ונסו אקורד אחר.}}",
+  "@chordSongMisfit": {
+    "description": "Child text. The voice line when a chord of 'Chords for a song' does not fit the tune.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "chordSongEnd": "{gender, select, male{השיר צריך להיגמר באקורד הבית, {chord}.} female{השיר צריך להיגמר באקורד הבית, {chord}.} other{השיר צריך להיגמר באקורד הבית, {chord}.}}",
+  "@chordSongEnd": {
+    "description": "Child text. The voice line when 'Chords for a song' does not end on the home chord. The placeholder is the name of the home chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "chord": {
+        "type": "String"
+      }
+    }
+  },
+  "chordSongOk": "{gender, select, male{איזה שיר יפה! האקורדים מתאימים בדיוק!} female{איזה שיר יפה! האקורדים מתאימים בדיוק!} other{איזה שיר יפה! האקורדים מתאימים בדיוק!}}",
+  "@chordSongOk": {
+    "description": "Child text. The voice line after correct chords for a song.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formModuleIntro": "{gender, select, male{למוזיקה יש תוכנית: חלקים שחוזרים וחלקים חדשים. בוא נגלה אותה!} female{למוזיקה יש תוכנית: חלקים שחוזרים וחלקים חדשים. בואי נגלה אותה!} other{למוזיקה יש תוכנית: חלקים שחוזרים וחלקים חדשים. בואו נגלה אותה!}}",
+  "@formModuleIntro": {
+    "description": "Child text. The voice line when the form module opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formMasteredLine": "{gender, select, male{אלוף! למדת את המבנה של המוזיקה!} female{אלופה! למדת את המבנה של המוזיקה!} other{אלופים! למדתם את המבנה של המוזיקה!}}",
+  "@formMasteredLine": {
+    "description": "Child text. The voice line when the child masters the form module.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoSameNew": "{gender, select, male{אותו דבר וחדש} female{אותו דבר וחדש} other{אותו דבר וחדש}}",
+  "@formDemoSameNew": {
+    "description": "Child text. The button of the demonstration: a part, the same part, then a new part.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoSameNewLine": "{gender, select, male{חלק, ושוב אותו חלק, ואז חלק חדש.} female{חלק, ושוב אותו חלק, ואז חלק חדש.} other{חלק, ושוב אותו חלק, ואז חלק חדש.}}",
+  "@formDemoSameNewLine": {
+    "description": "Child text. The voice line before the demonstration of the same part and a new part.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoSandwich": "{gender, select, male{כריך} female{כריך} other{כריך}}",
+  "@formDemoSandwich": {
+    "description": "Child text. The button of the demonstration: the sandwich (a part, a new part, the first part again).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoSandwichLine": "{gender, select, male{חלק, חלק חדש, ואז החלק הראשון חוזר. כמו כריך!} female{חלק, חלק חדש, ואז החלק הראשון חוזר. כמו כריך!} other{חלק, חלק חדש, ואז החלק הראשון חוזר. כמו כריך!}}",
+  "@formDemoSandwichLine": {
+    "description": "Child text. The voice line before the demonstration of the sandwich.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoQuestion": "{gender, select, male{שאלה ותשובה} female{שאלה ותשובה} other{שאלה ותשובה}}",
+  "@formDemoQuestion": {
+    "description": "Child text. The button of the demonstration: a question and an answer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoQuestionLine": "{gender, select, male{המנגינה שואלת, ונשארת באוויר. ואז היא עונה, וחוזרת הביתה.} female{המנגינה שואלת, ונשארת באוויר. ואז היא עונה, וחוזרת הביתה.} other{המנגינה שואלת, ונשארת באוויר. ואז היא עונה, וחוזרת הביתה.}}",
+  "@formDemoQuestionLine": {
+    "description": "Child text. The voice line before the demonstration of a question and an answer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formBlocksIntro": "{gender, select, male{הקש על צורה כדי לשמוע אותה ולבחור אותה. אחר כך הקש על מקום בשורה כדי לשים אותה שם.} female{הקישי על צורה כדי לשמוע אותה ולבחור אותה. אחר כך הקישי על מקום בשורה כדי לשים אותה שם.} other{הקישו על צורה כדי לשמוע אותה ולבחור אותה. אחר כך הקישו על מקום בשורה כדי לשים אותה שם.}}",
+  "@formBlocksIntro": {
+    "description": "Child text. The voice line when the form blocks open.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSameNew": "{gender, select, male{אותו דבר או חדש?} female{אותו דבר או חדש?} other{אותו דבר או חדש?}}",
+  "@taskSameNew": {
+    "description": "Child text. The name of the task 'Same or new?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameNewIntro": "{gender, select, male{שני חלקים. החלק השני הוא אותו דבר, או חדש?} female{שני חלקים. החלק השני הוא אותו דבר, או חדש?} other{שני חלקים. החלק השני הוא אותו דבר, או חדש?}}",
+  "@sameNewIntro": {
+    "description": "Child text. The voice line when 'Same or new?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameNewWrong": "{gender, select, male{כמעט! הקשב שוב לשני החלקים.} female{כמעט! הקשיבי שוב לשני החלקים.} other{כמעט! הקשיבו שוב לשני החלקים.}}",
+  "@sameNewWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Same or new?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameNewSame": "{gender, select, male{אותו דבר} female{אותו דבר} other{אותו דבר}}",
+  "@sameNewSame": {
+    "description": "Child text. The answer 'the same'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "sameNewNew": "{gender, select, male{חדש} female{חדש} other{חדש}}",
+  "@sameNewNew": {
+    "description": "Child text. The answer 'new'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskWhichForm": "{gender, select, male{איזו תוכנית?} female{איזו תוכנית?} other{איזו תוכנית?}}",
+  "@taskWhichForm": {
+    "description": "Child text. The name of the task 'Which plan?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichFormIntro": "{gender, select, male{הקשב לחלקים. איזו תוכנית מתאימה? אותה צורה היא אותו חלק.} female{הקשיבי לחלקים. איזו תוכנית מתאימה? אותה צורה היא אותו חלק.} other{הקשיבו לחלקים. איזו תוכנית מתאימה? אותה צורה היא אותו חלק.}}",
+  "@whichFormIntro": {
+    "description": "Child text. The voice line when 'Which plan?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "whichFormWrong": "{gender, select, male{כמעט! הקשב שוב. זו התוכנית.} female{כמעט! הקשיבי שוב. זו התוכנית.} other{כמעט! הקשיבו שוב. זו התוכנית.}}",
+  "@whichFormWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Which plan?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskQuestionAnswer": "{gender, select, male{שאלה או תשובה?} female{שאלה או תשובה?} other{שאלה או תשובה?}}",
+  "@taskQuestionAnswer": {
+    "description": "Child text. The name of the task 'Question or answer?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "questionAnswerIntro": "{gender, select, male{הקשב לסוף של המנגינה. היא נשמעת כמו שאלה, או כמו תשובה שחוזרת הביתה?} female{הקשיבי לסוף של המנגינה. היא נשמעת כמו שאלה, או כמו תשובה שחוזרת הביתה?} other{הקשיבו לסוף של המנגינה. היא נשמעת כמו שאלה, או כמו תשובה שחוזרת הביתה?}}",
+  "@questionAnswerIntro": {
+    "description": "Child text. The voice line when 'Question or answer?' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "questionAnswerWrong": "{gender, select, male{כמעט! הקשב שוב לסוף.} female{כמעט! הקשיבי שוב לסוף.} other{כמעט! הקשיבו שוב לסוף.}}",
+  "@questionAnswerWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Question or answer?'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formQuestion": "{gender, select, male{שאלה} female{שאלה} other{שאלה}}",
+  "@formQuestion": {
+    "description": "Child text. The answer 'a question'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formAnswer": "{gender, select, male{תשובה} female{תשובה} other{תשובה}}",
+  "@formAnswer": {
+    "description": "Child text. The answer 'an answer'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskFinishForm": "{gender, select, male{סיים את השיר} female{סיימי את השיר} other{סיימו את השיר}}",
+  "@taskFinishForm": {
+    "description": "Child text. The name of the task 'Finish the song'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "finishFormIntro": "{gender, select, male{לשיר חסר החלק האחרון. נסה את הצורות, ובחר את החלק שמסיים את השיר.} female{לשיר חסר החלק האחרון. נסי את הצורות, ובחרי את החלק שמסיים את השיר.} other{לשיר חסר החלק האחרון. נסו את הצורות, ובחרו את החלק שמסיים את השיר.}}",
+  "@finishFormIntro": {
+    "description": "Child text. The voice line when 'Finish the song' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "finishFormWrong": "{gender, select, male{כמעט! הקשב: החלק הזה חוזר בסוף.} female{כמעט! הקשיבי: החלק הזה חוזר בסוף.} other{כמעט! הקשיבו: החלק הזה חוזר בסוף.}}",
+  "@finishFormWrong": {
+    "description": "Child text. The voice line after a wrong answer in 'Finish the song'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "taskBuildForm": "{gender, select, male{בנה שיר} female{בני שיר} other{בנו שיר}}",
+  "@taskBuildForm": {
+    "description": "Child text. The name of the task 'Build a song'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "buildFormIntro": "{gender, select, male{הקש על כל מקום כדי לבחור חלק. השיר מתחיל ונגמר באותו חלק, ויש בו גם חלק אחר.} female{הקישי על כל מקום כדי לבחור חלק. השיר מתחיל ונגמר באותו חלק, ויש בו גם חלק אחר.} other{הקישו על כל מקום כדי לבחור חלק. השיר מתחיל ונגמר באותו חלק, ויש בו גם חלק אחר.}}",
+  "@buildFormIntro": {
+    "description": "Child text. The voice line when 'Build a song' opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "buildFormEmpty": "{gender, select, male{לכל מקום צריך חלק.} female{לכל מקום צריך חלק.} other{לכל מקום צריך חלק.}}",
+  "@buildFormEmpty": {
+    "description": "Child text. The voice line when a place of 'Build a song' has no part.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "buildFormEnds": "{gender, select, male{החלק האחרון צריך להיות כמו החלק הראשון. כך השיר חוזר הביתה.} female{החלק האחרון צריך להיות כמו החלק הראשון. כך השיר חוזר הביתה.} other{החלק האחרון צריך להיות כמו החלק הראשון. כך השיר חוזר הביתה.}}",
+  "@buildFormEnds": {
+    "description": "Child text. The voice line when the last part of 'Build a song' is not the first part.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "buildFormContrast": "{gender, select, male{צריך גם חלק אחר, כדי שיהיה שינוי.} female{צריך גם חלק אחר, כדי שיהיה שינוי.} other{צריך גם חלק אחר, כדי שיהיה שינוי.}}",
+  "@buildFormContrast": {
+    "description": "Child text. The voice line when 'Build a song' has no other part.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "buildFormOk": "{gender, select, male{איזה שיר! יש בו חזרה, ויש בו שינוי!} female{איזה שיר! יש בו חזרה, ויש בו שינוי!} other{איזה שיר! יש בו חזרה, ויש בו שינוי!}}",
+  "@buildFormOk": {
+    "description": "Child text. The voice line after a correct 'Build a song'.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneIntro": "{gender, select, male{עכשיו אתה המלחין! בחר כלי, שני חלקים, תוכנית, תופים ועוצמה. אחר כך נגן את המנגינה שלך.} female{עכשיו את המלחינה! בחרי כלי, שני חלקים, תוכנית, תופים ועוצמה. אחר כך נגני את המנגינה שלך.} other{עכשיו אתם המלחינים! בחרו כלי, שני חלקים, תוכנית, תופים ועוצמה. אחר כך נגנו את המנגינה שלכם.}}",
+  "@capstoneIntro": {
+    "description": "Child text. The voice line when the capstone opens.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneInstrument": "{gender, select, male{כלי} female{כלי} other{כלי}}",
+  "@capstoneInstrument": {
+    "description": "Child text. The label of the row of the instrument in the capstone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstonePartA": "{gender, select, male{חלק ראשון} female{חלק ראשון} other{חלק ראשון}}",
+  "@capstonePartA": {
+    "description": "Child text. The label of the row of the first part in the capstone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstonePartB": "{gender, select, male{חלק שני} female{חלק שני} other{חלק שני}}",
+  "@capstonePartB": {
+    "description": "Child text. The label of the row of the second part in the capstone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstonePlan": "{gender, select, male{תוכנית} female{תוכנית} other{תוכנית}}",
+  "@capstonePlan": {
+    "description": "Child text. The label of the row of the plan (the form) in the capstone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneDrums": "{gender, select, male{תופים} female{תופים} other{תופים}}",
+  "@capstoneDrums": {
+    "description": "Child text. The label of the row of the drums in the capstone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneLoudness": "{gender, select, male{עוצמה} female{עוצמה} other{עוצמה}}",
+  "@capstoneLoudness": {
+    "description": "Child text. The label of the row of the loudness in the capstone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneChords": "{gender, select, male{אקורדים} female{אקורדים} other{אקורדים}}",
+  "@capstoneChords": {
+    "description": "Child text. The label of the button that turns the chords of the capstone on or off.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneExample": "{gender, select, male{שמע דוגמה} female{שמעי דוגמה} other{שמעו דוגמה}}",
+  "@capstoneExample": {
+    "description": "Child text. The button that plays the example theme.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneExampleLine": "{gender, select, male{הקשב למנגינה לדוגמה. אחר כך הלחן מנגינה משלך!} female{הקשיבי למנגינה לדוגמה. אחר כך הלחיני מנגינה משלך!} other{הקשיבו למנגינה לדוגמה. אחר כך הלחינו מנגינה משלכם!}}",
+  "@capstoneExampleLine": {
+    "description": "Child text. The voice line before the example theme.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstonePlay": "{gender, select, male{נגן את המנגינה שלי} female{נגני את המנגינה שלי} other{נגנו את המנגינה שלנו}}",
+  "@capstonePlay": {
+    "description": "Child text. The button that plays the theme of the child.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneSave": "{gender, select, male{שמור} female{שמרי} other{שמרו}}",
+  "@capstoneSave": {
+    "description": "Child text. The button that saves the theme of the child.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "capstoneSaved": "{gender, select, male{איזו יצירה! שמרתי את המנגינה שלך. אתה מלחין אמיתי!} female{איזו יצירה! שמרתי את המנגינה שלך. את מלחינה אמיתית!} other{איזו יצירה! שמרתי את המנגינה שלכם. אתם מלחינים אמיתיים!}}",
+  "@capstoneSaved": {
+    "description": "Child text. The voice line after the child saves a theme.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
   }
 }
