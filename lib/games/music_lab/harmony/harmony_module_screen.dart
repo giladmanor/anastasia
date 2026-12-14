@@ -108,45 +108,69 @@ Widget harmonyHearIt(MusicLabSession session, Instrument instrument) {
     session: session,
     setup: (s) => setUpHarmony(s, instrument),
     demos: [
-      DemoEntry(
+      DemoEntry.steps(
         id: 'harmOneMany',
         icon: Icons.layers_rounded,
         label: (l10n, g) => l10n.harmDemoOneMany(g),
-        line: (l10n, g) => l10n.harmDemoOneManyLine(g),
-        run: (s) async {
-          s.light(0);
-          if (!await soundChord(s, [config.hearNote], length)) return false;
-          if (!await s.wait(const Duration(milliseconds: 300))) return false;
-          s.light(1);
-          return soundChord(s, config.hearChord, length);
-        },
+        steps: [
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoOneManyLine1(g),
+            run: (s) {
+              s.light(0);
+              return soundChord(s, [config.hearNote], length);
+            },
+          ),
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoOneManyLine2(g),
+            run: (s) {
+              s.light(1);
+              return soundChord(s, config.hearChord, length);
+            },
+          ),
+        ],
       ),
-      DemoEntry(
+      DemoEntry.steps(
         id: 'harmMode',
         icon: Icons.wb_sunny_rounded,
         label: (l10n, g) => l10n.harmDemoMode(g),
-        line: (l10n, g) => l10n.harmDemoModeLine(g),
-        run: (s) async {
-          s.light(0);
-          if (!await soundChord(s, config.hearMajor, length)) return false;
-          if (!await s.wait(const Duration(milliseconds: 300))) return false;
-          s.light(1);
-          return soundChord(s, config.hearMinor, length);
-        },
+        steps: [
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoModeLine1(g),
+            run: (s) {
+              s.light(0);
+              return soundChord(s, config.hearMajor, length);
+            },
+          ),
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoModeLine2(g),
+            run: (s) {
+              s.light(1);
+              return soundChord(s, config.hearMinor, length);
+            },
+          ),
+        ],
       ),
-      DemoEntry(
+      DemoEntry.steps(
         id: 'harmBass',
         icon: Icons.music_note_rounded,
         label: (l10n, g) => l10n.harmDemoBass(g),
-        line: (l10n, g) => l10n.harmDemoBassLine(g),
-        run: (s) async {
-          final none = [for (final _ in song) null];
-          s.light(0);
-          if (!await playBars(s, song, none, tune: instrument)) return false;
-          if (!await s.wait(const Duration(milliseconds: 500))) return false;
-          s.light(1);
-          return playBars(s, song, chords, tune: instrument);
-        },
+        steps: [
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoBassLine1(g),
+            run: (s) {
+              s.light(0);
+              final none = [for (final _ in song) null];
+              return playBars(s, song, none, tune: instrument);
+            },
+          ),
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoBassLine2(g),
+            run: (s) {
+              s.light(1);
+              return playBars(s, song, chords, tune: instrument);
+            },
+          ),
+        ],
       ),
     ],
     picture: (context, view) {

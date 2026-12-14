@@ -173,6 +173,15 @@ The music lab (game 2, brief 13.2), phases 1 to 5:
   `SoundFontMidiService` (`flutter_midi_pro`), and `MidiScope`. `AnastasiaApp` has a `midi`
   parameter. Tests use `RecordingMidiService` (`test/support/fake_midi.dart`). The synthesizer
   starts when the music lab opens. A tap plays its note on the pointer down.
+- `programChange` returns a future. On macOS, the sampler does not play a note that comes less
+  than about 10 ms after an instrument load. `SoundFontMidiService` loads an instrument only if
+  the channel does not have it, and holds the commands of the channel until the load and
+  `instrumentSettleTime` (40 ms) end. Wait for `useInstrument` before a tune. The test fake
+  (`RecordingMidiService`) is strict: it fails on a note before `ensureReady`, with velocity 0,
+  on a channel with no program, or with the expression at 0, and on a program that is not in the
+  SoundFont.
+- A "Hear it" demonstration with two parts uses `DemoEntry.steps`: a line, its sound, then the
+  next line. The voice never tells about a sound that comes after the next sound.
 - `assets/soundfonts/fluid_r3_lab.sf2`: a subset of FluidR3 GM (MIT), about 21.5 MB.
   `tools/music/build_soundfont.sh` builds it with `tools/music/subset_sf2.py`. To add an
   instrument, add it to `instruments.yaml` and to the preset list of the script. A test checks

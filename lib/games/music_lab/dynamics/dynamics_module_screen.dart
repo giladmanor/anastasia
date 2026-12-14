@@ -103,27 +103,29 @@ Widget dynamicsHearIt(MusicLabSession session) {
     session: session,
     setup: setUpDynamics,
     demos: [
-      DemoEntry(
+      DemoEntry.steps(
         id: 'dynLoudSoft',
         icon: Icons.pets_rounded,
         label: (l10n, g) => l10n.dynDemoLoudSoft(g),
-        line: (l10n, g) => l10n.dynDemoLoudSoftLine(g),
-        run: (s) async {
-          for (final (i, v) in [(0, config.hearLoud), (1, config.hearSoft)]) {
-            s.light(i, level: loudnessOf(v));
-            final ok = await playTune(
-              s,
-              MidiChannels.demo,
-              config.hearTune,
-              bpm: config.bpm,
-              velocity: v,
-            );
-            if (!ok || !await s.wait(const Duration(milliseconds: 400))) {
-              return false;
-            }
-          }
-          return true;
-        },
+        steps: [
+          for (final (i, v, GenderedString line) in [
+            (0, config.hearLoud, (l10n, g) => l10n.dynDemoLoudSoftLine1(g)),
+            (1, config.hearSoft, (l10n, g) => l10n.dynDemoLoudSoftLine2(g)),
+          ])
+            DemoStep(
+              line: line,
+              run: (s) {
+                s.light(i, level: loudnessOf(v));
+                return playTune(
+                  s,
+                  MidiChannels.demo,
+                  config.hearTune,
+                  bpm: config.bpm,
+                  velocity: v,
+                );
+              },
+            ),
+        ],
       ),
       DemoEntry(
         id: 'dynRamp',

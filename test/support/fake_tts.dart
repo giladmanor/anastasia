@@ -22,6 +22,14 @@ class FakeTtsService implements TtsService {
 
   int checks = 0;
 
+  /// The time of one speech. The future of [speak] completes after it, as
+  /// the real voice does. The default is no time.
+  Duration speechTime = Duration.zero;
+
+  /// Called with each text that [speak] gets, for example to put the speech
+  /// into one time line with the MIDI commands.
+  void Function(String text)? onSpeak;
+
   @override
   ValueListenable<VoiceState> get state => _state;
 
@@ -41,6 +49,8 @@ class FakeTtsService implements TtsService {
     if (!_state.value.canSpeak) return;
     spoken.add(text);
     prepared.add(prepareForSpeech(text));
+    onSpeak?.call(text);
+    if (speechTime > Duration.zero) await Future<void>.delayed(speechTime);
   }
 
   @override

@@ -30,9 +30,11 @@ Future<bool> playWith(
   Tune tune, {
   bool show = false,
   void Function(int? index)? onNote,
-}) {
+}) async {
   final config = s.session.data.timbre;
-  useInstrument(s, MidiChannels.demo, instrument, show: show);
+  // A new instrument loads first. Its first note then sounds on time.
+  await useInstrument(s, MidiChannels.demo, instrument, show: show);
+  if (!s.mounted) return false;
   return playTune(
     s,
     MidiChannels.demo,

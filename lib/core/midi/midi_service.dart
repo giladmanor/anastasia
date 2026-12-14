@@ -71,7 +71,12 @@ abstract class MidiService {
 
   /// Selects the instrument of a channel. [program] is 0-based (0 to 127).
   /// The service keeps the selection and applies it again after a start.
-  void programChange(int channel, int program, {int bank = 0});
+  ///
+  /// The future completes when the channel can play the new instrument. The
+  /// notes that come before that wait in the service, so they are not lost.
+  /// A caller that measures time from the first note (a tune, a rhythm)
+  /// waits for the future first.
+  Future<void> programChange(int channel, int program, {int bank = 0});
 
   /// Starts a note. [key] and [velocity] are from 0 to 127.
   void noteOn(int channel, int key, int velocity);
@@ -122,7 +127,7 @@ class SilentMidiService implements MidiService {
   Future<bool> ensureReady() async => false;
 
   @override
-  void programChange(int channel, int program, {int bank = 0}) {}
+  Future<void> programChange(int channel, int program, {int bank = 0}) async {}
 
   @override
   void noteOn(int channel, int key, int velocity) {}

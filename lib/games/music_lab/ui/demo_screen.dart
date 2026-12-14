@@ -5,14 +5,38 @@ import '../music_lab_data.dart';
 import 'task_kit.dart';
 import 'task_sound.dart';
 
+/// One step of a demonstration: a voice line, then a sound.
+class DemoStep {
+  const DemoStep({required this.line, required this.run});
+
+  /// The voice line before the sound of the step.
+  final GenderedString line;
+
+  /// Plays the sound of the step. Returns false if the sound stopped.
+  final Future<bool> Function(TaskSound s) run;
+}
+
 /// One demonstration of a "Hear it" screen.
+///
+/// A demonstration has one or more steps. The screen speaks the line of a
+/// step, then plays its sound. The next step starts after the sound ends.
+/// Thus each line comes just before the sound that it tells about.
 class DemoEntry {
-  const DemoEntry({
+  /// A demonstration with one step: [line], then [run].
+  DemoEntry({
     required this.id,
     required this.icon,
     required this.label,
-    required this.line,
-    required this.run,
+    required GenderedString line,
+    required Future<bool> Function(TaskSound s) run,
+  }) : steps = [DemoStep(line: line, run: run)];
+
+  /// A demonstration with two or more steps.
+  const DemoEntry.steps({
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.steps,
   });
 
   /// The ID. The key of the button is the ID.
@@ -20,11 +44,8 @@ class DemoEntry {
   final IconData icon;
   final GenderedString label;
 
-  /// The voice line before the demonstration.
-  final GenderedString line;
-
-  /// Plays the demonstration. Returns false if the sound stopped.
-  final Future<bool> Function(TaskSound s) run;
+  /// The steps, in order.
+  final List<DemoStep> steps;
 }
 
 /// What the picture of a "Hear it" screen shows now.
@@ -43,7 +64,8 @@ class DemoView {
 
 /// A generic "Hear it" screen (brief, section 13.2.2): a picture and one
 /// button for each demonstration. Each demonstration changes one variable
-/// only. A tap speaks the line of the demonstration, then plays it.
+/// only. A tap speaks the line of the first step, then plays it, and so on
+/// for each step. A new tap or the end of the screen stops the steps.
 class DemoScreen extends StatefulWidget {
   const DemoScreen({
     super.key,
@@ -106,10 +128,13 @@ class _DemoScreenState extends State<DemoScreen>
       _lit = null;
       _level = null;
     });
-    await say(demo.line);
-    if (!mounted || run != _run) return;
-    await demo.run(this);
-    if (!mounted || run != _run) return;
+    for (final step in demo.steps) {
+      await say(step.line);
+      if (!mounted || run != _run) return;
+      final done = await step.run(this);
+      if (!mounted || run != _run) return;
+      if (!done) break;
+    }
     setState(() {
       _active = null;
       _lit = null;

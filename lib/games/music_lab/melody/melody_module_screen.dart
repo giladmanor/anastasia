@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/midi/midi_service.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/ui/child_text.dart';
 import '../logic/instrument_library.dart';
 import '../logic/melody.dart';
 import '../logic/music_graph.dart';
@@ -114,32 +115,56 @@ Widget melodyHearIt(MusicLabSession session, Instrument instrument) {
   final flat = [for (final l in lengths) MusicNote(config.flatKey, l)];
   var shown = <Tune>[];
 
-  Future<bool> both(TaskSound s, Tune a, Tune b) async {
-    shown = [a, b];
-    s.light(0);
-    if (!await playMelody(s, instrument, a, light: false)) return false;
-    if (!await s.wait(const Duration(milliseconds: 600))) return false;
-    s.light(1);
-    return playMelody(s, instrument, b, light: false);
-  }
+  /// Two steps: the line [first] and the tune [a], then the line [second]
+  /// and the tune [b]. The picture shows the two tunes.
+  List<DemoStep> both(
+    Tune a,
+    Tune b,
+    GenderedString first,
+    GenderedString second,
+  ) => [
+    DemoStep(
+      line: first,
+      run: (s) {
+        shown = [a, b];
+        s.light(0);
+        return playMelody(s, instrument, a, light: false);
+      },
+    ),
+    DemoStep(
+      line: second,
+      run: (s) {
+        s.light(1);
+        return playMelody(s, instrument, b, light: false);
+      },
+    ),
+  ];
 
   return DemoScreen(
     session: session,
     setup: (s) => useInstrument(s, MidiChannels.child, instrument),
     demos: [
-      DemoEntry(
+      DemoEntry.steps(
         id: 'melRhythm',
         icon: Icons.view_week_rounded,
         label: (l10n, g) => l10n.melDemoRhythm(g),
-        line: (l10n, g) => l10n.melDemoRhythmLine(g),
-        run: (s) => both(s, even, tune),
+        steps: both(
+          even,
+          tune,
+          (l10n, g) => l10n.melDemoRhythmLine1(g),
+          (l10n, g) => l10n.melDemoRhythmLine2(g),
+        ),
       ),
-      DemoEntry(
+      DemoEntry.steps(
         id: 'melNotes',
         icon: Icons.stairs_rounded,
         label: (l10n, g) => l10n.melDemoNotes(g),
-        line: (l10n, g) => l10n.melDemoNotesLine(g),
-        run: (s) => both(s, flat, tune),
+        steps: both(
+          flat,
+          tune,
+          (l10n, g) => l10n.melDemoNotesLine1(g),
+          (l10n, g) => l10n.melDemoNotesLine2(g),
+        ),
       ),
       DemoEntry(
         id: 'melLine',

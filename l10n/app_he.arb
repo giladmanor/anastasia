@@ -2258,18 +2258,36 @@
       }
     }
   },
-  "pitchElevatorLine": "{gender, select, male{המעלית עולה, והצליל עולה איתה. עכשיו היא יורדת, והצליל יורד.} female{המעלית עולה, והצליל עולה איתה. עכשיו היא יורדת, והצליל יורד.} other{המעלית עולה, והצליל עולה איתה. עכשיו היא יורדת, והצליל יורד.}}",
-  "@pitchElevatorLine": {
-    "description": "Child text. The voice line of the elevator demonstration.",
+  "pitchElevatorUpLine": "{gender, select, male{המעלית עולה, והצליל עולה איתה.} female{המעלית עולה, והצליל עולה איתה.} other{המעלית עולה, והצליל עולה איתה.}}",
+  "@pitchElevatorUpLine": {
+    "description": "Child text. The first voice line of the elevator demonstration, before the elevator goes up.",
     "placeholders": {
       "gender": {
         "type": "String"
       }
     }
   },
-  "pitchAnimalsLine": "{gender, select, male{הדוב שר בקול נמוך, והציפור שרה בקול גבוה.} female{הדוב שר בקול נמוך, והציפור שרה בקול גבוה.} other{הדוב שר בקול נמוך, והציפור שרה בקול גבוה.}}",
-  "@pitchAnimalsLine": {
-    "description": "Child text. The voice line of the bear and bird demonstration.",
+  "pitchElevatorDownLine": "{gender, select, male{עכשיו היא יורדת, והצליל יורד.} female{עכשיו היא יורדת, והצליל יורד.} other{עכשיו היא יורדת, והצליל יורד.}}",
+  "@pitchElevatorDownLine": {
+    "description": "Child text. The second voice line of the elevator demonstration, before the elevator goes down.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "pitchBearLine": "{gender, select, male{הדוב שר בקול נמוך.} female{הדוב שר בקול נמוך.} other{הדוב שר בקול נמוך.}}",
+  "@pitchBearLine": {
+    "description": "Child text. The first voice line of the bear and bird demonstration, before the bear sings.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "pitchBirdLine": "{gender, select, male{והציפור שרה בקול גבוה.} female{והציפור שרה בקול גבוה.} other{והציפור שרה בקול גבוה.}}",
+  "@pitchBirdLine": {
+    "description": "Child text. The second voice line of the bear and bird demonstration, before the bird sings.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -3320,9 +3338,18 @@
       }
     }
   },
-  "dynDemoLoudSoftLine": "{gender, select, male{הדוב מנגן חזק, והאפרוח מנגן חלש. אותם צלילים בדיוק.} female{הדוב מנגן חזק, והאפרוח מנגן חלש. אותם צלילים בדיוק.} other{הדוב מנגן חזק, והאפרוח מנגן חלש. אותם צלילים בדיוק.}}",
-  "@dynDemoLoudSoftLine": {
-    "description": "Child text. The voice line before the demonstration of loud and soft.",
+  "dynDemoLoudSoftLine1": "{gender, select, male{הדוב מנגן חזק.} female{הדוב מנגן חזק.} other{הדוב מנגן חזק.}}",
+  "@dynDemoLoudSoftLine1": {
+    "description": "Child text. The voice line before the demonstration of loud and soft. The first part, before the first sound.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoLoudSoftLine2": "{gender, select, male{והאפרוח מנגן חלש. אותם צלילים בדיוק.} female{והאפרוח מנגן חלש. אותם צלילים בדיוק.} other{והאפרוח מנגן חלש. אותם צלילים בדיוק.}}",
+  "@dynDemoLoudSoftLine2": {
+    "description": "Child text. The voice line before the demonstration of loud and soft. The second part, after the first sound.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -3590,9 +3617,18 @@
       }
     }
   },
-  "melDemoRhythmLine": "{gender, select, male{אותם צלילים. קודם כולם באותו אורך, ואז עם קצב. כך נולדת מנגינה.} female{אותם צלילים. קודם כולם באותו אורך, ואז עם קצב. כך נולדת מנגינה.} other{אותם צלילים. קודם כולם באותו אורך, ואז עם קצב. כך נולדת מנגינה.}}",
-  "@melDemoRhythmLine": {
-    "description": "Child text. The voice line before the demonstration: the same notes, first even, then with a rhythm.",
+  "melDemoRhythmLine1": "{gender, select, male{אותם צלילים. קודם כולם באותו אורך.} female{אותם צלילים. קודם כולם באותו אורך.} other{אותם צלילים. קודם כולם באותו אורך.}}",
+  "@melDemoRhythmLine1": {
+    "description": "Child text. The voice line before the demonstration: the same notes, first even, then with a rhythm. The first part, before the first sound.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoRhythmLine2": "{gender, select, male{ועכשיו עם קצב. כך נולדת מנגינה.} female{ועכשיו עם קצב. כך נולדת מנגינה.} other{ועכשיו עם קצב. כך נולדת מנגינה.}}",
+  "@melDemoRhythmLine2": {
+    "description": "Child text. The voice line before the demonstration: the same notes, first even, then with a rhythm. The second part, after the first sound.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -3608,9 +3644,18 @@
       }
     }
   },
-  "melDemoNotesLine": "{gender, select, male{אותו קצב. קודם צליל אחד, ואז צלילים בגבהים שונים.} female{אותו קצב. קודם צליל אחד, ואז צלילים בגבהים שונים.} other{אותו קצב. קודם צליל אחד, ואז צלילים בגבהים שונים.}}",
-  "@melDemoNotesLine": {
-    "description": "Child text. The voice line before the demonstration: the same rhythm, first one note, then different notes.",
+  "melDemoNotesLine1": "{gender, select, male{אותו קצב. קודם צליל אחד.} female{אותו קצב. קודם צליל אחד.} other{אותו קצב. קודם צליל אחד.}}",
+  "@melDemoNotesLine1": {
+    "description": "Child text. The voice line before the demonstration: the same rhythm, first one note, then different notes. The first part, before the first sound.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "melDemoNotesLine2": "{gender, select, male{ועכשיו צלילים בגבהים שונים.} female{ועכשיו צלילים בגבהים שונים.} other{ועכשיו צלילים בגבהים שונים.}}",
+  "@melDemoNotesLine2": {
+    "description": "Child text. The voice line before the demonstration: the same rhythm, first one note, then different notes. The second part, after the first sound.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -3860,9 +3905,18 @@
       }
     }
   },
-  "harmDemoOneManyLine": "{gender, select, male{קודם צליל אחד. ואז כמה צלילים יחד: זה אקורד.} female{קודם צליל אחד. ואז כמה צלילים יחד: זה אקורד.} other{קודם צליל אחד. ואז כמה צלילים יחד: זה אקורד.}}",
-  "@harmDemoOneManyLine": {
-    "description": "Child text. The voice line before the demonstration of one note and a chord.",
+  "harmDemoOneManyLine1": "{gender, select, male{קודם צליל אחד.} female{קודם צליל אחד.} other{קודם צליל אחד.}}",
+  "@harmDemoOneManyLine1": {
+    "description": "Child text. The voice line before the demonstration of one note and a chord. The first part, before the first sound.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoOneManyLine2": "{gender, select, male{ואז כמה צלילים יחד: זה אקורד.} female{ואז כמה צלילים יחד: זה אקורד.} other{ואז כמה צלילים יחד: זה אקורד.}}",
+  "@harmDemoOneManyLine2": {
+    "description": "Child text. The voice line before the demonstration of one note and a chord. The second part, after the first sound.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -3878,9 +3932,18 @@
       }
     }
   },
-  "harmDemoModeLine": "{gender, select, male{אקורד שמח, ואז אקורד עצוב. רק צליל אחד משתנה.} female{אקורד שמח, ואז אקורד עצוב. רק צליל אחד משתנה.} other{אקורד שמח, ואז אקורד עצוב. רק צליל אחד משתנה.}}",
-  "@harmDemoModeLine": {
-    "description": "Child text. The voice line before the demonstration of a major and a minor chord.",
+  "harmDemoModeLine1": "{gender, select, male{אקורד שמח.} female{אקורד שמח.} other{אקורד שמח.}}",
+  "@harmDemoModeLine1": {
+    "description": "Child text. The voice line before the demonstration of a major and a minor chord. The first part, before the first sound.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoModeLine2": "{gender, select, male{ואז אקורד עצוב. רק צליל אחד משתנה.} female{ואז אקורד עצוב. רק צליל אחד משתנה.} other{ואז אקורד עצוב. רק צליל אחד משתנה.}}",
+  "@harmDemoModeLine2": {
+    "description": "Child text. The voice line before the demonstration of a major and a minor chord. The second part, after the first sound.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -3896,9 +3959,18 @@
       }
     }
   },
-  "harmDemoBassLine": "{gender, select, male{קודם המנגינה לבד. ואז עם בס נמוך מתחתיה.} female{קודם המנגינה לבד. ואז עם בס נמוך מתחתיה.} other{קודם המנגינה לבד. ואז עם בס נמוך מתחתיה.}}",
-  "@harmDemoBassLine": {
-    "description": "Child text. The voice line before the demonstration of a bass under a tune.",
+  "harmDemoBassLine1": "{gender, select, male{קודם המנגינה לבד.} female{קודם המנגינה לבד.} other{קודם המנגינה לבד.}}",
+  "@harmDemoBassLine1": {
+    "description": "Child text. The voice line before the demonstration of a bass under a tune. The first part, before the first sound.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoBassLine2": "{gender, select, male{ואז עם בס נמוך מתחתיה.} female{ואז עם בס נמוך מתחתיה.} other{ואז עם בס נמוך מתחתיה.}}",
+  "@harmDemoBassLine2": {
+    "description": "Child text. The voice line before the demonstration of a bass under a tune. The second part, after the first sound.",
     "placeholders": {
       "gender": {
         "type": "String"
@@ -4217,9 +4289,18 @@
       }
     }
   },
-  "formDemoQuestionLine": "{gender, select, male{המנגינה שואלת, ונשארת באוויר. ואז היא עונה, וחוזרת הביתה.} female{המנגינה שואלת, ונשארת באוויר. ואז היא עונה, וחוזרת הביתה.} other{המנגינה שואלת, ונשארת באוויר. ואז היא עונה, וחוזרת הביתה.}}",
-  "@formDemoQuestionLine": {
-    "description": "Child text. The voice line before the demonstration of a question and an answer.",
+  "formDemoQuestionLine1": "{gender, select, male{המנגינה שואלת, ונשארת באוויר.} female{המנגינה שואלת, ונשארת באוויר.} other{המנגינה שואלת, ונשארת באוויר.}}",
+  "@formDemoQuestionLine1": {
+    "description": "Child text. The voice line before the demonstration of a question and an answer. The first part, before the first sound.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoQuestionLine2": "{gender, select, male{ועכשיו היא עונה, וחוזרת הביתה.} female{ועכשיו היא עונה, וחוזרת הביתה.} other{ועכשיו היא עונה, וחוזרת הביתה.}}",
+  "@formDemoQuestionLine2": {
+    "description": "Child text. The voice line before the demonstration of a question and an answer. The second part, after the first sound.",
     "placeholders": {
       "gender": {
         "type": "String"

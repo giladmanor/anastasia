@@ -85,14 +85,17 @@ bool recordModuleAttempt(
 
 /// Selects [instrument] on [channel]. Its picture pops in with the notes
 /// if [show] is true.
-void useInstrument(
+///
+/// The future completes when the channel can play the instrument. Wait for
+/// it before a tune, so that the tune keeps its time.
+Future<void> useInstrument(
   TaskSound s,
   int channel,
   Instrument instrument, {
   bool show = true,
 }) {
-  s.midi.programChange(channel, instrument.midiProgram);
   s.setLook(channel, show ? s.lookOf(instrument) : null);
+  return s.midi.programChange(channel, instrument.midiProgram);
 }
 
 /// Plays [tune] on [channel] at [bpm]. Each note sounds for most of its

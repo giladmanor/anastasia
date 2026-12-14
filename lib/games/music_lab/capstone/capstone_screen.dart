@@ -85,13 +85,17 @@ class _CapstoneScreenState extends State<CapstoneScreen>
     );
   }
 
-  void _setUp(MusicTheme theme) {
+  /// Selects the instruments of [theme]. The future completes when the
+  /// channels can play them.
+  Future<void> _setUp(MusicTheme theme) {
     final library = session.data.instruments;
-    useInstrument(this, MidiChannels.child, _instrumentOf(theme));
     final chord = library.instrument(_config.chordInstrument);
-    if (chord != null) useInstrument(this, MidiChannels.harmony, chord);
     final bass = library.instrument(_config.bassInstrument);
-    if (bass != null) useInstrument(this, MidiChannels.bass, bass);
+    return Future.wait([
+      useInstrument(this, MidiChannels.child, _instrumentOf(theme)),
+      if (chord != null) useInstrument(this, MidiChannels.harmony, chord),
+      if (bass != null) useInstrument(this, MidiChannels.bass, bass),
+    ]);
   }
 
   int _shift(MusicTheme theme) {
@@ -162,7 +166,10 @@ class _CapstoneScreenState extends State<CapstoneScreen>
       await say((l10n, g) => l10n.capstoneExampleLine(g));
       if (!mounted || run != _run) return;
     }
-    _setUp(theme);
+    // A new instrument loads first, so that the melody, the chords, and the
+    // drums start together.
+    await _setUp(theme);
+    if (!mounted || run != _run) return;
     final done = await _playTheme(theme);
     if (!mounted || run != _run) return;
     if (example) _setUp(_theme);

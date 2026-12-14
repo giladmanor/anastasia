@@ -128,20 +128,26 @@ Widget formHearIt(MusicLabSession session, Instrument instrument) {
           return playPhrases(s, instrument, shown);
         },
       ),
-      DemoEntry(
+      DemoEntry.steps(
         id: 'formQuestion',
         icon: Icons.help_rounded,
         label: (l10n, g) => l10n.formDemoQuestion(g),
-        line: (l10n, g) => l10n.formDemoQuestionLine(g),
-        run: (s) async {
-          s.light(0);
-          if (!await playPhraseTune(s, instrument, config.hearQuestion)) {
-            return false;
-          }
-          if (!await s.wait(const Duration(milliseconds: 300))) return false;
-          s.light(1);
-          return playPhraseTune(s, instrument, config.hearAnswer);
-        },
+        steps: [
+          DemoStep(
+            line: (l10n, g) => l10n.formDemoQuestionLine1(g),
+            run: (s) {
+              s.light(0);
+              return playPhraseTune(s, instrument, config.hearQuestion);
+            },
+          ),
+          DemoStep(
+            line: (l10n, g) => l10n.formDemoQuestionLine2(g),
+            run: (s) {
+              s.light(1);
+              return playPhraseTune(s, instrument, config.hearAnswer);
+            },
+          ),
+        ],
       ),
     ],
     picture: (context, view) {
@@ -223,9 +229,15 @@ class _FormBlocksScreenState extends State<FormBlocksScreen>
     playPhraseTune(this, widget.instrument, _config.phrases[index].notes);
   }
 
+  /// Puts the selected phrase on [place] and plays it, or takes the phrase
+  /// away if it is there already.
   void _place(int place) {
     if (_playing) return;
-    setState(() => _row[place] = _row[place] == _selected ? -1 : _selected);
+    final put = _row[place] != _selected;
+    setState(() => _row[place] = put ? _selected : -1);
+    if (!put) return;
+    player.stop(channels);
+    playPhraseTune(this, widget.instrument, _config.phrases[_selected].notes);
   }
 
   Future<void> _play() async {
@@ -244,6 +256,8 @@ class _FormBlocksScreenState extends State<FormBlocksScreen>
         if (_row[i] >= 0) i,
     ];
     if (places.isEmpty) return;
+    // A phrase of a tap can still sound. Stop it first.
+    player.stop(channels);
     setState(() => _playing = true);
     for (final place in places) {
       if (!mounted || run != _run) return;
