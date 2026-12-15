@@ -180,6 +180,56 @@ Widget dynamicsHearIt(MusicLabSession session) {
           return done;
         },
       ),
+      DemoEntry.steps(
+        id: 'dynSurprise',
+        icon: Icons.celebration_rounded,
+        label: (l10n, g) => l10n.dynDemoSurprise(g),
+        steps: [
+          DemoStep(
+            line: (l10n, g) => l10n.dynDemoSurpriseLine1(g),
+            run: (s) {
+              s.light(0, level: loudnessOf(config.surpriseSoft));
+              return playTune(
+                s,
+                MidiChannels.demo,
+                config.surpriseTune,
+                bpm: config.bpm,
+                velocity: config.surpriseSoft,
+              );
+            },
+          ),
+          DemoStep(
+            line: (l10n, g) => l10n.dynDemoSurpriseLine2(g),
+            run: (s) async {
+              final tune = config.surpriseTune;
+              s.light(0, level: loudnessOf(config.surpriseSofter));
+              // All the notes but the last, very soft.
+              if (!await playTune(
+                s,
+                MidiChannels.demo,
+                tune.sublist(0, tune.length - 1),
+                bpm: config.bpm,
+                velocity: config.surpriseSofter,
+              )) {
+                return false;
+              }
+              // The surprise: a loud chord in the place of the last note.
+              s.light(0, level: loudnessOf(config.surpriseLoud));
+              return playChord(
+                s,
+                MidiChannels.demo,
+                config.surpriseChord,
+                length: eighthNote(config.bpm) * (tune.last.eighths + 2),
+                velocity: config.surpriseLoud,
+              );
+            },
+          ),
+          DemoStep(
+            line: (l10n, g) => l10n.dynDemoSurpriseLine3(g),
+            run: (s) async => true,
+          ),
+        ],
+      ),
     ],
     picture: (context, view) => switch (view.active) {
       'dynLoudSoft' || null => loudSoftCreatures(view.lit),

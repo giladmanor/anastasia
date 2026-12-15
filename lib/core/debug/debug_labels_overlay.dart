@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -14,19 +15,32 @@ export 'debug_labels_scan.dart';
 ///
 /// Put this widget in `MaterialApp.builder`, above the `Navigator`. When the
 /// mode of [DebugLabelsScope] is on, the overlay finds each visible text
-/// after each frame (see [scanDebugLabels]). It paints a light blue tint over
-/// each text and a small tag with a unique ID at the top edge. A dark tag in
-/// the bottom-left corner gives the class name of the screen.
+/// after each frame (see [scanDebugLabels]). It paints a small magenta dot
+/// (radius 3) at a corner of each text. The dot has a white ring (1 px) and
+/// a black ring (1 px) around the white ring. A dark tag in the bottom-left
+/// corner gives the class name of the screen.
 ///
-/// Only the tags take taps. A tap on a tag copies its ID to the clipboard,
-/// and the tag shows a check mark for about 1 second. All other taps go to
-/// the app. When the mode is off, the overlay paints nothing and does not
-/// look at the tree.
+/// The center of a dot is always on a corner of the outline rect of its text
+/// (see [_Dot.outline]). The dot is at the top-start corner (top-left for a
+/// left-to-right text, top-right for a right-to-left text). If the tap area
+/// of the dot is on a control of the app or on an other dot, the layout
+/// tries the top-end corner, then the bottom-start and the bottom-end
+/// corners. See [_Layout.of].
 ///
-/// A tag never blocks a control of the app (a button, a chip, a cell). The
-/// layout puts each tag out of the controls when it can. If a part of a tag
-/// is on a control, a tap on that part goes to the control. Option+click
-/// (Alt+click) on that part copies the ID.
+/// When a mouse is on a text (or on its dot), the overlay draws a thin black
+/// outline around the text, makes its dot larger (radius 6, on the same
+/// corner), and shows the ID near the dot. If the areas of two texts overlap, only the smallest
+/// text gets the outline. The hover tracking takes no pointer event from
+/// the app (see `DebugLabelsOverlayState.build`).
+///
+/// Only the dots and the screen tag take taps. A tap on a dot copies its ID
+/// to the clipboard, and the dot is green for about 1 second. All other taps
+/// go to the app. When the mode is off, the overlay paints nothing and does
+/// not look at the tree.
+///
+/// A dot never blocks a control of the app (a button, a chip, a cell). If
+/// the dot is on a control, a tap there goes to the control. Option+click
+/// (Alt+click) there copies the ID.
 ///
 /// The overlay also toggles the mode with Cmd+Shift+D or Ctrl+Shift+D.
 class DebugLabelsOverlay extends StatefulWidget {
@@ -43,12 +57,16 @@ class DebugLabelsOverlay extends StatefulWidget {
 class DebugLabelsOverlayState extends State<DebugLabelsOverlay> {
   final GlobalKey _rootKey = GlobalKey();
   final ValueNotifier<_Layout> _layout = ValueNotifier(_Layout.empty);
+  final ValueNotifier<_Marks> _marks = ValueNotifier(const _Marks());
   DebugLabelsSnapshot _snapshot = DebugLabelsSnapshot.empty;
   Size _size = Size.zero;
   TextStyle _font = const TextStyle();
   DebugLabelsController? _controller;
   bool _scanScheduled = false;
   Timer? _copiedTimer;
+
+  /// The last position of the mouse, or null if the mouse is not on the app.
+  Offset? _pointer;
 
   /// The result of the last scan. Tests and the screenshot tool read it.
   DebugLabelsSnapshot get snapshot => _snapshot;
@@ -57,18 +75,46 @@ class DebugLabelsOverlayState extends State<DebugLabelsOverlay> {
   @visibleForTesting
   bool get active => _active;
 
-  /// The area of the tag with [id] on screen, or null. Tests read it.
+  /// The center of the dot of the text with [id], or null. Tests read it.
   @visibleForTesting
-  Rect? chipRect(String id) {
-    for (final chip in _layout.value.chips) {
-      if (chip.id == id) return chip.rect;
-    }
-    return null;
+  Offset? dotCenter(String id) => _layout.value.dotOf(id)?.center;
+
+  /// The tap area of the dot with [id] now, or null. Tests read it.
+  @visibleForTesting
+  Rect? dotRect(String id) {
+    final dot = _layout.value.dotOf(id);
+    if (dot == null) return null;
+    return dot.hitRect(hovered: dot.id == _marks.value.hovered);
   }
 
-  /// The ID that the last tap copied, while the tag shows the check mark.
+  /// The rect of the hover outline of the text with [id], or null. The
+  /// center of its dot is on a corner of this rect. Tests read it.
   @visibleForTesting
-  String? get copiedId => _layout.value.copied;
+  Rect? outlineRect(String id) => _layout.value.dotOf(id)?.outline;
+
+  /// The radius of the dot with [id] now, or null. Tests read it.
+  @visibleForTesting
+  double? dotRadius(String id) {
+    if (_layout.value.dotOf(id) == null) return null;
+    return id == _marks.value.hovered ? _Dot.hoverRadius : _Dot.radius;
+  }
+
+  /// The color of the dot with [id] now, or null. Tests read it.
+  @visibleForTesting
+  Color? dotColor(String id) {
+    if (_layout.value.dotOf(id) == null) return null;
+    return id == _marks.value.copied
+        ? _DebugLabelsPainter.copiedDot
+        : _DebugLabelsPainter.dot;
+  }
+
+  /// The ID that the last tap copied, while the dot is green.
+  @visibleForTesting
+  String? get copiedId => _marks.value.copied;
+
+  /// The ID of the text with the outline (below the mouse), or null.
+  @visibleForTesting
+  String? get hoveredId => _marks.value.hovered;
 
   @override
   void initState() {
@@ -82,6 +128,7 @@ class DebugLabelsOverlayState extends State<DebugLabelsOverlay> {
     _copiedTimer?.cancel();
     _layout.value.dispose();
     _layout.dispose();
+    _marks.dispose();
     super.dispose();
   }
 
@@ -127,9 +174,7 @@ class DebugLabelsOverlayState extends State<DebugLabelsOverlay> {
       if (next != _snapshot || box.size != _size) {
         _snapshot = next;
         _size = box.size;
-        _setLayout(
-          _Layout.of(next, _size, _font, copied: _layout.value.copied),
-        );
+        _setLayout(_Layout.of(next, _size, _font));
       }
     }
     _scheduleScan();
@@ -139,21 +184,48 @@ class DebugLabelsOverlayState extends State<DebugLabelsOverlay> {
     final old = _layout.value;
     _layout.value = layout;
     if (!identical(old, layout)) old.dispose();
+    // The texts moved, so the text below the mouse can be a different one.
+    _updateHover();
+  }
+
+  void _setMarks({required String? hovered, required String? copied}) {
+    final marks = _marks.value;
+    if (marks.hovered == hovered && marks.copied == copied) return;
+    _marks.value = _Marks(hovered: hovered, copied: copied);
+  }
+
+  void _updateHover() {
+    final pointer = _pointer;
+    final hovered = pointer == null
+        ? null
+        : _layout.value.hoverAt(pointer, _marks.value.hovered)?.id;
+    _setMarks(hovered: hovered, copied: _marks.value.copied);
+  }
+
+  void _onHover(PointerHoverEvent event) {
+    _pointer = event.localPosition;
+    _updateHover();
+  }
+
+  void _onExit(PointerExitEvent event) {
+    _pointer = null;
+    _updateHover();
   }
 
   void _onTapUp(TapUpDetails details) {
     // The hit test already let this tap through (see
     // _DebugLabelsPainter.hitTest), also on a control with Option or Alt.
-    final chip = _layout.value.chipAt(
+    final id = _layout.value.idAt(
       details.localPosition,
+      hovered: _marks.value.hovered,
       overControls: true,
     );
-    if (chip == null) return;
-    Clipboard.setData(ClipboardData(text: chip.id));
-    _setLayout(_layout.value.withCopied(chip.id));
+    if (id == null) return;
+    Clipboard.setData(ClipboardData(text: id));
+    _setMarks(hovered: _marks.value.hovered, copied: id);
     _copiedTimer?.cancel();
     _copiedTimer = Timer(const Duration(seconds: 1), () {
-      if (mounted) _setLayout(_layout.value.withCopied(null));
+      if (mounted) _setMarks(hovered: _marks.value.hovered, copied: null);
     });
   }
 
@@ -165,163 +237,185 @@ class DebugLabelsOverlayState extends State<DebugLabelsOverlay> {
     final active = _active;
     // The build is part of a frame, so the scan runs after this frame.
     if (active) _scheduleScan();
+    if (!active) _pointer = null;
     return Stack(
       fit: StackFit.expand,
       alignment: Alignment.topLeft,
       children: [
         KeyedSubtree(key: _rootKey, child: widget.child),
         if (active)
-          // Only a tag is a hit (see _DebugLabelsPainter.hitTest). A tap at
+          // Only a dot is a hit (see _DebugLabelsPainter.hitTest). A tap at
           // any other point goes to the app below.
           GestureDetector(
             key: const Key('debugLabelsLayer'),
             behavior: HitTestBehavior.deferToChild,
             onTapUp: _onTapUp,
-            child: CustomPaint(painter: _DebugLabelsPainter(_layout)),
+            child: CustomPaint(painter: _DebugLabelsPainter(_layout, _marks)),
+          ),
+        if (active)
+          // The hover tracking. A mouse region that is not opaque adds itself
+          // to the hit test result, but its hit test is always false. Thus
+          // the Stack continues the hit test to the dots and to the app, and
+          // the region takes no tap, drag, or scroll. It is on top, so that
+          // it gets the hover also on a dot.
+          MouseRegion(
+            key: const Key('debugLabelsHover'),
+            opaque: false,
+            onHover: _onHover,
+            onExit: _onExit,
           ),
       ],
     );
   }
 }
 
-/// One tag on screen.
-class _Chip {
-  _Chip(this.id, this.rect, this.painter, {this.screen = false});
+/// The hover and the copy marks. They change without a new layout.
+@immutable
+class _Marks {
+  const _Marks({this.hovered, this.copied});
+
+  /// The ID of the text below the mouse, or null.
+  final String? hovered;
+
+  /// The ID that the last tap copied, while its dot is green, or null.
+  final String? copied;
+}
+
+/// The dot of one text.
+class _Dot {
+  _Dot(this.id, this.text, this.center);
+
+  /// The radius of the fill of a dot, and of a dot below the mouse.
+  static const double radius = 3;
+  static const double hoverRadius = 6;
+
+  /// The width of the white ring, and of the black ring outside it.
+  static const double ringWidth = 1;
+
+  /// The radius of all of a dot with its two rings, and of a dot below the
+  /// mouse.
+  static const double outerRadius = radius + 2 * ringWidth;
+  static const double hoverOuterRadius = hoverRadius + 2 * ringWidth;
+
+  /// Half the side of the square tap area of a dot, and of a dot below the
+  /// mouse. The tap area is larger than the dot with its rings, so that a
+  /// click is easy.
+  static const double half = 7;
+  static const double hoverHalf = 10;
+
+  /// The width of the stroke of the hover outline.
+  static const double outlineWidth = 1;
+
+  /// The rect that the hover outline draws for [text]. The stroke is on the
+  /// edge of this rect, so the stroke stays in the area of the text.
+  static Rect outlineOf(Rect text) => text.deflate(outlineWidth / 2);
 
   /// The ID that a tap copies.
   final String id;
-  final Rect rect;
 
-  /// Paints the text of the tag.
-  final TextPainter painter;
+  /// The visible area of the text.
+  final Rect text;
 
-  /// True for the tag of the screen class.
-  final bool screen;
+  /// The center of the dot. It is on a corner of [outline].
+  final Offset center;
+
+  /// The rect that the hover outline draws. See [outlineOf].
+  Rect get outline => outlineOf(text);
+
+  Rect hitRect({bool hovered = false}) {
+    // The tap area is never smaller than the dot with its rings.
+    assert(half >= outerRadius && hoverHalf >= hoverOuterRadius);
+    return Rect.fromCenter(
+      center: center,
+      width: 2 * (hovered ? hoverHalf : half),
+      height: 2 * (hovered ? hoverHalf : half),
+    );
+  }
 }
 
-/// The places of the tints and the tags.
+/// The tag of the screen class in the bottom-left corner.
+class _ScreenTag {
+  _ScreenTag(this.id, this.rect, this.painter);
+
+  final String id;
+  final Rect rect;
+  final TextPainter painter;
+}
+
+/// The places of the dots and the screen tag.
 class _Layout {
-  _Layout(
-    this.tints,
-    this.chips,
-    this.font, {
-    this.controls = const [],
-    this.copied,
-  });
+  _Layout(this.dots, this.screen, this.font, {this.controls = const []});
 
   /// The maximum number of overlap checks of one layout (see [_Layout.of]).
   static const int _maxChecks = 200000;
 
-  static final _Layout empty = _Layout(const [], const [], const TextStyle());
+  static final _Layout empty = _Layout(const [], null, const TextStyle());
 
-  /// The font size of a tag. A neutral tag (numbers, math, names) is a
-  /// little smaller, because a grid has many of them.
-  static double _fontSize(DebugTag tag) =>
-      tag.kind == DebugTagKind.other ? 9 : 10;
-
-  final List<Rect> tints;
-  final List<_Chip> chips;
+  final List<_Dot> dots;
+  final _ScreenTag? screen;
   final TextStyle font;
 
-  /// The controls of the app that take a tap. A tag does not take a tap on
-  /// them (see [chipAt]).
+  /// The controls of the app that take a tap. A dot does not take a tap on
+  /// them (see [idAt]).
   final List<Rect> controls;
-
-  /// The ID of the tag that shows the check mark, or null.
-  final String? copied;
 
   bool _disposed = false;
 
-  /// Places a tag for each text of [snapshot].
+  /// Places a dot for each text of [snapshot].
   ///
-  /// The tag starts at the start edge of the text, above it. If an other tag
-  /// or a control of the app is already there, the layout tries the other
-  /// edge, then below the text, then farther away. A text in a control (for
-  /// example the label of a button) then tries above and below the control.
-  /// If no place is free, the tag goes to the first place with no other tag.
+  /// The center of the dot is always on a corner of the outline rect of the
+  /// text ([_Dot.outlineOf]), with no clamp to the screen. The dot starts at
+  /// the top-start corner. If the tap area of the dot is on an other dot or
+  /// on a control of the app, the layout tries the top-end corner, then the
+  /// bottom-start and the bottom-end corners. If no corner is free, the dot
+  /// goes to the first corner with no other dot, else to the top-start
+  /// corner. A dot on a control does not block it (see [idAt]).
   ///
   /// The work of the search has a limit ([_maxChecks] overlap checks for
-  /// all the tags). After the limit, each tag goes to its first place with
-  /// no search. Thus a screen with very many texts and controls stays fast.
-  factory _Layout.of(
-    DebugLabelsSnapshot snapshot,
-    Size size,
-    TextStyle font, {
-    String? copied,
-  }) {
-    final chips = <_Chip>[];
+  /// all the dots). After the limit, each dot goes to the top-start corner
+  /// with no search. Thus a screen with very many texts and controls stays
+  /// fast.
+  factory _Layout.of(DebugLabelsSnapshot snapshot, Size size, TextStyle font) {
+    final dots = <_Dot>[];
     final placed = <Rect>[];
     final controls = snapshot.controls;
     var checks = 0;
+    Rect hit(Offset center) => Rect.fromCenter(
+      center: center,
+      width: 2 * _Dot.half,
+      height: 2 * _Dot.half,
+    );
+
     for (final tag in snapshot.tags) {
-      final fontSize = _fontSize(tag);
-      var painter = _text(tag.id, fontSize, font);
-      final english = tag.english;
-      if (english != null && english.isNotEmpty) {
-        // The English text shows only if the tag stays as wide as the text.
-        final full = _text('${tag.id} · $english', fontSize, font);
-        if (full.width <= tag.rect.width) {
-          painter.dispose();
-          painter = full;
-        } else {
-          full.dispose();
-        }
-      }
-      final width = painter.width + 6;
-      final height = painter.height + 2;
-      final r = tag.rect;
-      final xs = tag.rtl
-          ? [r.right - width, r.left]
-          : [r.left, r.right - width];
-      final ys = [
-        r.top - height + 2,
-        r.bottom - 2,
-        r.top - 2 * height + 2,
-        r.bottom + height - 2,
-        r.top - 3 * height + 2,
-        r.bottom + 2 * height - 2,
-      ];
+      final r = _Dot.outlineOf(tag.rect);
+      final xs = tag.rtl ? [r.right, r.left] : [r.left, r.right];
       final candidates = [
-        for (final y in ys)
-          for (final x in xs) _clamp(Rect.fromLTWH(x, y, width, height), size),
+        for (final y in [r.top, r.bottom])
+          for (final x in xs) Offset(x, y),
       ];
-      // The smallest control that holds the text, for example its button.
-      Rect? host;
-      for (final control in controls) {
-        if (!control.contains(r.center)) continue;
-        if (host == null ||
-            control.width * control.height < host.width * host.height) {
-          host = control;
-        }
-      }
-      final hostCandidates = host == null
-          ? const <Rect>[]
-          : [
-              for (final y in [host.top - height, host.bottom])
-                for (final x in xs)
-                  _clamp(Rect.fromLTWH(x, y, width, height), size),
-            ];
-      bool free(Rect rect) {
+      bool free(Offset center) {
         checks += placed.length;
+        final rect = hit(center);
         return !placed.any(rect.overlaps);
       }
 
-      bool clear(Rect rect) {
-        if (!free(rect)) return false;
+      bool clear(Offset center) {
+        if (!free(center)) return false;
         checks += controls.length;
+        final rect = hit(center);
         return !controls.any(rect.overlaps);
       }
 
       final chosen = checks > _maxChecks
           ? candidates.first
           : candidates.where(clear).firstOrNull ??
-                hostCandidates.where(clear).firstOrNull ??
                 candidates.where(free).firstOrNull ??
                 candidates.first;
-      placed.add(chosen);
-      chips.add(_Chip(tag.id, chosen, painter));
+      placed.add(hit(chosen));
+      dots.add(_Dot(tag.id, tag.rect, chosen));
     }
 
+    _ScreenTag? screenTag;
     final screen = snapshot.screen;
     if (screen != null) {
       final painter = _text(screen, 11, font);
@@ -331,51 +425,73 @@ class _Layout {
         painter.width + 8,
         painter.height + 4,
       );
-      chips.add(_Chip(screen, rect, painter, screen: true));
+      screenTag = _ScreenTag(screen, rect, painter);
     }
-    return _Layout(
-      [for (final tag in snapshot.tags) tag.rect],
-      chips,
-      font,
-      controls: controls,
-      copied: copied,
-    );
+    return _Layout(dots, screenTag, font, controls: controls);
   }
 
-  static Rect _clamp(Rect rect, Size size) {
-    final dx = rect.left.clamp(0.0, (size.width - rect.width).clamp(0, 1e9));
-    final dy = rect.top.clamp(0.0, (size.height - rect.height).clamp(0, 1e9));
-    return Rect.fromLTWH(dx.toDouble(), dy.toDouble(), rect.width, rect.height);
+  _Dot? dotOf(String id) {
+    for (final dot in dots) {
+      if (dot.id == id) return dot;
+    }
+    return null;
   }
 
-  /// The same layout, with the check mark on the tag [id] (or no check mark).
-  _Layout withCopied(String? id) {
-    final copy = _Layout(tints, chips, font, controls: controls, copied: id);
-    // The new layout owns the text painters now.
-    _disposed = true;
-    return copy;
+  /// The dot whose tap area holds [position], or null. If there are two or
+  /// more, the result is the dot with the nearest center.
+  _Dot? _dotAt(Offset position, String? hovered) {
+    _Dot? best;
+    var distance = double.infinity;
+    for (final dot in dots) {
+      if (!dot.hitRect(hovered: dot.id == hovered).contains(position)) {
+        continue;
+      }
+      final d = (dot.center - position).distanceSquared;
+      if (d < distance) {
+        best = dot;
+        distance = d;
+      }
+    }
+    return best;
   }
 
-  /// The top tag at [position], or null.
+  /// The ID of the dot or the screen tag at [position], or null.
   ///
   /// On a control of the app, the result is null: the tap goes to the
-  /// control. Give [overControls] true to find the tag there too.
-  _Chip? chipAt(Offset position, {bool overControls = false}) {
+  /// control. Give [overControls] true to find the dot there too.
+  String? idAt(Offset position, {String? hovered, bool overControls = false}) {
     if (!overControls && controls.any((c) => c.contains(position))) {
       return null;
     }
-    for (final chip in chips.reversed) {
-      if (chip.rect.contains(position)) return chip;
+    final tag = screen;
+    if (tag != null && tag.rect.contains(position)) return tag.id;
+    return _dotAt(position, hovered)?.id;
+  }
+
+  /// The text that gets the hover marks for a mouse at [position], or null.
+  ///
+  /// A dot below the mouse comes first. Else the result is the smallest
+  /// text whose area holds [position].
+  _Dot? hoverAt(Offset position, String? hovered) {
+    final onDot = _dotAt(position, hovered);
+    if (onDot != null) return onDot;
+    _Dot? best;
+    var area = double.infinity;
+    for (final dot in dots) {
+      if (!dot.text.contains(position)) continue;
+      final a = dot.text.width * dot.text.height;
+      if (a < area) {
+        best = dot;
+        area = a;
+      }
     }
-    return null;
+    return best;
   }
 
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    for (final chip in chips) {
-      chip.painter.dispose();
-    }
+    screen?.painter.dispose();
   }
 
   static TextPainter _text(String text, double fontSize, TextStyle font) =>
@@ -397,73 +513,123 @@ class _Layout {
 }
 
 class _DebugLabelsPainter extends CustomPainter {
-  _DebugLabelsPainter(this.layout) : super(repaint: layout);
+  _DebugLabelsPainter(this.layout, this.marks)
+    : super(repaint: Listenable.merge([layout, marks]));
 
   final ValueListenable<_Layout> layout;
+  final ValueListenable<_Marks> marks;
 
-  static const Color _tint = Color(0x332196F3);
-  static const Color _border = Color(0xAA1E88E5);
-  static const Color _chip = Color(0xEE1565C0);
-  static const Color _screenChip = Color(0xDD263238);
-  static const Color _copiedChip = Color(0xEE2E7D32);
+  /// The colors of a dot, and of a dot after a tap copied its ID.
+  static const Color dot = Color(0xFFFF00FF);
+  static const Color copiedDot = Color(0xFF00C853);
+
+  static const Color _ring = Color(0xFFFFFFFF);
+  static const Color _outline = Color(0xFF000000);
+  static const Color _tag = Color(0xEE263238);
+  static const Color _screenTag = Color(0xDD263238);
 
   @override
   void paint(Canvas canvas, Size size) {
     final value = layout.value;
-    final fill = Paint()..color = _tint;
-    final stroke = Paint()
-      ..color = _border
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (final rect in value.tints) {
-      canvas.drawRect(rect, fill);
-      canvas.drawRect(rect.deflate(0.5), stroke);
+    final mark = marks.value;
+    _Dot? hovered;
+    for (final d in value.dots) {
+      if (d.id == mark.hovered) hovered = d;
     }
-    for (final chip in value.chips) {
-      final copied = chip.id == value.copied;
-      final color = copied
-          ? _copiedChip
-          : chip.screen
-          ? _screenChip
-          : _chip;
-      var rect = chip.rect;
-      TextPainter? mark;
-      if (copied) {
-        // The check mark comes before the ID.
-        mark = _Layout._text('✓ ', chip.painter.height / 1.15, value.font);
-        rect = Rect.fromLTWH(
-          rect.left,
-          rect.top,
-          rect.width + mark.width,
-          rect.height,
-        );
-      }
+    if (hovered != null) {
+      // The same rect as the corners of the dot (see _Dot.outline).
+      canvas.drawRect(
+        hovered.outline,
+        Paint()
+          ..color = _outline
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _Dot.outlineWidth,
+      );
+    }
+    final fill = Paint();
+    // A thin white ring keeps a dot visible on a magenta or green surface.
+    // A black ring of the same width outside it keeps the dot visible on a
+    // white surface.
+    final ring = Paint()
+      ..color = _ring
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _Dot.ringWidth;
+    final outerRing = Paint()
+      ..color = _outline
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _Dot.ringWidth;
+    for (final d in value.dots) {
+      if (identical(d, hovered)) continue;
+      _paintDot(canvas, d, _Dot.radius, mark, fill, ring, outerRing);
+    }
+    // The dot below the mouse paints last, so that it is on top. It has the
+    // same center, so it stays on the same corner.
+    if (hovered != null) {
+      _paintDot(canvas, hovered, _Dot.hoverRadius, mark, fill, ring, outerRing);
+      _paintId(canvas, size, hovered, value.font);
+    }
+    final screen = value.screen;
+    if (screen != null) {
+      final color = screen.id == mark.copied ? copiedDot : _screenTag;
       canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+        RRect.fromRectAndRadius(screen.rect, const Radius.circular(3)),
         Paint()..color = color,
       );
-      final inset = chip.screen ? const Offset(4, 2) : const Offset(3, 1);
-      var at = rect.topLeft + inset;
-      if (mark != null) {
-        mark.paint(canvas, at);
-        at += Offset(mark.width, 0);
-        mark.dispose();
-      }
-      chip.painter.paint(canvas, at);
+      screen.painter.paint(canvas, screen.rect.topLeft + const Offset(4, 2));
     }
   }
 
-  /// Only a tag takes a tap. On a control of the app, a tag takes a tap only
-  /// with Option or Alt. Thus a tag never blocks a control.
+  void _paintDot(
+    Canvas canvas,
+    _Dot d,
+    double radius,
+    _Marks mark,
+    Paint fill,
+    Paint ring,
+    Paint outerRing,
+  ) {
+    const w = _Dot.ringWidth;
+    fill.color = d.id == mark.copied ? copiedDot : dot;
+    canvas.drawCircle(d.center, radius, fill);
+    canvas.drawCircle(d.center, radius + w / 2, ring);
+    canvas.drawCircle(d.center, radius + w * 1.5, outerRing);
+  }
+
+  /// Shows the ID of [d] near its dot. The ID takes no tap.
+  void _paintId(Canvas canvas, Size size, _Dot d, TextStyle font) {
+    final painter = _Layout._text(d.id, 10, font);
+    final width = painter.width + 6;
+    final height = painter.height + 2;
+    var left = d.center.dx + _Dot.hoverOuterRadius + 3;
+    if (left + width > size.width) {
+      left = d.center.dx - _Dot.hoverRadius - 3 - width;
+    }
+    var top = d.center.dy - _Dot.hoverRadius - 2 - height;
+    if (top < 0) top = d.center.dy + _Dot.hoverOuterRadius + 2;
+    left = left.clamp(0.0, math.max(0.0, size.width - width));
+    top = top.clamp(0.0, math.max(0.0, size.height - height));
+    final rect = Rect.fromLTWH(left, top, width, height);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+      Paint()..color = _tag,
+    );
+    painter.paint(canvas, rect.topLeft + const Offset(3, 1));
+    painter.dispose();
+  }
+
+  /// Only a dot (and the screen tag) takes a tap. On a control of the app, a
+  /// dot takes a tap only with Option or Alt. Thus a dot never blocks a
+  /// control.
   @override
   bool hitTest(Offset position) =>
-      layout.value.chipAt(
+      layout.value.idAt(
         position,
+        hovered: marks.value.hovered,
         overControls: HardwareKeyboard.instance.isAltPressed,
       ) !=
       null;
 
   @override
   bool shouldRepaint(_DebugLabelsPainter oldDelegate) =>
-      oldDelegate.layout != layout;
+      oldDelegate.layout != layout || oldDelegate.marks != marks;
 }

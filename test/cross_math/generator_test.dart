@@ -1,6 +1,9 @@
 import 'dart:math';
 
+import 'package:anastasia/core/adapt/adaptation_rules.dart';
+import 'package:anastasia/core/adapt/level_mix.dart';
 import 'package:anastasia/core/curriculum/curriculum.dart';
+import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/games/cross_math/logic/cross_math_settings.dart';
 import 'package:anastasia/games/cross_math/logic/generator.dart';
 import 'package:anastasia/games/cross_math/logic/layout_generator.dart';
@@ -200,17 +203,15 @@ void main() {
         }
       });
 
-      test('a grid mixes + and − if the level has the two', () {
+      test('a grid mixes the operations if the level has more than one', () {
         final operations = {
           for (final s in level.skills) curriculum.skill(s.skillId).operation,
         };
         if (operations.length < 2) return;
         for (final puzzle in puzzles) {
-          expect(
-            {for (final e in puzzle.equations) e.operation},
-            operations,
-            reason: '$puzzle',
-          );
+          final used = {for (final e in puzzle.equations) e.operation};
+          expect(used.length, greaterThan(1), reason: '$puzzle');
+          expect(operations.containsAll(used), isTrue, reason: '$puzzle');
         }
       });
 
@@ -336,7 +337,7 @@ difficulty: 4
           const CurriculumSource('l', '''
 id: bad
 name_he: "x"
-step: 1
+step: 0
 grades: [2]
 skills: [{id: big, weight: 1}]
 cross_math: {equations: {min: 10, max: 10}}
@@ -347,6 +348,130 @@ cross_math: {equations: {min: 10, max: 10}}
         () => PuzzleGenerator(bad).generate(bad.levels.single, 1),
         throwsA(isA<GenerationException>()),
       );
+    });
+  });
+
+  group('Multiplication and division', () {
+    test('the equation key: a commuted product is the same equation, a '
+        'division keeps its order', () {
+      expect(
+        equationKey(Operation.mul, 3, 4, 12),
+        equationKey(Operation.mul, 4, 3, 12),
+      );
+      expect(
+        equationKey(Operation.div, 12, 4, 3),
+        isNot(equationKey(Operation.div, 12, 3, 4)),
+      );
+      expect(
+        equationKey(Operation.mul, 3, 4, 12),
+        isNot(equationKey(Operation.div, 12, 4, 3)),
+      );
+    });
+
+    test('whole-number results only, and no division by 0', () {
+      expect(Operation.div.apply(12, 5), isNull);
+      expect(Operation.div.apply(12, 0), isNull);
+      expect(Operation.div.apply(12, 4), 3);
+      expect(solveFor(2, Operation.div, 12, 5, null), isNull);
+      expect(solveFor(1, Operation.div, 12, null, 0), isNull);
+      expect(solveFor(0, Operation.div, null, 4, 3), 12);
+      expect(solveFor(1, Operation.div, 12, null, 3), 4);
+      expect(solveFor(0, Operation.mul, null, 4, 12), 3);
+      expect(solveFor(1, Operation.mul, 5, null, 12), isNull);
+      // 0 × ? = 0 has more than one value: the solver does not fill it.
+      expect(isUndetermined(1, Operation.mul, 0, null, 0), isTrue);
+      expect(isUndetermined(1, Operation.mul, 3, null, 0), isFalse);
+      expect(isUndetermined(1, Operation.div, 0, null, 0), isTrue);
+    });
+
+    test('the levels with × and : obey the table and the ranges', () {
+      for (final id in ['level_06', 'level_07', 'level_08', 'level_11']) {
+        final level = curriculum.level(id);
+        var products = 0, quotients = 0;
+        for (var seed = 0; seed < 40; seed++) {
+          final puzzle = generator.generate(level, seed);
+          expect(countSolutions(puzzle), 1, reason: '$puzzle');
+          for (final e in puzzle.equations) {
+            final [a, b, r] = [for (final c in e.cells) puzzle.solution[c]!];
+            final skill = curriculum.skill(e.skillId);
+            expect(skill.accepts(a, b, r), isTrue, reason: '$puzzle');
+            if (e.operation == Operation.mul) {
+              products++;
+              expect(a * b, r);
+              if (skill.factors.isNotEmpty) {
+                expect(
+                  skill.factors.contains(a) || skill.factors.contains(b),
+                  isTrue,
+                );
+              }
+            }
+            if (e.operation == Operation.div) {
+              quotients++;
+              expect(b, greaterThan(0));
+              expect(b * r, a);
+              if (skill.factors.isNotEmpty) {
+                expect(skill.factors, contains(b));
+              }
+            }
+          }
+        }
+        expect(products, greaterThan(0), reason: id);
+        if (id != 'level_06') expect(quotients, greaterThan(0), reason: id);
+      }
+    });
+
+    test('a mix of three levels: many seeds, one solution, no repeat, each '
+        'rule of the level of each equation', () {
+      final mix = LevelMix([
+        LevelShare(curriculum.level('level_07'), 0.5),
+        LevelShare(curriculum.level('level_08'), 0.35),
+        LevelShare(curriculum.level('level_06'), 0.15),
+      ]);
+      final levels = <String>{};
+      for (var seed = 0; seed < 150; seed++) {
+        final puzzle = generator.generate(
+          curriculum.level('level_07'),
+          seed,
+          mix: mix,
+        );
+        expect(countSolutions(puzzle), 1, reason: '$puzzle');
+        expect(repeatedEquations(puzzle), isEmpty, reason: '$puzzle');
+        for (final e in puzzle.equations) {
+          final level = curriculum.level(e.levelId!);
+          levels.add(level.id);
+          expect(
+            level.skills.map((s) => s.skillId),
+            contains(e.skillId),
+            reason: '$puzzle',
+          );
+          final [a, b, r] = [for (final c in e.cells) puzzle.solution[c]!];
+          expect(curriculum.skill(e.skillId).accepts(a, b, r), isTrue);
+        }
+      }
+      expect(levels, {'level_06', 'level_07', 'level_08'});
+    });
+
+    test('a grid of the highest level with its mix is fast', () {
+      final rules = AdaptationRules(loadAdaptationFile());
+      final top = curriculum.levels.last;
+      final mix = rules.mixAt(
+        curriculum,
+        top.step - 0.5,
+        ProfileProgress(profileId: 'p'),
+      );
+      final watch = Stopwatch()..start();
+      var worst = 0;
+      for (var seed = 0; seed < 50; seed++) {
+        final start = watch.elapsedMilliseconds;
+        generator.generate(top, seed, mix: mix);
+        worst = max(worst, watch.elapsedMilliseconds - start);
+      }
+      final mean = watch.elapsedMilliseconds / 50;
+      // ignore: avoid_print
+      print('grid time, highest level: mean $mean ms, worst $worst ms');
+      // About 10 ms for each grid on a Mac. The limit leaves room for a
+      // slow CI machine and the entry-level tablet.
+      expect(mean, lessThan(200));
     });
   });
 

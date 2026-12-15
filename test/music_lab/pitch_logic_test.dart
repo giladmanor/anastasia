@@ -287,7 +287,22 @@ mastery:
       expect(config.hearIt.velocity, 90);
       expect(config.hearIt.elevator, hasLength(8));
       expect(config.tasks.contourSteps, [5, 3, 2]);
-      expect(config.tasks.findChoices, [3, 5, 8]);
+      // The Kodály order: mi and sol, then la, then do, then the
+      // pentatonic scale, then all the steps.
+      expect(config.tasks.findSteps.first, [2, 4]);
+      expect(config.tasks.findSteps[1], [2, 4, 5]);
+      expect(config.tasks.findSteps[3], [0, 1, 2, 4, 5]);
+      expect(config.tasks.findSteps.last, hasLength(8));
+      expect(config.staircase.nameOf(67), 'סול');
+      expect(config.staircase.nameOf(64), 'מי');
+      expect(config.staircase.nameOf(61), isNull);
+      expect(config.hearIt.solMiHigh, 67);
+      expect(config.hearIt.solMiLow, 64);
+      expect(config.hearIt.solMiChant.toSet(), {
+        config.hearIt.solMiHigh,
+        config.hearIt.solMiLow,
+        69,
+      });
       expect(config.tasks.sameTune.first.notes, 3);
       expect(config.tasks.sameTune.last.change, 1);
       expect(config.tasks.sameTunePercent, 40);
@@ -352,11 +367,20 @@ mastery:
       expect(contourOf([60]), isNull);
     });
 
-    test('findChoices spreads the steps and keeps the ends', () {
-      expect(findChoices(3, 8), [0, 4, 7]);
-      expect(findChoices(5, 8), [0, 2, 4, 5, 7]);
-      expect(findChoices(8, 8), [0, 1, 2, 3, 4, 5, 6, 7]);
-      expect(findChoices(20, 8), hasLength(8));
+    test('"find_steps" refuses a step that is not on the staircase', () {
+      final text = File('curriculum/music/pitch.yaml')
+          .readAsStringSync()
+          .replaceFirst('- [2, 4]  ', '- [2, 9]  ');
+      expect(
+        () => PitchConfig.parse(text),
+        throwsA(
+          isA<MusicDataException>().having(
+            (e) => e.errors.join(),
+            'errors',
+            contains('find_steps 1'),
+          ),
+        ),
+      );
     });
 
     test('sameTuneQuestion changes one note, or none', () {

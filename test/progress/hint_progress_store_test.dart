@@ -37,7 +37,9 @@ void main() {
       json['stars'] = 5;
       final progress = ProfileProgress.fromJson(json);
       expect(progress.stars, 5);
-      expect(progress.levelId, 'level_02');
+      // The old level goes to the legacy level (format 5).
+      expect(progress.levelId, isNull);
+      expect(progress.legacyLevelId, 'level_02');
       expect(progress.hintFamilies, isEmpty);
       expect(progress.hintIntroSeen, isFalse);
       expect(progress.toJson()['format'], ProfileProgress.formatVersion);

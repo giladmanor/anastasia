@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# A teen and a 1-digit number, no new ten: 13 + 4.
+id: add_20_no_carry
+name_he: "חיבור עד 20 בלי מעבר עשרת"
+operation: add            # add | sub | mul | div
+operands:
+  first: {min: 10, max: 19}
+  second: {min: 1, max: 9}
+result: {min: 11, max: 19}
+carry: none            # none | allowed | required
+grades: [1]
+prerequisites: [add_10]
+difficulty: 1             # 1..5

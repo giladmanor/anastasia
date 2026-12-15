@@ -18,11 +18,69 @@ void main() {
     test('The JSON keeps each field and the active ID', () {
       const book = ProfileBook(profiles: [noa, dan], activeId: 'p_dan');
       final json = jsonDecode(jsonEncode(book.toJson()));
-      expect(json['format'], 1);
+      expect(json['format'], 2);
       expect(json['active'], 'p_dan');
       final back = ProfileBook.fromJson(json as Map<String, Object?>);
       expect(back.profiles, [noa, dan]);
       expect(back.active, dan);
+    });
+
+    test('Format 2 keeps the session length of a profile', () {
+      final book = ProfileBook(
+        profiles: [noa.withSessionMinutes(30), dan],
+        activeId: 'p_dan',
+      );
+      final json = jsonDecode(jsonEncode(book.toJson()));
+      final profiles = json['profiles'] as List;
+      expect(profiles[0]['session_minutes'], 30);
+      // No value: the default of the data, so the key is not stored.
+      expect((profiles[1] as Map).containsKey('session_minutes'), isFalse);
+      final back = ProfileBook.fromJson(json as Map<String, Object?>);
+      expect(back.profiles.first.sessionMinutes, 30);
+      expect(back.profiles.last.sessionMinutes, isNull);
+      // A change of the name keeps the session length.
+      expect(back.profiles.first.copyWith(name: 'x').sessionMinutes, 30);
+      expect(
+        back.profiles.first.withSessionMinutes(null).sessionMinutes,
+        isNull,
+      );
+    });
+
+    test('A format 1 record is readable and gets the default session', () {
+      final text = jsonEncode({
+        'format': 1,
+        'active': 'p_noa',
+        'profiles': [
+          {'id': 'p_noa', 'name': 'נועה', 'gender': 'female', 'grade': 2},
+        ],
+      });
+      final book = decodeProfiles(text);
+      expect(book.profiles.single.id, 'p_noa');
+      expect(book.profiles.single.sessionMinutes, isNull);
+      // The next save writes format 2.
+      expect(book.toJson()['format'], ProfileBook.formatVersion);
+    });
+
+    test('A session length that is not valid gives no profiles', () {
+      for (final minutes in [
+        -1,
+        'twenty',
+        ChildProfile.maxSessionMinutes + 1,
+      ]) {
+        final text = jsonEncode({
+          'format': 2,
+          'profiles': [
+            {
+              'id': 'p_noa',
+              'name': 'נועה',
+              'gender': 'female',
+              'grade': 2,
+              'session_minutes': minutes,
+            },
+          ],
+        });
+        expect(decodeProfiles(text).isEmpty, isTrue, reason: '$minutes');
+      }
     });
 
     test('An active ID that is not valid gives the first profile', () {

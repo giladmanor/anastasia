@@ -130,6 +130,49 @@ Widget harmonyHearIt(MusicLabSession session, Instrument instrument) {
         ],
       ),
       DemoEntry.steps(
+        id: 'harmDrone',
+        icon: Icons.graphic_eq_rounded,
+        label: (l10n, g) => l10n.harmDemoDrone(g),
+        steps: [
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoDroneLine1(g),
+            run: (s) {
+              s.light(1);
+              return playChord(
+                s,
+                MidiChannels.bass,
+                config.hearDrone,
+                length: length,
+                velocity: config.velocity,
+              );
+            },
+          ),
+          DemoStep(
+            line: (l10n, g) => l10n.harmDemoDroneLine2(g),
+            run: (s) async {
+              s.light(null);
+              final tune = shiftTune(
+                config.hearDroneTune,
+                harmonyShift(instrument),
+              );
+              // The drone holds for the whole tune.
+              final whole =
+                  eighthNote(config.bpm) * tuneEighths(config.hearDroneTune);
+              for (final key in config.hearDrone) {
+                s.player.play(MidiChannels.bass, key, config.velocity, whole);
+              }
+              return playTune(
+                s,
+                MidiChannels.child,
+                tune,
+                bpm: config.bpm,
+                velocity: config.velocity + 10,
+              );
+            },
+          ),
+        ],
+      ),
+      DemoEntry.steps(
         id: 'harmMode',
         icon: Icons.wb_sunny_rounded,
         label: (l10n, g) => l10n.harmDemoMode(g),
@@ -200,6 +243,10 @@ Widget harmonyHearIt(MusicLabSession session, Instrument instrument) {
             color: Color(0xFFF6C453),
           ),
           const Icon(Icons.cloud_rounded, size: 200, color: Color(0xFF90A4AE)),
+        ),
+        'harmDrone' => pair(
+          const CreatureView(Creature.bird, size: 180),
+          const NoteStack(count: 2, size: 200),
         ),
         'harmBass' => pair(
           const CreatureView(Creature.bird, size: 200),

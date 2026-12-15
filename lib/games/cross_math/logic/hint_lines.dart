@@ -65,6 +65,16 @@ enum HintLineKey {
   addLastUnknown,
   addYourTurn,
 
+  // Equal jumps for `×` and `:` (hints.md, section 5.9).
+  skipIntro,
+  countIntro,
+  skipJump,
+  skipTen,
+  skipLastStop,
+  countJumpsStop,
+  skipYourTurn,
+  countYourTurn,
+
   // Column form.
   columnWrite,
   columnCarryTen,
@@ -86,6 +96,8 @@ enum HintLineKey {
   nudgeMissingAdd,
   nudgeMissingSub,
   nudgeStart,
+  nudgeMul,
+  nudgeDiv,
 
   // Targeted nudges for common errors (hints.md, section 4.4).
   errNoCarry,
@@ -94,6 +106,8 @@ enum HintLineKey {
   errWrongOpAdd,
   errWrongOpSub,
   errWrongOpStart,
+  errMulAdd,
+  errDivSub,
 }
 
 /// One voice line: a key and its numbers, in the order of the placeholders.

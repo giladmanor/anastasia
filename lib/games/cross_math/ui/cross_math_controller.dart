@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/adapt/adaptation_rules.dart';
+import '../../../core/adapt/level_mix.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../core/curriculum/curriculum.dart';
 import '../../../core/events/game_events.dart';
@@ -64,11 +65,12 @@ class WrongEffect {
 ///
 /// The controller also records each answer in the [progress] of the profile
 /// (the stars and the statistics), and calls [save] after each change. After
-/// each grid, the [rules] decide the level of the next grid.
+/// each grid, the [rules] move the position of the child (brief, section
+/// 7.2). The position gives the level mix of the next grid.
 class CrossMathController extends ChangeNotifier {
   CrossMathController({
     required this.curriculum,
-    required Level startLevel,
+    required double startPosition,
     required int seed,
     required this.speak,
     required this.progress,
@@ -84,10 +86,11 @@ class CrossMathController extends ChangeNotifier {
        _seeds = Random(seed),
        _lines = LinePicker(random ?? Random(seed)),
        _clock = clock ?? DateTime.now,
-       _level = startLevel,
+       _position = startPosition.clamp(0, curriculum.maxStep.toDouble()),
        hintStore = hintStore ?? InMemoryHintProgressStore.shared {
-    if (progress.levelId != startLevel.id) {
-      progress.moveToLevel(startLevel.id);
+    _level = AdaptationRules.levelAt(curriculum, _position);
+    if (progress.position != _position || progress.levelId != _level.id) {
+      progress.setPosition(_position, _level.id);
       _save();
     }
     _firstPuzzle = firstPuzzle;
@@ -117,14 +120,23 @@ class CrossMathController extends ChangeNotifier {
   final LinePicker _lines;
   final DateTime Function() _clock;
 
-  Level _level;
+  double _position;
+  late Level _level;
+  late LevelMix _mix;
   late CrossMathSettings _settings;
   late CrossMathRound _round;
   int _tick = 0;
   int _correctCount = 0;
   DateTime? _selectedAt;
 
+  /// The level of the position: it gives the settings of the grid.
   Level get level => _level;
+
+  /// The position of the child (brief, section 7.2).
+  double get position => _position;
+
+  /// The level mix of the current grid.
+  LevelMix get mix => _mix;
   CrossMathSettings get settings => _settings;
   CrossMathRound get round => _round;
   Puzzle get puzzle => _round.puzzle;
@@ -187,8 +199,12 @@ class CrossMathController extends ChangeNotifier {
 
   final List<Cell> _newStars = [];
 
-  /// The level decision after the last complete grid.
-  LevelDecision? decision;
+  /// The position change after the last complete grid.
+  PositionUpdate? decision;
+
+  /// The answers of the current grid: the level step of the equation and
+  /// the result.
+  final List<GridAnswer> _gridAnswers = [];
 
   /// The move of [decision], or null.
   LevelMove? get nextMove => decision?.move;
@@ -232,10 +248,13 @@ class CrossMathController extends ChangeNotifier {
     _settings = CrossMathSettings.of(_level);
     // More equations of the skills that are hard for the child (brief, 7.2),
     // and of the skills where a hint showed the answer.
-    final weighted = _practiceLevel(rules.weightedLevel(_level, progress));
+    _mix = LevelMix([
+      for (final s in rules.mixAt(curriculum, _position, progress).shares)
+        LevelShare(_practiceLevel(s.level), s.share),
+    ]);
     final puzzle =
         _firstPuzzle ??
-        _generator.generate(weighted, seed, settings: _settings);
+        _generator.generate(_level, seed, settings: _settings, mix: _mix);
     _firstPuzzle = null;
     _practiceSkills.clear();
     _round = CrossMathRound(puzzle, clock: _clock);
@@ -252,13 +271,20 @@ class CrossMathController extends ChangeNotifier {
     starredCells.clear();
     _newStars.clear();
     decision = null;
+    _gridAnswers.clear();
     _emit(GameEventType.gridStart, {
       'grid': puzzle.id,
       'level': _level.id,
       'step': _level.step,
+      'position': double.parse(_position.toStringAsFixed(3)),
+      'mix': _mix.percents,
       'equations': puzzle.equations.length,
       'skills': [for (final e in puzzle.equations) e.skillId],
-      'weights': {for (final s in weighted.skills) s.skillId: s.weight},
+      'levels': [for (final e in puzzle.equations) e.levelId ?? puzzle.levelId],
+      'weights': {
+        for (final s in _mix.shares)
+          s.level.id: {for (final k in s.level.skills) k.skillId: k.weight},
+      },
       'blanks': puzzle.blanks.length,
     });
     var lines = greeting.lines;
@@ -380,7 +406,7 @@ class CrossMathController extends ChangeNotifier {
   void submit() {
     final cell = selected;
     if (cell == null || typed.isEmpty || gridComplete) return;
-    final skill = _skillOf(cell);
+    final source = _equationOf(cell);
     // The equation of the cell where it is the only open cell, before the
     // value fills it.
     final plan = _planFor(cell);
@@ -393,27 +419,42 @@ class CrossMathController extends ChangeNotifier {
       'try': outcome.tryNumber,
     });
     if (outcome.correct) {
-      _onCorrect(outcome, skill, plan);
+      _onCorrect(outcome, source, plan);
     } else {
-      _onWrong(outcome, skill, plan);
+      _onWrong(outcome, source, plan);
     }
     notifyListeners();
   }
 
-  /// The skill of an answer in [cell]: the skill of an equation of [cell]
-  /// that has no other open cell. The child can solve the cell with this
-  /// equation. If there is no such equation, the first equation of [cell].
-  String _skillOf(Cell cell) {
+  /// The equation of an answer in [cell]: an equation of [cell] that has no
+  /// other open cell. The child can solve the cell with this equation. If
+  /// there is no such equation, the first equation of [cell]. The answer
+  /// counts for the skill and the level of this equation.
+  Equation _equationOf(Cell cell) {
     final equations = puzzle.equationsOf(cell);
     for (final equation in equations) {
       if (equation.cells.every((c) => c == cell || !isOpen(c))) {
-        return equation.skillId;
+        return equation;
       }
     }
-    return equations.first.skillId;
+    return equations.first;
   }
 
-  void _onCorrect(EntryOutcome outcome, String skill, HintPlan? plan) {
+  /// The level ID of [equation].
+  String _levelIdOf(Equation equation) => equation.levelId ?? puzzle.levelId;
+
+  /// The level step of [equation]. An unknown level gives the step of the
+  /// level of the position.
+  int _stepOf(Equation equation) {
+    final id = _levelIdOf(equation);
+    for (final level in curriculum.levels) {
+      if (level.id == id) return level.step;
+    }
+    return _level.step;
+  }
+
+  void _onCorrect(EntryOutcome outcome, Equation source, HintPlan? plan) {
+    final skill = source.skillId;
     final cell = outcome.cell;
     final seconds = _selectedAt == null
         ? 0.0
@@ -435,18 +476,22 @@ class CrossMathController extends ChangeNotifier {
     // One star for each correct answer. The screen flies it to the counter.
     progress.stars += 1;
     _newStars.add(cell);
+    final result = outcome.afterHint
+        ? AnswerResult.afterHint
+        : (outcome.tryNumber == 1
+              ? AnswerResult.firstTry
+              : AnswerResult.afterWrong);
     progress.recordAnswer(
       skill,
-      outcome.afterHint
-          ? AnswerResult.afterHint
-          : (outcome.tryNumber == 1
-                ? AnswerResult.firstTry
-                : AnswerResult.afterWrong),
+      result,
       seconds: seconds,
+      levelId: _levelIdOf(source),
     );
+    _gridAnswers.add(GridAnswer(_stepOf(source), result));
     _emit(GameEventType.cellCorrect, {
       'cell': cell.id,
       'skill': skill,
+      'level': _levelIdOf(source),
       'try': outcome.tryNumber,
       'seconds': seconds,
       'stars': progress.stars,
@@ -504,11 +549,12 @@ class CrossMathController extends ChangeNotifier {
     if (line != null) _say(Utterance([line]));
   }
 
-  void _onWrong(EntryOutcome outcome, String skill, HintPlan? plan) {
+  void _onWrong(EntryOutcome outcome, Equation source, HintPlan? plan) {
+    final skill = source.skillId;
     final cell = outcome.cell;
     wrongEffects[cell] = WrongEffect(++_tick, outcome.value);
     sounds.play(SoundEffect.wrong);
-    progress.recordWrong(skill);
+    progress.recordWrong(skill, levelId: _levelIdOf(source));
     _save();
     _emit(GameEventType.cellWrong, {
       'cell': cell.id,
@@ -656,7 +702,10 @@ class CrossMathController extends ChangeNotifier {
     sounds.play(SoundEffect.hint);
     flow.give(stage, _clock());
     _round.recordHint(plan.cell, stage);
-    progress.recordHint(plan.equation.skillId);
+    progress.recordHint(
+      plan.equation.skillId,
+      levelId: _levelIdOf(plan.equation),
+    );
     _save();
     _emit(GameEventType.hintUsed, {
       'cell': plan.cell.id,
@@ -793,20 +842,26 @@ class CrossMathController extends ChangeNotifier {
     highlightedLine = null;
     _closeHint();
     final result = _round.result();
-    progress.recordGrid(GridRecord.fromResult(puzzle.id, result, _clock()));
-    final made = rules.decide(curriculum, _level, progress);
+    final made = rules.update(
+      _position,
+      _gridAnswers,
+      maxStep: curriculum.maxStep,
+      gridsDone: progress.grids.length,
+    );
     decision = made;
+    progress.recordGrid(
+      GridRecord.fromResult(puzzle.id, result, _clock(), position: made.to),
+    );
+    // Save the new position at once, so a restart uses it.
+    final next = AdaptationRules.levelAt(curriculum, made.to);
+    progress.setPosition(made.to, next.id);
     if (made.move != LevelMove.stay) {
-      // Save the new level at once, so a restart starts at the new level.
-      progress.moveToLevel(made.level.id);
       _emit(GameEventType.levelChange, {
-        'from': _level.id,
-        'to': made.level.id,
+        ...made.toJson(),
+        'from_level': _level.id,
+        'to_level': next.id,
         'move': made.move.name,
         'source': 'rules',
-        'first_try_pct': (made.stats.firstTryRate * 100).round(),
-        'hint_pct': (made.stats.hintRate * 100).round(),
-        'answers': made.stats.count,
       });
     }
     _save();
@@ -817,6 +872,7 @@ class CrossMathController extends ChangeNotifier {
       ...result.toJson(),
       'stars': progress.stars,
       'next': made.move.name,
+      'position': double.parse(made.to.toStringAsFixed(3)),
     });
     _say(
       Utterance([
@@ -826,20 +882,22 @@ class CrossMathController extends ChangeNotifier {
     );
   }
 
-  /// Starts the next grid after a complete grid. The level moves by the
-  /// decision of the rules.
+  /// Starts the next grid after a complete grid. The grid uses the new
+  /// position of the rules.
   void nextGrid() {
     if (!gridComplete) return;
     var greeting = Utterance([FeedbackLines.newGrid]);
     final made = decision;
-    if (made != null && made.level.id != _level.id) {
-      _level = made.level;
-      if (made.move == LevelMove.up) {
+    if (made != null) {
+      _position = made.to;
+      final next = AdaptationRules.levelAt(curriculum, _position);
+      if (next.step > _level.step) {
         greeting = Utterance([
           FeedbackLines.levelUp,
           FeedbackLines.fillMissing,
         ]);
       }
+      _level = next;
     }
     _startGrid(_seeds.nextInt(1 << 31), greeting);
     notifyListeners();

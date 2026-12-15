@@ -129,7 +129,7 @@ void main() {
     expect(starCount(tester), '3');
     final progress = await second.repository.load('p1');
     expect(progress.totalAnswers, 3);
-    expect(progress.levelWindow, hasLength(3));
+    expect(progress.levelStats.values.fold(0, (sum, s) => sum + s.answers), 3);
   });
 
   testWidgets('The game resumes at the saved level', (tester) async {
@@ -145,5 +145,26 @@ void main() {
       'level_02',
     );
     expect(starCount(tester), '41');
+  });
+
+  testWidgets('An old record (format 4) starts at the mapped position', (
+    tester,
+  ) async {
+    final old = ProfileProgress(profileId: 'p1', stars: 9).toJson()
+      ..['format'] = 4
+      ..['level'] =
+          'level_04' // the old level of carry and borrow
+      ..['grids_at_level'] = 2
+      ..['level_window'] = [1, 1];
+    final repository = MemoryProgressRepository({'p1': jsonEncode(old)});
+    final game = TestGame(null, 1, repository: repository);
+    await game.start(tester);
+    final start = game.eventsOf(GameEventType.gridStart).single.data;
+    expect(start['level'], 'level_05');
+    expect(start['position'], 5.0);
+    final saved = await repository.load('p1');
+    expect(saved.position, 5.0);
+    expect(saved.legacyLevelId, isNull);
+    expect(saved.stars, 9);
   });
 }

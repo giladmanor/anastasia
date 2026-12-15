@@ -1,0 +1,12 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# The quotient is a whole ten: 120 : 4 = 30.
+id: div_tens_1d
+name_he: "חילוק של עשרות שלמות בחד-ספרתי"
+operation: div            # add | sub | mul | div
+operands:
+  first: {min: 20, max: 810, step: 10}
+  second: {min: 2, max: 9}
+result: {min: 10, max: 90, step: 10}
+grades: [3]
+prerequisites: [div_table_10, mul_tens_1d]
+difficulty: 3             # 1..5

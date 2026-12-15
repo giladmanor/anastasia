@@ -25,6 +25,38 @@ tunes:
 # parade), and the instruments of one family.
 hear_it:
   parade: [grand_piano, xylophone, nylon_guitar, violin, trumpet, clarinet, flute]
+  # The animal orchestra: a short story. Each animal has its own instrument
+  # and its own tune, as in "Peter and the Wolf" (music teachers use this
+  # kind of story to teach the instruments). The voice speaks the line,
+  # then the instrument plays the tune of the animal. This demonstration
+  # is a listening story: the tune also changes with the animal. The other
+  # demonstrations change only the instrument. `creature` is a felt animal
+  # of the app: bear, bird, turtle, rabbit, dragon, cat, frog, or chick.
+  story:
+    - creature: bird
+      instrument: flute
+      line: הציפור עפה גבוה וקלה. החליל מנגן את הציפור.
+      tune: [[76, 1], [79, 1], [84, 1], [79, 1], [81, 1], [84, 1], [88, 2]]
+    - creature: cat
+      instrument: clarinet
+      line: החתול מתגנב בשקט. הקלרינט מנגן את החתול.
+      tune: [[57, 3], [60, 1], [64, 3], [62, 1], [60, 2], [57, 4]]
+    - creature: rabbit
+      instrument: xylophone
+      line: הארנב קופץ מהר. הקסילופון מנגן את הארנב.
+      tune: [[72, 1], [72, 1], [79, 1], [79, 1], [76, 1], [72, 1], [79, 2]]
+    - creature: frog
+      instrument: pizzicato
+      line: הצפרדע קופצת בבריכה. המיתרים בפריטה מנגנים את הצפרדע.
+      tune: [[55, 1], [62, 1], [55, 1], [62, 1], [67, 2], [62, 2]]
+    - creature: turtle
+      instrument: cello
+      line: הצב הולך לאט לאט. הצ'לו מנגן את הצב.
+      tune: [[48, 4], [50, 4], [52, 4], [48, 6]]
+    - creature: bear
+      instrument: tuba
+      line: הדוב הגדול הולך בכבדות. הטובה מנגנת את הדוב.
+      tune: [[43, 2], [43, 2], [48, 2], [43, 2], [38, 6]]
 
 # "Play with it": the instrument board. Each key plays one note with the
 # selected instrument.

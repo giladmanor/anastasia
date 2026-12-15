@@ -1,0 +1,12 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# The full table to 10 × 10.
+id: mul_table_10
+name_he: "לוח הכפל המלא"
+operation: mul            # add | sub | mul | div
+operands:
+  first: {min: 2, max: 10}
+  second: {min: 2, max: 10}
+result: {min: 4, max: 100}
+grades: [2, 3]
+prerequisites: [mul_table_5]
+difficulty: 3             # 1..5

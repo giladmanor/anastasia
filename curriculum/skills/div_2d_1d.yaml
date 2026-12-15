@@ -1,0 +1,12 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# 92 : 4 = 23. No remainder.
+id: div_2d_1d
+name_he: "חילוק בחד-ספרתי, מנה דו-ספרתית"
+operation: div            # add | sub | mul | div
+operands:
+  first: {min: 22, max: 999}
+  second: {min: 2, max: 9}
+result: {min: 11, max: 99}
+grades: [3, 4]
+prerequisites: [div_tens_1d, mul_2d_1d]
+difficulty: 4             # 1..5

@@ -25,6 +25,7 @@ class Level {
     required this.grades,
     required this.skills,
     required this.gameSettings,
+    this.legacyIds = const [],
   });
 
   final String id;
@@ -37,6 +38,10 @@ class Level {
 
   /// The raw settings of each game, by game ID.
   final Map<String, Map<String, Object?>> gameSettings;
+
+  /// The level IDs of an older curriculum that this level replaces. The
+  /// migration of an old progress record (format 4 or older) uses them.
+  final List<String> legacyIds;
 
   /// Returns a copy of this level with new skill weights.
   ///
@@ -52,6 +57,7 @@ class Level {
         LevelSkill(s.skillId, weights[s.skillId] ?? s.weight),
     ],
     gameSettings: gameSettings,
+    legacyIds: legacyIds,
   );
 
   @override

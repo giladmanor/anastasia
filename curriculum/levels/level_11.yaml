@@ -1,0 +1,18 @@
+# A level (brief, sections 4.3 and 7.2). lib/core/curriculum/ loads and validates this file.
+# The cross_math section is for game 1. lib/games/cross_math/ reads it.
+# The order of the levels comes from docs/pedagogy/arithmetic_progression.md.
+id: level_11
+name_he: "כפל וחילוק של דו-ספרתי בחד-ספרתי"
+step: 11                  # the order of the levels: 0, 1, 2, ... with no gap
+grades: [3, 4]
+skills:                   # the skill of each equation of this level comes from this list, by weight
+  - {id: mul_2d_1d, weight: 2}
+  - {id: div_2d_1d, weight: 2}
+  - {id: add_3d_3d, weight: 1}
+  - {id: sub_3d_3d, weight: 1}
+  - {id: div_table_10, weight: 1}
+cross_math:
+  # The number of equations in one grid. The game makes a new crossword
+  # layout for each grid, and removes as many numbers as it can.
+  equations: {min: 13, max: 15}
+  hints: on_request             # always | on_request

@@ -6,7 +6,6 @@ import '../../../core/midi/midi_service.dart';
 import '../logic/adaptive_ladder.dart';
 import '../logic/instrument_library.dart';
 import '../logic/pitch_record.dart';
-import '../logic/pitch_tasks.dart';
 import '../logic/staircase.dart';
 import '../music_lab_data.dart';
 import '../ui/stairs_view.dart';
@@ -22,9 +21,12 @@ import 'pitch_attempts.dart';
 /// step, an arrow on the step shows if the target is higher or lower, the
 /// voice says it, and the target plays again. The child can tap again at
 /// once. "Hear again" plays the target at any time. The number of steps
-/// that the child can select grows with success. Only the first tap of a
-/// question counts. A correct first tap is a passed level 2 task (the
-/// mastery rule).
+/// that the child can select grows with success, in the Kodály order: sol
+/// and mi, then la, then do, then the pentatonic scale, then all the steps
+/// (`find_steps` in the data). Each step that the child can select shows
+/// the name of its note, and the voice says the name after a correct tap.
+/// Only the first tap of a question counts. A correct first tap is a
+/// passed level 2 task (the mastery rule).
 class FindNoteScreen extends StatefulWidget {
   const FindNoteScreen({
     super.key,
@@ -50,11 +52,12 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
   late final Random _random = widget.random ?? Random();
   late final PitchRecord _record = loadPitchRecord(session);
   late final AdaptiveLadder _ladder = AdaptiveLadder(
-    steps: session.data.pitch.tasks.findChoices.length,
+    steps: session.data.pitch.tasks.findSteps.length,
     stepUpAfter: session.data.pitch.tasks.stepUpAfter,
     stepDownAfter: session.data.pitch.tasks.stepDownAfter,
     level: _record.taskLevels[_type] ?? 0,
   );
+  late final List<String> _names = session.data.pitch.staircase.names;
   late final Staircase _stairs = Staircase.forInstrument(
     session.data.pitch.staircase,
     widget.instrument,
@@ -93,10 +96,10 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
   );
 
   Future<void> _ask() async {
-    _choices = findChoices(
-      session.data.pitch.tasks.findChoices[_ladder.level],
-      _stairs.stepCount,
-    );
+    _choices = [
+      for (final step in session.data.pitch.tasks.findSteps[_ladder.level])
+        if (step < _stairs.stepCount) step,
+    ];
     _target = _choices[_random.nextInt(_choices.length)];
     _selected = null;
     _ring = null;
@@ -147,8 +150,11 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
         _ring = _target;
         _hint = null;
       });
+      final name = session.data.pitch.staircase.nameOf(_stairs.steps[step]);
       await (mastered
           ? say((l10n, g) => l10n.pitchMasteredLine(g))
+          : name != null
+          ? say((l10n, g) => l10n.findNoteNamed(g, name))
           : compliment());
       if (await wait(const Duration(milliseconds: 500))) await _ask();
       return;
@@ -189,6 +195,12 @@ class _FindNoteScreenState extends State<FindNoteScreen> with MusicTaskMixin {
             position: _selected,
             enabled: _choices.toSet(),
             highlight: _ring,
+            // The names of the notes that the child can select (Kodály:
+            // the child connects the sound to its name).
+            labels: {
+              for (final step in _choices)
+                if (_names.length > step) step: _names[step],
+            },
             // An arrow on the last wrong step: the target is higher (up)
             // or lower (down).
             marks: hint == null

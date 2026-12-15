@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# Whole tens: 30 + 40 = 70.
+id: add_tens
+name_he: "חיבור עשרות שלמות"
+operation: add            # add | sub | mul | div
+operands:
+  first: {min: 10, max: 90, step: 10}
+  second: {min: 10, max: 90, step: 10}
+result: {min: 20, max: 100, step: 10}
+carry: allowed            # none | allowed | required
+grades: [1, 2]
+prerequisites: [add_10]
+difficulty: 1             # 1..5

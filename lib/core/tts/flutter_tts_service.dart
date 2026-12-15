@@ -37,6 +37,12 @@ class FlutterTtsService implements TtsService {
   Future<VoiceState>? _running;
   bool _handlersSet = false;
 
+  /// The volume and the rate factor of the voice settings.
+  double _volume = 1.0;
+  double _rateFactor = 1.0;
+
+  double get _rate => defaultSpeechRate * _rateFactor;
+
   @override
   ValueListenable<VoiceState> get state => _state;
 
@@ -98,8 +104,8 @@ class FlutterTtsService implements TtsService {
       ttsLog('Carmit is missing. Use the voice ${voice.name}.');
     }
     await _tts.setVoice(voice.toSetVoiceMap());
-    await _tts.setSpeechRate(defaultSpeechRate);
-    await _tts.setVolume(1.0);
+    await _tts.setSpeechRate(_rate);
+    await _tts.setVolume(_volume);
     await _tts.setPitch(1.0);
     return VoiceState(
       status: VoiceStatus.ready,
@@ -146,8 +152,8 @@ class FlutterTtsService implements TtsService {
     await _tts.setLanguage(hebrewLanguageTag);
     final set = await _tts.setVoice(voice.toSetVoiceMap());
     if (set != 1) ttsLog('setVoice(${voice.name}) returned $set');
-    await _tts.setSpeechRate(defaultSpeechRate);
-    await _tts.setVolume(1.0);
+    await _tts.setSpeechRate(_rate);
+    await _tts.setVolume(_volume);
     await _tts.setPitch(1.0);
     return VoiceState(
       status: VoiceStatus.ready,
@@ -207,6 +213,23 @@ class FlutterTtsService implements TtsService {
           if (!done.isCompleted) done.complete();
         });
     return done.future;
+  }
+
+  @override
+  Future<void> setVoiceStyle({
+    required double volume,
+    required double rateFactor,
+  }) async {
+    _volume = volume.clamp(0.0, 1.0);
+    _rateFactor = rateFactor;
+    // Before the voice check, the check sets the values.
+    if (!_state.value.canSpeak) return;
+    try {
+      await _tts.setVolume(_volume);
+      await _tts.setSpeechRate(_rate);
+    } catch (error) {
+      ttsLog('cannot set the voice style: $error');
+    }
   }
 
   @override

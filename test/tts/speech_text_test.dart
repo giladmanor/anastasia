@@ -131,4 +131,23 @@ void main() {
       );
     });
   });
+
+  group('Multiplication and division', () {
+    test('an expression with × and : is read with כפול and חלקי', () {
+      expect(
+        mathCellsToSpeech(['4', '×', '6', '=', null]),
+        'ארבע כפול שש שווה כמה?',
+      );
+      expect(
+        mathCellsToSpeech(['24', ':', '6', '=', '4']),
+        'עשרים וארבע חלקי שש שווה ארבע',
+      );
+      expect(mathExpressionToSpeech('8 ÷ 2 = 4'), 'שמונה חלקי שתיים שווה ארבע');
+    });
+
+    test('a colon in a sentence stays punctuation', () {
+      expect(prepareForSpeech('ועוד 5: 43.'), contains('חמש:'));
+      expect(prepareForSpeech('3 × 4'), 'שלוש כפול ארבע');
+    });
+  });
 }

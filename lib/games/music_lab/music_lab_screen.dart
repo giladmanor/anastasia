@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/events/game_event_scope.dart';
 import '../../core/midi/midi_scope.dart';
+import '../../core/play_time/break_screen.dart';
 import '../../core/profiles/profile.dart';
 import '../../core/progress/progress_scope.dart';
 import '../../core/tts/tts_scope.dart';
@@ -90,6 +91,9 @@ class _MusicLabScreenState extends State<MusicLabScreen> {
       _speak((l10n, g) => l10n.musicLockedLine(g, module.name, parents));
       return;
     }
+    // A new module is a new activity: at the soft time limit, the break
+    // screen opens first (brief, section 7.4).
+    if (!await offerBreakIfDue(context) || !mounted) return;
     tts.speak(module.name);
     final screen = _screenFor(session, module);
     await Navigator.of(context).push(

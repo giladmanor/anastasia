@@ -65,6 +65,13 @@ hear_it:
   major: [60, 64, 67]
   minor: [60, 63, 67]
   chord_ms: 1600
+  # "The drone" (the Orff bordun): two notes, the home note and its fifth
+  # (do and sol), held together on the bass channel. Teachers play a
+  # bordun before the chords, because it stays the same under the whole
+  # tune. A pentatonic tune (do re mi sol la) fits it everywhere.
+  drone: [48, 55]
+  drone_tune: [[67, 2], [64, 2], [67, 2], [64, 2], [67, 1], [67, 1], [69, 2],
+               [67, 2], [64, 2], [62, 2], [64, 2], [60, 4]]
 
 # "Show it".
 tasks:

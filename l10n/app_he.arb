@@ -3338,7 +3338,7 @@
       }
     }
   },
-  "dynDemoLoudSoftLine1": "{gender, select, male{הדוב מנגן חזק.} female{הדוב מנגן חזק.} other{הדוב מנגן חזק.}}",
+  "dynDemoLoudSoftLine1": "{gender, select, male{הדוב מנגן חזק. חזק נקרא פורטה.} female{הדוב מנגן חזק. חזק נקרא פורטה.} other{הדוב מנגן חזק. חזק נקרא פורטה.}}",
   "@dynDemoLoudSoftLine1": {
     "description": "Child text. The voice line before the demonstration of loud and soft. The first part, before the first sound.",
     "placeholders": {
@@ -3347,7 +3347,7 @@
       }
     }
   },
-  "dynDemoLoudSoftLine2": "{gender, select, male{והאפרוח מנגן חלש. אותם צלילים בדיוק.} female{והאפרוח מנגן חלש. אותם צלילים בדיוק.} other{והאפרוח מנגן חלש. אותם צלילים בדיוק.}}",
+  "dynDemoLoudSoftLine2": "{gender, select, male{והאפרוח מנגן חלש, פיאנו. אותם צלילים בדיוק.} female{והאפרוח מנגן חלש, פיאנו. אותם צלילים בדיוק.} other{והאפרוח מנגן חלש, פיאנו. אותם צלילים בדיוק.}}",
   "@dynDemoLoudSoftLine2": {
     "description": "Child text. The voice line before the demonstration of loud and soft. The second part, after the first sound.",
     "placeholders": {
@@ -4625,6 +4625,542 @@
   "capstoneSaved": "{gender, select, male{איזו יצירה! שמרתי את המנגינה שלך. אתה מלחין אמיתי!} female{איזו יצירה! שמרתי את המנגינה שלך. את מלחינה אמיתית!} other{איזו יצירה! שמרתי את המנגינה שלכם. אתם מלחינים אמיתיים!}}",
   "@capstoneSaved": {
     "description": "Child text. The voice line after the child saves a theme.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "breakSuggested": "{gender, select, male{עבדת יפה. בוא ננוח קצת.} female{עבדת יפה. בואי ננוח קצת.} other{עבדתם יפה. בואו ננוח קצת.}}",
+  "@breakSuggested": {
+    "description": "Child text. The break suggestion of the soft time limit (brief 5.8 and 7.4). The voice also speaks it.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "breakHomeButton": "{gender, select, male{חזור הביתה} female{חזרי הביתה} other{חזרו הביתה}}",
+  "@breakHomeButton": {
+    "description": "Child text. The button of the break screen that goes back to the home screen.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "breakParentContinue": "הורה: אפשר עוד זמן משחק",
+  "@breakParentContinue": {
+    "description": "The small button for adults on the break screen. It starts a new session. For adults, so it has no gender form."
+  },
+  "settingsTimeLimitTitle": "זמן משחק",
+  "@settingsTimeLimitTitle": {
+    "description": "The title of the soft time limit section in the settings (for parents)."
+  },
+  "timeLimitLabel": "אורך משחק לפני הפסקה",
+  "@timeLimitLabel": {
+    "description": "The label of the session length of the active profile (for parents)."
+  },
+  "timeLimitHint": "בסוף הזמן המשחק מציע הפסקה. הילד מסיים קודם את התשבץ או הפעילות. הזמן נספר בכל המשחקים.",
+  "@timeLimitHint": {
+    "description": "The help text of the soft time limit (for parents)."
+  },
+  "timeLimitOff": "ללא הגבלה",
+  "@timeLimitOff": {
+    "description": "The session length choice with no limit (for parents)."
+  },
+  "timeLimitMinutes": "{count} דקות",
+  "@timeLimitMinutes": {
+    "description": "A session length choice (for parents).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeLimitDefault": "{count} דקות (ברירת מחדל)",
+  "@timeLimitDefault": {
+    "description": "The default session length choice (for parents).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeLimitPlayed": "זמן משחק ברצף עכשיו: {minutes} דקות",
+  "@timeLimitPlayed": {
+    "description": "The play time of the active profile in the current session (for parents).",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeLimitNewSession": "התחלת זמן משחק מחדש",
+  "@timeLimitNewSession": {
+    "description": "The button that starts a new session for the active profile (for parents)."
+  },
+  "timeLimitNewSessionDone": "זמן המשחק התחיל מחדש.",
+  "@timeLimitNewSessionDone": {
+    "description": "A message after the parent starts a new session."
+  },
+  "settingsVoiceTitle": "הקול",
+  "@settingsVoiceTitle": {
+    "description": "The title of the voice settings section (for parents)."
+  },
+  "voiceVolumeLabel": "עוצמת הקול",
+  "@voiceVolumeLabel": {
+    "description": "The label of the voice volume slider (for parents)."
+  },
+  "voiceSpeedLabel": "מהירות הדיבור",
+  "@voiceSpeedLabel": {
+    "description": "The label of the voice speed choice (for parents)."
+  },
+  "voiceSpeedSlow": "איטי",
+  "@voiceSpeedSlow": {
+    "description": "A voice speed choice (for parents)."
+  },
+  "voiceSpeedNormal": "רגיל",
+  "@voiceSpeedNormal": {
+    "description": "A voice speed choice (for parents)."
+  },
+  "voiceSpeedFast": "מהיר",
+  "@voiceSpeedFast": {
+    "description": "A voice speed choice (for parents)."
+  },
+  "progressLevelLabel": "בחירת שלב",
+  "@progressLevelLabel": {
+    "description": "The label of the level choice in the progress view (for parents)."
+  },
+  "progressLevelChanged": "השלב השתנה. התשבץ הבא יהיה בשלב החדש.",
+  "@progressLevelChanged": {
+    "description": "A message after the parent changes the level."
+  },
+  "progressPosition": "מיקום: {position} (שלב {step} ועוד חלק מהשלב הבא)",
+  "@progressPosition": {
+    "description": "The smooth position of the child, for example 3.4. For adults, so it has no gender form.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "progressMixTitle": "התרגילים בתשבץ הבא:",
+  "@progressMixTitle": {
+    "description": "The title of the level mix of the next grid. For adults."
+  },
+  "progressMixItem": "שלב {step}: {percent}%",
+  "@progressMixItem": {
+    "description": "One level of the mix and its share in percent. For adults.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "progressLevelsTitle": "דיוק בכל שלב",
+  "@progressLevelsTitle": {
+    "description": "The title of the statistics of each level. For adults."
+  },
+  "hintSkipIntro": "{gender, select, male{{n1} קפיצות של {n2}. נקפוץ מ־0.} female{{n1} קפיצות של {n2}. נקפוץ מ־0.} other{{n1} קפיצות של {n2}. נקפוץ מ־0.}}",
+  "@hintSkipIntro": {
+    "description": "Child text. Hint, equal jumps (×): the number of jumps and the size of one jump.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCountIntro": "{gender, select, male{כמה קפיצות של {n1} יש מ־0 עד {n2}?} female{כמה קפיצות של {n1} יש מ־0 עד {n2}?} other{כמה קפיצות של {n1} יש מ־0 עד {n2}?}}",
+  "@hintCountIntro": {
+    "description": "Child text. Hint, equal jumps (÷ or a missing factor): how many jumps of a size to a number.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSkipJump": "{gender, select, male{{n1}.} female{{n1}.} other{{n1}.}}",
+  "@hintSkipJump": {
+    "description": "Child text. Hint, equal jumps: the number after one jump (skip counting aloud).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSkipTen": "{gender, select, male{עשר קפיצות של {n1}: {n2}.} female{עשר קפיצות של {n1}: {n2}.} other{עשר קפיצות של {n1}: {n2}.}}",
+  "@hintSkipTen": {
+    "description": "Child text. Hint, equal jumps: ten jumps together as one large jump.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSkipLastStop": "{gender, select, male{ועוד קפיצה אחת של {n1}. לאן נגיע?} female{ועוד קפיצה אחת של {n1}. לאן נגיע?} other{ועוד קפיצה אחת של {n1}. לאן נגיע?}}",
+  "@hintSkipLastStop": {
+    "description": "Child text. Hint, equal jumps (×): the stop before the last jump. The child finds the end.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCountJumpsStop": "{gender, select, male{כמה קפיצות קפצנו? ספור אותן.} female{כמה קפיצות קפצנו? ספרי אותן.} other{כמה קפיצות קפצנו? ספרו אותן.}}",
+  "@hintCountJumpsStop": {
+    "description": "Child text. Hint, equal jumps (÷): the stop. The child counts the jumps.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "hintSkipYourTurn": "{gender, select, male{עכשיו תורך: המשך לקפוץ בקפיצות של {n1}, {n2} קפיצות בסך הכול.} female{עכשיו תורך: המשיכי לקפוץ בקפיצות של {n1}, {n2} קפיצות בסך הכול.} other{עכשיו תורכם: המשיכו לקפוץ בקפיצות של {n1}, {n2} קפיצות בסך הכול.}}",
+  "@hintSkipYourTurn": {
+    "description": "Child text. Hint, equal jumps (×), short form: the child continues the skip counting.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCountYourTurn": "{gender, select, male{עכשיו תורך: המשך לקפוץ בקפיצות של {n1} עד {n2}, וספור את הקפיצות.} female{עכשיו תורך: המשיכי לקפוץ בקפיצות של {n1} עד {n2}, וספרי את הקפיצות.} other{עכשיו תורכם: המשיכו לקפוץ בקפיצות של {n1} עד {n2}, וספרו את הקפיצות.}}",
+  "@hintCountYourTurn": {
+    "description": "Child text. Hint, equal jumps (÷), short form: the child continues and counts.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeMul": "{gender, select, male{{n1} פעמים {n2}. ספור בקפיצות של {n2}.} female{{n1} פעמים {n2}. ספרי בקפיצות של {n2}.} other{{n1} פעמים {n2}. ספרו בקפיצות של {n2}.}}",
+  "@hintNudgeMul": {
+    "description": "Child text. Hint, stage 1 nudge for ×: count in equal jumps.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNudgeDiv": "{gender, select, male{כמה פעמים {n1} נכנס ב־{n2}?} female{כמה פעמים {n1} נכנס ב־{n2}?} other{כמה פעמים {n1} נכנס ב־{n2}?}}",
+  "@hintNudgeDiv": {
+    "description": "Child text. Hint, stage 1 nudge for ÷ and a missing factor.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrMulAdd": "{gender, select, male{שים לב: זה כפל, לא חיבור. {n1} פעמים {n2}.} female{שימי לב: זה כפל, לא חיבור. {n1} פעמים {n2}.} other{שימו לב: זה כפל, לא חיבור. {n1} פעמים {n2}.}}",
+  "@hintErrMulAdd": {
+    "description": "Child text. Hint, targeted nudge: the child added the two factors.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "hintErrDivSub": "{gender, select, male{שים לב: זה חילוק. כמה פעמים {n1} נכנס ב־{n2}?} female{שימי לב: זה חילוק. כמה פעמים {n1} נכנס ב־{n2}?} other{שימו לב: זה חילוק. כמה פעמים {n1} נכנס ב־{n2}?}}",
+  "@hintErrDivSub": {
+    "description": "Child text. Hint, targeted nudge: the child subtracted in place of the division.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "n1": {
+        "type": "String"
+      },
+      "n2": {
+        "type": "String"
+      }
+    }
+  },
+  "findNoteNamed": "{gender, select, male{{note}! נכון מאוד!} female{{note}! נכון מאוד!} other{{note}! נכון מאוד!}}",
+  "@findNoteNamed": {
+    "description": "Child text. The voice line after a correct step in \"Find my note\". The note is the Hebrew name of the note (for example סול).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryTuneDoneBy": "{gender, select, male{יפה! זה מתוך: {name}, של {composer}.} female{יפה! זה מתוך: {name}, של {composer}.} other{יפה! זה מתוך: {name}, של {composer}.}}",
+  "@memoryTuneDoneBy": {
+    "description": "Child text. The voice line after the child plays back a tune of a known composer. The name is the name of the tune, the composer is the Hebrew name of the composer.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "composer": {
+        "type": "String"
+      }
+    }
+  },
+  "pitchHearSolMi": "{gender, select, male{סול ומי} female{סול ומי} other{סול ומי}}",
+  "@pitchHearSolMi": {
+    "description": "Child text. The button of the demonstration of the notes sol and mi (the Kodály order).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "pitchSolMiHighLine": "{gender, select, male{זה {note}, צליל גבוה. שים ידיים על הראש!} female{זה {note}, צליל גבוה. שימי ידיים על הראש!} other{זה {note}, צליל גבוה. שימו ידיים על הראש!}}",
+  "@pitchSolMiHighLine": {
+    "description": "Child text. The voice line before the high note (sol) of the sol and mi demonstration. The note is the Hebrew name of the note.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "pitchSolMiLowLine": "{gender, select, male{זה {note}, צליל נמוך יותר. שים ידיים על הכתפיים!} female{זה {note}, צליל נמוך יותר. שימי ידיים על הכתפיים!} other{זה {note}, צליל נמוך יותר. שימו ידיים על הכתפיים!}}",
+  "@pitchSolMiLowLine": {
+    "description": "Child text. The voice line before the low note (mi) of the sol and mi demonstration. The note is the Hebrew name of the note.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "pitchSolMiChantLine": "{gender, select, male{עכשיו שיר קטן. הזז את הידיים עם הצלילים: למעלה לצליל גבוה, למטה לצליל נמוך!} female{עכשיו שיר קטן. הזיזי את הידיים עם הצלילים: למעלה לצליל גבוה, למטה לצליל נמוך!} other{עכשיו שיר קטן. הזיזו את הידיים עם הצלילים: למעלה לצליל גבוה, למטה לצליל נמוך!}}",
+  "@pitchSolMiChantLine": {
+    "description": "Child text. The voice line before the chant of the sol and mi demonstration.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmHearMove": "{gender, select, male{זזים עם הפעמה} female{זזים עם הפעמה} other{זזים עם הפעמה}}",
+  "@rhythmHearMove": {
+    "description": "Child text. The button of the demonstration in which the child moves the body with the beat.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmMoveIntro": "{gender, select, male{הקשב לפעמה, וזוז איתה! עשה מה שאני אומרת.} female{הקשיבי לפעמה, וזוזי איתה! עשי מה שאני אומרת.} other{הקשיבו לפעמה, וזוזו איתה! עשו מה שאני אומרת.}}",
+  "@rhythmMoveIntro": {
+    "description": "Child text. The voice line at the start of the move to the beat demonstration.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmMoveClap": "{gender, select, male{מחא כפיים עם הפעמה!} female{מחאי כפיים עם הפעמה!} other{מחאו כפיים עם הפעמה!}}",
+  "@rhythmMoveClap": {
+    "description": "Child text. The voice line of the clap move.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmMovePat": "{gender, select, male{עכשיו טפח על הברכיים!} female{עכשיו טפחי על הברכיים!} other{עכשיו טפחו על הברכיים!}}",
+  "@rhythmMovePat": {
+    "description": "Child text. The voice line of the pat move (the hands on the knees).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmMoveMarch": "{gender, select, male{עכשיו צעד במקום!} female{עכשיו צעדי במקום!} other{עכשיו צעדו במקום!}}",
+  "@rhythmMoveMarch": {
+    "description": "Child text. The voice line of the march move.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmMoveStamp": "{gender, select, male{עכשיו רקע ברגליים!} female{עכשיו רקעי ברגליים!} other{עכשיו רקעו ברגליים!}}",
+  "@rhythmMoveStamp": {
+    "description": "Child text. The voice line of the stamp move.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "rhythmSyllablesLine": "{gender, select, male{צליל של פעמה הוא טָה. שני צלילים קצרים הם טִי-טִי. אמור איתי:} female{צליל של פעמה הוא טָה. שני צלילים קצרים הם טִי-טִי. אמרי איתי:} other{צליל של פעמה הוא טָה. שני צלילים קצרים הם טִי-טִי. אמרו איתי:}}",
+  "@rhythmSyllablesLine": {
+    "description": "Child text. The voice line before the voice says the rhythm syllables of a pattern (Kodály).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreDemoStory": "{gender, select, male{תזמורת החיות} female{תזמורת החיות} other{תזמורת החיות}}",
+  "@timbreDemoStory": {
+    "description": "Child text. The button of the story demonstration: each animal has its own instrument.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "timbreStoryIntro": "{gender, select, male{שמע סיפור. לכל חיה יש כלי נגינה משלה.} female{שמעי סיפור. לכל חיה יש כלי נגינה משלה.} other{שמעו סיפור. לכל חיה יש כלי נגינה משלה.}}",
+  "@timbreStoryIntro": {
+    "description": "Child text. The voice line at the start of the animal orchestra story.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoSurprise": "{gender, select, male{ההפתעה} female{ההפתעה} other{ההפתעה}}",
+  "@dynDemoSurprise": {
+    "description": "Child text. The button of the demonstration of the Surprise symphony of Haydn (soft, then a sudden loud chord).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoSurpriseLine1": "{gender, select, male{היידן כתב מנגינה שקטה. במוזיקה, חלש נקרא פיאנו. הקשב.} female{היידן כתב מנגינה שקטה. במוזיקה, חלש נקרא פיאנו. הקשיבי.} other{היידן כתב מנגינה שקטה. במוזיקה, חלש נקרא פיאנו. הקשיבו.}}",
+  "@dynDemoSurpriseLine1": {
+    "description": "Child text. The voice line before the soft theme of the surprise demonstration.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoSurpriseLine2": "{gender, select, male{ועוד פעם, חלש מאוד. הקשב טוב!} female{ועוד פעם, חלש מאוד. הקשיבי טוב!} other{ועוד פעם, חלש מאוד. הקשיבו טוב!}}",
+  "@dynDemoSurpriseLine2": {
+    "description": "Child text. The voice line before the second, softer play of the theme (it ends with the loud surprise chord).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "dynDemoSurpriseLine3": "{gender, select, male{הפתעה! במוזיקה, חזק נקרא פורטה!} female{הפתעה! במוזיקה, חזק נקרא פורטה!} other{הפתעה! במוזיקה, חזק נקרא פורטה!}}",
+  "@dynDemoSurpriseLine3": {
+    "description": "Child text. The voice line after the loud surprise chord.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoDrone": "{gender, select, male{זמזום} female{זמזום} other{זמזום}}",
+  "@harmDemoDrone": {
+    "description": "Child text. The button of the drone demonstration (the Orff bordun).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoDroneLine1": "{gender, select, male{דו וסול יחד, ארוך ויציב. זה זמזום, בורדון.} female{דו וסול יחד, ארוך ויציב. זה זמזום, בורדון.} other{דו וסול יחד, ארוך ויציב. זה זמזום, בורדון.}}",
+  "@harmDemoDroneLine1": {
+    "description": "Child text. The voice line before the drone sounds alone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "harmDemoDroneLine2": "{gender, select, male{ועכשיו מנגינה מעל הזמזום.} female{ועכשיו מנגינה מעל הזמזום.} other{ועכשיו מנגינה מעל הזמזום.}}",
+  "@harmDemoDroneLine2": {
+    "description": "Child text. The voice line before the tune plays over the drone.",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoRondo": "{gender, select, male{רונדו} female{רונדו} other{רונדו}}",
+  "@formDemoRondo": {
+    "description": "Child text. The button of the rondo demonstration (ABACA).",
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "formDemoRondoLine": "{gender, select, male{רונדו: העיגול חוזר הביתה שוב ושוב, ובין לבין באה מנגינה חדשה.} female{רונדו: העיגול חוזר הביתה שוב ושוב, ובין לבין באה מנגינה חדשה.} other{רונדו: העיגול חוזר הביתה שוב ושוב, ובין לבין באה מנגינה חדשה.}}",
+  "@formDemoRondoLine": {
+    "description": "Child text. The voice line of the rondo demonstration.",
     "placeholders": {
       "gender": {
         "type": "String"

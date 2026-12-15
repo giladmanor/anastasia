@@ -149,8 +149,10 @@ part of v1.
 
 ### 4.1 First content
 
-The first content is addition and subtraction with two-digit and three-digit numbers. The
-earlier grade-2 skill list of draft 1 is replaced by this.
+The content is the arithmetic of grades 1 to 4: addition and subtraction from "within 10" to
+3-digit numbers, then multiplication and division to "2-digit by 1-digit". The order of the
+levels comes from a comparison of the primary programs of Israel, India, China, and Russia
+(`docs/pedagogy/arithmetic_progression.md`).
 
 ### 4.2 Skill definitions
 
@@ -175,7 +177,30 @@ prerequisites: [add_2d_no_carry]
 difficulty: 3             # 1..5
 ```
 
-First skill set (proposal):
+A skill can also give each operand range with `first` and `second` (`{min, max}`, and an
+optional `step`, for example 10 for the whole tens). The operations are `add`, `sub`, `mul`, and
+`div`. `mul` and `div` have no carry rule. They can give a table, `factors`: for `mul`, one of
+the two factors is in the list; for `div`, the divisor is in the list. The rules of each skill
+are fixed: no negative numbers, whole-number results only, and no division by 0 (the parser
+refuses a divisor range with 0).
+
+```yaml
+# curriculum/skills/div_2_5_10.yaml
+id: div_2_5_10
+operation: div
+operands:
+  first: {min: 4, max: 100}    # the dividend
+  second: {min: 2, max: 10}    # the divisor
+result: {min: 2, max: 10}      # the quotient
+factors: [2, 5, 10]            # the divisor is from this list
+```
+
+The skills of `curriculum/skills/` (see `docs/pedagogy/arithmetic_progression.md`, section 4)
+cover: + and − to 10 and to 20 (without and through ten), whole tens, 2-digit ± 1-digit,
+2-digit ± 2-digit (with and without carry or borrow), 3-digit ± 2-digit and 3-digit, × by 2, 5,
+and 10, the table to 5, the full table, : as the inverse of the table, × and : of whole tens,
+and 2-digit × and : 1-digit. The first skill set of M3 was this (the files stay, and old
+progress can show their names):
 
 | Skill id | Content | Difficulty |
 |----------|---------|------------|
@@ -193,12 +218,16 @@ First skill set (proposal):
 ### 4.3 Levels
 
 A level is a data file that lists skills with weights and limits. A profile has a grade. The grade
-selects a default level. The parent can change the level and turn single skills on or off. The
+selects a default level. The parent can change the level (in the progress view of the settings) and turn single
+skills on or off (later). The
 adaptation (section 7) moves the child between difficulty steps inside the allowed skills.
 
-A new profile starts at the simplest level, `level_00` (step 0): 10 equations with small 2-digit
-numbers, no carry and no borrow, and a first equation that the game shows at the start. Levels 1
-to 6 follow (see `curriculum/levels/`).
+A new profile starts at the simplest level, `level_00` (step 0): 10 equations, + and − to 10,
+and a first equation that the game shows at the start. Levels 1 to 11 follow (see
+`curriculum/levels/` and the table in `docs/pedagogy/arithmetic_progression.md`, section 4).
+The steps are 0, 1, 2, ... with no gap, because the position of the child counts them (section
+7.2). A level can give `legacy_ids`: the level IDs of the old curriculum (progress format 4)
+that map to it.
 
 ## 5. Game 1 — cross math
 
@@ -222,9 +251,12 @@ Example (a small part of a grid; the real grid has 10 to 15 equations):
 - One grid has 10 to 15 equations (the level gives the limits).
 - Each cell holds a whole number (one, two, or three digits). A cell is not a single digit.
 - The signs and the "=" cells are fixed. Only number cells can be blank.
-- The operations in v1 are `+` and `−` only. A later version can add `×` and `:`.
-- No negative numbers. All values are from 0 to 999.
-- One grid mixes `+` and `−`.
+- The operations are `+`, `−`, `×`, and `:` (the division sign of the Israeli schoolbooks).
+  The levels 0 to 5 have `+` and `−` only. `×` comes at level 6, `:` at level 7.
+- No negative numbers. All values are from 0 to 999. A division has a whole-number result and
+  a divisor of 2 or more.
+- One grid mixes the operations of its levels (at least two operations).
+- One grid can mix equations of two or three levels (section 7.2).
 
 ### 5.2 Grid generation
 
@@ -235,13 +267,19 @@ Example (a small part of a grid; the real grid has 10 to 15 equations):
      cannot read a false equation, and two equations do not touch end to end.
    - Each equation shares at most two of its three cells.
    - The layout fits in 8 rows × 10 columns of numbers (the tablet screen in landscape).
-2. Fill the full solution. For each equation, select a skill of the current level and values
-   that obey the skill (ranges, carry or borrow, no negative numbers). A search goes back if an
-   equation has no valid value. Equations with a zero or two equal numbers come last.
+2. Fill the full solution. Each equation samples its level from the level mix (section 7.2).
+   Then the generator selects a skill of that level (by weight) and values that obey the skill
+   (ranges, carry or borrow, the table of `×` and `:`, no negative numbers, whole-number
+   results). If no skill of the sampled level fits, a skill of a different level of the mix can
+   fill the equation. A search goes back if an equation has no valid value. Equations with a
+   zero or two equal numbers come last. Each equation keeps its level ID: the answer counts
+   for that level.
    - No equation comes two times in one grid. The same numbers with the same operation are the
      same equation. An addition with the operands in the other order is also the same equation:
-     `25 + 34 = 59` and `34 + 25 = 59`. Equations of the same fact family with a different
-     operation are permitted: `25 + 34 = 59` and `59 − 34 = 25`. The search refuses the values
+     `25 + 34 = 59` and `34 + 25 = 59`. The same applies to a multiplication: `3 × 4 = 12` and
+     `4 × 3 = 12`. A division keeps its order: `12 : 4 = 3` and `12 : 3 = 4` are two
+     equations. Equations of the same fact family with a different operation are permitted:
+     `25 + 34 = 59` and `59 − 34 = 25`, `3 × 4 = 12` and `12 : 4 = 3`. The search refuses the values
      that repeat an earlier equation, and goes back if necessary.
 3. Remove as many numbers as possible. Try to blank each number cell, in a random order. Keep a
    blank only if the solver still fills all the blanks. The solver fills, again and again, each
@@ -261,8 +299,10 @@ times.
 | Control | Easy | Hard |
 |---------|------|------|
 | Number of equations | 10–11 | 13–15 |
-| Number size | 2-digit | 3-digit |
+| Number size | to 10 | 3-digit |
 | Carry or borrow | None | Required |
+| Operations | `+` and `−` | `+`, `−`, `×`, and `:` |
+| Level mix | the level of the position | more equations of the next level |
 | Hints | Always shown (a first equation at the start) | On request |
 
 The blanks are always the maximal set (see 5.2).
@@ -322,6 +362,9 @@ Rules:
   `a − b = ?`; a count-up on the number line for numbers near a whole ten or a small
   difference; a bar model and a count-up for `a + ? = c` and `a − ? = c`; a bar model and an
   addition for `? − b = c`. The hints support numbers with 3 digits.
+- `×` and `:` use equal jumps on the number line from 0 (hints.md, section 5.9): skip counting
+  for `a × b = ?` and `? : b = c`, and a count of the jumps for a missing factor, `a : b = ?`,
+  and `a : ? = c`. Ten jumps or more come as large jumps of 10 first.
 - The next stage comes only after one more try or a wait of 5 seconds. Before that, the hint
   button shows the current stage again.
 - A known error (for example 75 for 47 + 38, or 53 for 85 − 38) gets a targeted nudge.
@@ -354,7 +397,7 @@ no "buzzer", no red X, no lost points, and no sad character.
 | Streak (3, 5, 10 correct cells in a row) | A theme character flies across the screen. Bigger effect for a longer streak. | Rising notes | "שלוש ברצף! את אלופה!" |
 | Grid complete | Full-screen celebration from the theme. (The stars came one for each correct cell.) | Fanfare | "פתרת את כל התשבץ! איזה יופי!" |
 | New sticker or decoration | The sticker flies into the album. | Sparkle | "קיבלת מדבקה חדשה!" |
-| Break suggested | The character yawns and stretches. | Calm melody | "עבדת יפה. בואי ננוח קצת." |
+| Break suggested | The character yawns and stretches (now the felt star, see 7.4). | Calm melody (M6) | "עבדת יפה. בואי ננוח קצת." |
 | Wait for the tutor (after a grid, up to 30 seconds) | The character dances. | The "waiting" song of the theme | — |
 | Tutor message | The character speaks with a speech bubble. | — | Text from the tutor (see 8.7) |
 
@@ -425,6 +468,25 @@ Settings:
 - The tutor: on or off for the full app, the pairing with the hub (see 8 and 12).
 - The voice check (see 3.3).
 - The progress screen, and a reset of the progress.
+
+What the settings screen has now (M5):
+
+- The profile list, the voice check, and the "test voice" button.
+- The voice (for the device, in the shared preferences, key `voice_settings`, versioned JSON):
+  the volume (20% to 100%; the voice never goes silent, because a child who cannot read needs
+  it) and the speed (slow, normal, fast: 0.8, 1.0, and 1.2 times the normal rate of the
+  platform). `VoiceSettingsController` (`lib/core/settings/voice_settings.dart`) gives the
+  values to `TtsService.setVoiceStyle`.
+- The play time of the active profile (7.4): the session length, the play time of the current
+  session, and a button that starts the play time again.
+- The progress view of the active profile, with a level choice (4.3). A new level starts the
+  window and the grid count again, as a move of the rules does. The app sends `level_change`
+  with the source `parent`.
+- The developer section (the UI debug labels).
+
+Not built yet: the skills on or off for each profile, the hint setting, and the no-reading
+mode (they change the rules of the game), the volume of the music and the sound effects (M6,
+there is no theme audio yet), the theme of a profile (M6), and the tutor (M8).
 
 ### 5.12 Star store
 
@@ -498,9 +560,12 @@ All profile data stays on the device, in local storage.
 The implementation (`lib/core/profiles/`):
 
 - `ProfileRepository` keeps all the profiles and the ID of the active profile in one key of the
-  shared preferences (`profiles`, versioned JSON, `"format": 1`). Tests use
+  shared preferences (`profiles`, versioned JSON, `"format": 2`). Tests use
   `MemoryProfileRepository`. The fields of a profile: `id`, `name`, `gender`, `grade` (1 to 6,
-  default 2). The theme and the avatar from the theme come later. The avatar is now the first
+  default 2), and `session_minutes` (the session length of the soft time limit, 7.4; 0 is "no
+  limit"; no value gives the default of the data). Format 2 added `session_minutes`. The app
+  reads format 1 records (no session length) and writes format 2. The theme and the avatar from
+  the theme come later. The avatar is now the first
   letter of the name.
 - `ProfileController` adds, edits, and deletes profiles, and selects the active profile. A new
   profile gets a random ID (`p_` and 12 hex digits). The progress storage (7.5) uses this ID as
@@ -527,40 +592,88 @@ is off, offline, or gives an error, the rules decide.
 For each profile and skill, the app keeps: the number of tries, the correct answers at the first
 try, the hints, the time for each answer, and a mastery value from 0 to 1.
 
-### 7.2 Rules for the level
+### 7.2 Rules for the level: the smooth position
 
-The level moves slowly. The thresholds are in `curriculum/adaptation.yaml`, not in code. The
-rules engine is pure Dart in `lib/core/adapt/` (`AdaptationRules`). An "answer" is one blank cell
-that the child filled correctly. Its result is one of three: correct at the first try with no
-hint, correct after a hint, or correct after one or more wrong tries.
+The level moves smoothly. The child has a **position**: a number from 0 to the step of the last
+level (11). For example, 3.4 is level 3, with some equations of level 4. The level of the
+position (the whole part, 3) gives the settings of the grid (the number of equations, the hint
+mode). The position gives the **level mix** of the next grid. The values are in
+`curriculum/adaptation.yaml` (format version 2), not in code. The rules engine is pure Dart in
+`lib/core/adapt/` (`AdaptationRules`).
 
-The rules decide after each complete grid. They look at the last 20 answers at the current level
-(the window):
+**The level mix.** Each level gets a weight from its distance to the position. A level above
+the position gets `1 − distance / up_reach` (1.0). A level below the position gets `1 −
+distance / down_reach` (1.2). A weight below 0 is 0. The weights are scaled to a total of 1. A
+share below `min_share` (5%) is removed. Examples:
 
-| Move | Condition (all must be true) |
-|------|------------------------------|
-| Up one level | 2 or more grids at the level, 16 or more answers in the window, 85% or more correct at the first try, and 10% or less correct after a hint. |
-| Down one level | 2 or more grids at the level, 12 or more answers in the window, and less than 60% correct at the first try or 50% or more correct after a hint. |
-| Stay | All other cases, and at the two ends of the level list. |
+| Position | Mix |
+|----------|-----|
+| 0.0 | level 0: 100% |
+| 3.0 | level 3: 86%, level 2: 14% (review) |
+| 3.4 | level 3: 62%, level 4: 38% |
+| 3.8 | level 3: 29%, level 4: 71% |
+| 4.0 | level 4: 86%, level 3: 14% |
 
-Hysteresis: after a move, the window and the grid count start again at the new level. Thus the
-next move needs 2 new grids. The gap between 60% and 85% is a zone where the level stays.
+The shares are continuous: a small move of the position gives a small change of the mix. Each
+equation of the next grid samples its level from the mix (with the seed of the grid).
 
-Inside a level, the skill weights adapt. The rules look at the last 10 answers of each skill (5
-or more answers are necessary). A skill with less than 60% at the first try gets 3 times its
-level weight. A skill with less than 85% gets 2 times. All other skills keep the weight of the
-level file. Thus a grid has more equations of the hard skills, but never only hard skills.
+**The update after each grid** (an Elo-type rule, as in the Math Garden, Klinkenberg et al.
+2011). An answer is one blank cell that the child filled correctly. Each answer counts for the
+level of its equation, and it gets a credit: 1.0 at the first try with no hint, 0.5 after a
+wrong try, 0.0 after a hint. The expected credit of an equation of level k for a child at
+position p is
+
+```
+expected = 1 / (1 + exp(−(logit(target) + slope × (p − k))))     target 0.80, slope 1.4
+```
+
+Then:
+
+```
+residual = Σ (credit − expected)          over the answers of the grid
+move     = gain × residual                 gain 0.10
+```
+
+- A correct answer on a harder equation (low expected credit) moves the position up more. An
+  error on an easier equation (high expected credit) moves it down more.
+- Hysteresis: if the mean residual is nearer to 0 than `dead_band` (0.05), the position stays.
+  A child with about 75% to 85% credit at the level stays.
+- A grid with fewer than 6 answers does not move the position.
+- One grid moves the position at most 0.35 up and 0.5 down. The position stays from 0 to the
+  last step.
+- In the first 6 grids of a profile, the gain and the limits are 2 times larger. The start
+  position (level 0) can be too easy, so a strong child moves up fast.
+- With these values, a child with no errors goes from level 0 to level 5 in about 15 grids
+  (about 3 grids for each level). The new position applies to the next grid.
+
+The time of each answer is recorded (statistics), but the rule does not use it yet.
+
+**Inside a level, the skill weights adapt** (this rule did not change). The rules look at the
+last 10 answers of each skill (5 or more answers are necessary). A skill with less than 60% at
+the first try gets 3 times its level weight. A skill with less than 85% gets 2 times. All other
+skills keep the weight of the level file. A skill where a hint showed the answer gets 3 times
+its weight in the next grid. These weights apply to each level of the mix.
+
+**The parent level choice** (settings, progress view) sets the position to the step of the
+level.
+
+**Migration.** A progress record of format 4 or older has an old level ID. The rules map it to
+the step of the level that has the old ID in its `legacy_ids`.
 
 Later rules (not yet in the engine):
 
+- Use the answer time in the credit.
 - Add a new skill only when the mastery of its prerequisites is 0.8 or more.
-- Mix about 20% of the questions from skills that the child already knows.
 
 ### 7.2.1 Events of the adaptation
 
-When the level changes, the app sends `level_change` (from, to, move, source `rules`, the rates of
-the window). `grid_start` gives the level, the step, and the skill weights. `cell_correct` and
-`grid_complete` give the star count.
+After a grid that moves the position, the app sends `level_change`: `from` and `to` (the
+positions), `delta`, `reason` (`up` or `down`), `answers`, `credit_pct`, `expected_pct`,
+`from_level`, `to_level`, `move`, and the source `rules`. A parent choice sends `level_change`
+with `move` `set` and the source `parent`. `grid_start` gives the level, the step, the
+position, the mix (percent for each level), the level of each equation, and the skill weights
+of each level. `cell_correct` gives the level of the equation. `grid_complete` gives the new
+position. All events have the random profile ID only.
 
 ### 7.3 Next activity
 
@@ -576,32 +689,73 @@ break. When there is more than one game, the rules can also select a different g
   (a later parent gate can protect this step).
 - The tutor can suggest an earlier break (for example, after many errors in a row).
 
+The implementation (M5, `lib/core/play_time/`):
+
+- The data is in `curriculum/time_limit.yaml` (`TimeLimitConfig`): the default session length
+  (20 minutes), the lengths that the parent can select (0 is "no limit"), and the pause that
+  starts a new session (15 minutes). `TimeLimitConfig.parse` gives all the errors in one
+  exception.
+- The session length belongs to the profile (`session_minutes`, section 6). The parent selects
+  it in the settings.
+- The play time counts in all the games (cross math and the music lab), while a game screen is
+  open and the app is in view. The home screen, the settings, and the break screen do not count.
+  The home screen puts each game in `GamePlayTime`.
+- A pause of 15 minutes or more with no play starts a new session: the play time is 0 again.
+  The play time stays when the app stops (shared preferences, key `play_time`, versioned JSON,
+  one record for each random profile ID). Thus a new start of the app is not a new session.
+- `PlayTimeLog` is the logic (pure Dart, the time comes from the caller). `PlayTimeController`
+  adds an injectable clock, the store, the events, and a timer that sends `time_limit_reached`
+  one time at the limit.
+- The break comes only at a good point. The app never stops a running grid or a running
+  activity. `offerBreakIfDue` opens the break screen before a new grid (cross math: 3 seconds
+  after the grid celebration, and again at the "next grid" button or Enter), before a new
+  module, activity, or task of the music lab, and before a game opens from the home screen.
+- The break screen (`BreakScreen`): the felt star yawns (closed eyes, open mouth) and stretches
+  one time (1.4 seconds; no motion with "reduce motion"). The voice says "עבדת יפה. בואי ננוח
+  קצת." (the gender form of the profile). The sound effect `breakSuggested` plays (silent until
+  the calm melody of M6). The theme characters replace the star later.
+- The child taps "חזרי הביתה" (or the system back button): the app goes back to the home screen.
+  A game that the child opens then shows the break screen again.
+- A small button for adults ("הורה: אפשר עוד זמן משחק") starts a new session, and the game
+  continues (for example, the next grid starts). There is no parent gate now. The settings
+  also have a button that starts the play time again.
+- No warning comes before the limit. The brief does not ask for one. It is a later option.
+- Events: `time_limit_reached` (`session_minutes`, `limit_minutes`), `break_suggested` and
+  `break_taken` (source `rules`), and `session_restart` (source `parent`). The events have the
+  random profile ID only.
+
 ### 7.5 Stored progress
 
 The app keeps the progress of each profile on the device (`lib/core/progress/`), behind the
 `ProgressRepository` interface. The app uses the shared preferences (one key for each profile,
 `progress.<profile ID>`, with JSON text). Tests use `MemoryProgressRepository`. The game saves
 after each answer, each wrong try, each hint, and each grid. When the app starts again, the game
-continues at the saved level.
+continues at the saved position.
 
-The JSON format has a version (`"format": 3`). Version 2 added the hint data. Version 3 added
-`stars_spent` and `owned`. The app reads version 1 and 2 records (migration with default values). The app does not read a format that it does not
-know. It then starts a new progress. The fields:
+The JSON format has a version (`"format": 5`). Version 2 added the hint data. Version 3 added
+`stars_spent` and `owned`. Version 4 added the music lab data. Version 5 added the smooth
+position (`position`, `level_stats`) and removed `grids_at_level` and `level_window`. The app
+reads the records of versions 1 to 4 (migration with default values). The `level` of a version
+1 to 4 record goes to `legacy_level`, because the level IDs changed; the rules map it to a
+position (section 7.2). The app does not read a format that it does not know. It then starts a
+new progress. The fields:
 
 | Field | Content |
 |-------|---------|
 | `profile` | The random profile ID. |
-| `level` | The current level ID. Null for a new profile (the game uses the first level). |
+| `level` | The level of the position (the whole part). Null for a new profile (the game uses the first level). |
+| `position` | The position of the child (section 7.2), for example 3.4. Null for a new profile. |
+| `legacy_level` | The old level ID of a version 1 to 4 record, until the game maps it to a position. Else null. |
+| `level_stats` | For each level: the statistics of the answers of the equations of that level (the same fields as `skills`). |
 | `stars` | The total earned stars (one for each correct cell). The store does not change it. |
 | `stars_spent` | The stars that the child spent in the star store. The balance is `stars` − `stars_spent`. |
 | `owned` | The IDs of the store items that the child bought. |
-| `grids_at_level` | The complete grids at the current level. |
-| `level_window` | The last answers at the current level (at most 50). Codes: 1 first try, 2 after a hint, 0 after a wrong try. |
-| `skills` | For each skill: `answers`, `first_try`, `wrong`, `hints`, `seconds`, `recent` (the last 50 answer codes). |
-| `grids` | The last 100 grid results: grid ID, level, blanks, first try, wrong, hints, seconds, time. |
+| `skills` | For each skill: `answers`, `first_try`, `wrong`, `hints`, `seconds`, `recent` (the last 50 answer codes; 1 first try, 2 after a hint, 0 after a wrong try). |
+| `grids` | The last 100 grid results: grid ID, level, blanks, first try, wrong, hints, seconds, time, and the position after the grid. |
 
-The parent view (in the settings screen) shows the current level, the stars,
-the accuracy of each skill at the first try, the wrong tries, and the hints. It has a "reset
+The parent view (in the settings screen) shows the current level, the position, the mix of the
+next grid (for example "שלב 3: 63%, שלב 4: 37%"), a level choice, the stars, the accuracy of
+each level and each skill at the first try, the wrong tries, and the hints. It has a "reset
 progress" button with a confirmation dialog in the app.
 
 ## 8. Pedagogic tutor (LLM)
@@ -714,7 +868,8 @@ the app ID, the profile ID, and a small data object.
 | `streak` | length |
 | `grid_complete` | grid ID, correct at first try (%), hints, time |
 | `break_suggested`, `break_taken` | source (`rules` or `tutor`) |
-| `time_limit_reached` | session minutes |
+| `time_limit_reached` | session minutes, limit minutes |
+| `session_restart` | session minutes, source `parent` (a parent allowed more play, 7.4) |
 | `idle` | seconds without input |
 | `decision_applied`, `decision_rejected` | decision ID, reasons |
 | `tutor_connected`, `tutor_disconnected` | — |
@@ -1104,12 +1259,22 @@ The user approved this design on 2026-12-12. The music lab ("מעבדת מוזי
 blocks of music, then a capstone: the child composes a short theme. The code is in
 `lib/games/music_lab/`. The data is in `curriculum/music/`.
 
+**Like real music teaching (2026-12-14).** The activities follow the methods that teachers use
+with children of 5 to 9: Kodály (sol and mi first, then la, then the pentatonic scale; the
+rhythm syllables ta and ti-ti), Orff (body percussion, the bordun before the chords), Dalcroze
+(the body moves with the beat and with high and low), Gordon (listen, then echo, then name),
+Suzuki (listen to known music, then imitate), and the Israeli curriculum for grades 1 and 2
+(piano and forte, AB, ABA, and the rondo, the name of the piece and of the composer). The
+research, the gaps, and the sources are in `docs/pedagogy/music_teaching.md`.
+
 #### 13.2.1 Principles
 
 - All sound is General MIDI (GM). A SoundFont synthesizer plays it. The app has no recorded
   music.
 - Each demonstration changes one variable only. For example, the pitch demonstration keeps the
   instrument, the velocity, and the note length the same.
+  The animal orchestra of the timbre module is a listening story, so it is the one exception
+  (see 13.2.12).
 - The child picks the instrument of each toy. The toys move their notes into the range of the
   instrument.
 - A wrong answer is never punished. The game plays both options again, shows the difference, and
@@ -1211,6 +1376,11 @@ capstone are built now, so the real data does not show this screen.
   floor starts when the car stands on the floor. The floor lights up while its note sounds. Then
   a bear (low) and a bird (high) sing. One instrument, one velocity, one note length. The
   picture of the instrument pops in while the notes play.
+  "Sol and mi" (`sol_mi` in the data): the voice says "This is sol, a high note. Put your hands
+  on your head!", sol plays, then "This is mi, a lower note. Put your hands on your
+  shoulders!", and mi plays. Then a chant with sol, mi, and la plays in the elevator, and the
+  voice asks the child to move the hands with the notes. Reason: Kodály starts with sol and mi,
+  the falling third of the calls of children. Dalcroze teaches high and low with the body.
 - **Play with it: the pitch staircase.** 8 steps play the C major scale, MIDI 60 to 72, moved by
   octaves into the range of the instrument. A character moves up and down. Each step plays its
   note at once (on the pointer down). The "giant leap" buttons move the staircase 12 semitones
@@ -1235,8 +1405,13 @@ capstone are built now, so the real data does not show this screen.
   - "Find my note" (L2): a target note plays. The child taps a step. The step sounds at once,
     and the tap is the answer (one tap for each try, no "OK" button). The correct step gets a
     ring at once. A wrong step gets an arrow (the target is higher or lower), the voice says it,
-    and the target plays again. "Hear again" plays the target at any time. The number of steps
-    that the child can select grows: 3, 5, then 8.
+    and the target plays again. "Hear again" plays the target at any time. The steps that the
+    child can select follow the Kodály order (`find_steps`): mi and sol; then mi, sol, and la;
+    then do, mi, sol, and la; then do re mi sol la (pentatonic); then all 8 steps. Each step
+    that the child can select shows the name of its note (`names` of the staircase: fixed do,
+    "דו" is C, as in Israeli classes; the staircase is in C, so the names are also the Kodály
+    names). After a correct tap, the voice says the name ("סול! נכון מאוד!"). Reason: the child
+    connects the sound to its name (Kodály, Gordon verbal association).
   - "Same tune?" (L2): the game plays a short tune two times. The second time, one note can be
     different. The child answers "the same" or "different". The ladder makes the tune longer
     and the change smaller: 3 notes and 7 semitones, then down to 5 notes and 1 semitone. After
@@ -1244,11 +1419,23 @@ capstone are built now, so the real data does not show this screen.
     note gets a ring. This task replaces "Sort the animals" (removed).
   - "Play it back" (L3): a memory game on a round felt drum with tone fields, like a hand pan:
     one field in the center (the lowest note) and 7 fields on a circle. The game plays the start
-    of a well-known tune, and each field lights up when its note plays. Then the child plays
-    the notes back. The number of notes grows with success: 3, 4, 5, 6, 7, then 8. The tunes are
-    in the public domain: "Twinkle, Twinkle, Little Star", "Frère Jacques", "Ode to Joy", and
-    "Mary Had a Little Lamb". The data gives the source and the reason for each tune. A Hebrew
-    song comes only when its public domain status is confirmed. After a wrong note, the game
+    of a well-known tune with its rhythm, and each field lights up when its note plays. Then the
+    child plays the notes back. The number of notes grows with success: 3, 4, 5, 6, 7, 8, 10,
+    then 12. The tunes are in the public domain: 4 folk tunes ("Twinkle, Twinkle, Little Star",
+    "Frère Jacques", "Mary Had a Little Lamb") and themes of classical composers who died more
+    than 100 years ago (Mozart, Beethoven, Bach, Petzold, Haydn, Brahms, Grieg, Dvořák,
+    Vivaldi, Rossini, Offenbach, Pachelbel, Wagner): 20 tunes in all. The notes are moved into C
+    major (or A minor) and into the fields (C4 to C5), with the intervals of the original. Thus a
+    theme with a sharp or a flat (for example "Für Elise") cannot be in the game. Each tune has
+    its Hebrew name, title, composer, Hebrew composer name, year, rhythm (in sixteenths,
+    `sixteenth_ms`), source, and the reason for the public domain. Each tune has a first step
+    (`step`): a tune with big leaps comes later. The game asks only for a tune that fits the
+    step (its first step, and enough notes), never the same tune two times in a row. The parser
+    checks that each step has 2 tunes or more and that no two tunes are the same. After a correct
+    answer, the voice says the name of the tune and of its composer ("יפה! זה מתוך: מוזיקת לילה
+    קטנה, של מוצרט."). Reason: Suzuki (listen to known music, then imitate) and the Israeli
+    curriculum (the name of the piece and of the composer). A Hebrew song comes only when its
+    public domain status is confirmed. After a wrong note, the game
     says "listen again" and plays the notes again. This task replaces "Make a going-up tune"
     (task key `going_up`). The stored level of the old task stays in the progress. The game does
     not read it.
@@ -1368,11 +1555,23 @@ The channel plan:
 
 #### 13.2.11 Module 2: rhythm
 
-- **Hear it.** Three demonstrations on the drum channel:
+- **Hear it.** Four demonstrations on the drum channel:
   - The bouncing ball: the ball touches the floor on each of 8 beats, with a click.
   - The turtle and the rabbit: the turtle plays a pattern at 70 BPM, then the rabbit plays the
     same pattern at 150 BPM. The blocks of the pattern light up with each note.
-  - Long and short: a pattern plays, and its notes show as long and short felt blocks.
+  - Long and short: a pattern plays, and its notes show as long and short felt blocks. Then the
+    voice says "A note of one beat is ta. Two short notes are ti-ti. Say it with me:", says the
+    syllables of the pattern, and the pattern plays again.
+  - Move to the beat (`moves`, `move_beats`): the beat plays 8 clicks for each move, and the
+    voice asks the child to clap, to pat the knees, to march, and to stamp. A felt picture of
+    the move pulses on each beat. Reason: Orff body percussion and Dalcroze movement. The body
+    keeps the steady beat before an instrument does.
+- **The rhythm syllables** (`syllables` in the data): the Kodály syllables "טָה" (a quarter
+  note), "טִי" (an eighth note, "טִי-טִי" for two), "טָה-אָה" (a half note), and "הָס" (a rest).
+  The blocks of "Hear it", "Which blocks match?", "Echo me", and "A rhythm for the dragon" show
+  them. In "Echo me", after a wrong answer, the voice says the syllables of the pattern after
+  it plays again. We did not find a primary source for the Hebrew spelling in Israeli classes, so
+  the syllables are data.
 - **Play with it: the Beat Grid.** A sequencer of one bar with 8 steps (eighths) and 3 rows. The
   rows play the drums on channel 10 (hi-hat, snare, kick) or, after a tap on "My instrument",
   three notes of the instrument of the child. A tap on a cell plays its sound at once. The tempo
@@ -1408,12 +1607,20 @@ Timbre ("צבע הצליל") is the color of a sound: each instrument sounds dif
 the same notes. In each demonstration and question, the notes, the velocity, and the lengths stay
 the same. Only the instrument changes.
 
-- **Hear it.** Three demonstrations on channel 4:
+- **Hear it.** Four demonstrations on channel 4:
   - The instrument parade: the same short tune with one instrument of each family. The card of
     the instrument that sounds grows and lights up.
   - A family of instruments: the same tune with each instrument of one family. Each tap shows
     the next family.
   - One note: the very same note with three instruments.
+  - The animal orchestra (`story`): a short story. Each animal has its own instrument and its
+    own tune: the bird is the flute, the cat is the clarinet, the rabbit is the xylophone, the
+    frog is the pizzicato strings, the turtle is the cello, and the bear is the tuba. The voice
+    speaks the line of each animal (data), then the instrument plays its tune, the animal grows,
+    and the card of the instrument shows under it. Reason: teachers use "Peter and the Wolf"
+    and "Carnival of the Animals" to teach the instruments. We use only the idea; the tunes are
+    our own. This demonstration is a listening story, so the tune also changes. The other
+    demonstrations change only the instrument.
 - **Play with it: the instrument board.** The cards of all the instruments and six felt keys. A
   tap on a card selects the instrument and speaks its name. A key plays its note at once (on the
   pointer down), moved by octaves into the range of the instrument.
@@ -1451,13 +1658,18 @@ question, the notes stay the same. Only the loudness changes. The questions use 
 of the data (`task_instrument`), because its velocity layers make the difference clear. "Play with
 it" uses the instrument of the child.
 
-- **Hear it.** Three demonstrations on channel 4:
+- **Hear it.** Four demonstrations on channel 4:
   - The bear and the chick: the bear plays a short tune loud (velocity 115), then the chick plays
     the same tune soft (velocity 35).
   - Louder and softer: one note repeats 8 times. It gets louder, then softer. A felt circle grows
     and gets smaller with the loudness.
   - A swelling note: one long note. Its expression (CC11) goes from 15 to 127 and back in 3
     seconds. At the end, the expression goes back to 127.
+  - The surprise (`surprise`): the theme of the slow movement of the "Surprise" symphony of
+    Haydn (No. 94, 1791) plays soft (piano), then again softer, and its last note is a sudden
+    loud chord (forte). The voice says that soft is "piano" and loud is "forte". The lines of
+    the bear and the chick also name forte and piano. Reason: the Israeli curriculum for grades
+    1 and 2 names piano and forte, and teachers use this symphony to teach them.
 - **Play with it: the loudness toy.** A big slider from the chick (soft) to the bear (loud), six
   keys, and a "long note" pad. A key plays at once with the velocity of the slider (20 to 127).
   While the child holds the pad, the slider changes the expression (CC11) of the note at once.
@@ -1540,8 +1752,11 @@ the home chord (C, "דו"), F ("פה"), G ("סול"), and A minor ("לה"), each
 note, its color, and its name. The song is "Ode to Joy" (Beethoven, 1824, public domain), with a
 chord for each bar.
 
-- **Hear it.** Three demonstrations:
+- **Hear it.** Four demonstrations:
   - One and together: one note, then a chord.
+  - The drone (`drone`, `drone_tune`): do and sol together (a bordun) on the cello, then a
+    pentatonic tune with the instrument of the child over the drone. Reason: in Orff teaching,
+    the bordun is the first harmony, before the chords.
   - Happy and sad: a major chord (a sun), then the minor chord on the same root (a cloud). Only
     one note changes.
   - A bass under the tune: the first 4 bars of the song alone (a bird), then with the chords and
@@ -1579,10 +1794,13 @@ same shape is the same phrase. A plan in the data is a text of letters, for exam
 game gives a random different phrase to each letter. The phrases play with the instrument of the
 child on channel 1.
 
-- **Hear it.** Three demonstrations:
+- **Hear it.** Four demonstrations:
   - Same and new: a phrase, the same phrase again, then a new phrase. Each shape lights up when
     its phrase plays.
   - The sandwich: a phrase, a new phrase, then the first phrase again (ABA).
+  - The rondo (`rondo`): circle, square, circle, triangle, circle (ABACA). The first phrase
+    comes home again and again. Reason: the Israeli curriculum for grades 1 and 2 names AB, ABA,
+    and the rondo.
   - Question and answer: a phrase that ends up in the air (a "?"), then a phrase that ends at the
     home note (a house).
 - **Play with it: the form blocks.** A palette of the 4 shapes and a row of 6 places. A tap on a
@@ -1593,7 +1811,8 @@ child on channel 1.
     40% are the same. The other phrase is another phrase at step 0, then the same phrase with 2
     changed notes, then with 1 changed note.
   - "Which plan?" (L1, `which_form`): some phrases play. The child selects the row of shapes of
-    the plan. The ladder: AB or AA, then AAB, ABA, or ABB, then AABA, ABAB, or ABBA.
+    the plan. The ladder: AB or AA, then AAB, ABA, or ABB, then AABA, ABAB, or ABBA, then
+    ABACA (the rondo), ABABA, or ABCBA.
   - "Question or answer?" (L1, `question_answer`): one phrase. The child answers "a question"
     (it ends up in the air) or "an answer" (it ends at the home note). The last note gets
     shorter: 6, 4, then 2 eighths.
@@ -1727,7 +1946,7 @@ same parts:
 | M2 | Voice | Done, except the test on the Tab A9+ (pending). `core/tts` over `flutter_tts`, first-run voice check on both platforms, Hebrew number words, geresh fix, speech of math expressions. Carmit speaks on macOS. |
 | M3 | Curriculum and puzzle logic | Done. Skill and level loader with validation (`lib/core/curriculum/`), 8 skills and 6 levels in `curriculum/`, cross-math generator (mixed `+` and `−`, grid shapes `l2`, `u3`, `grid4`, `grid6`) and solver, unit tests (one solution, skill rules). No UI. |
 | M4 | Cross-math UI | Done, except the test on the Tab A9+ (pending). Grid, `MathExpression`, number pad, keyboard, check at each cell, voice reading, hints, the feedback table of 5.8 (the sounds are placeholders until M6; the sticker, break, and tutor rows come with M5, M6, and M8), the next grid with a minimal level rule, game events to the log. After the first try by the user: crossword grids with 10–15 equations and the maximal removal of numbers, the check without "OK", and full screen. |
-| M5 | Profiles and settings | In progress. Done: one star for each correct cell with the star flight to the counter, the stored progress of each profile (level, stars, statistics of each skill, grid results; versioned JSON), the rules-based adaptation (section 7.2, thresholds in `curriculum/adaptation.yaml`), level 0 for a new profile, resume at the saved level, a progress view with a reset in the settings, real child profiles (section 6: name, gender, grade, random ID, first-run screen, profile list, profile switcher, greeting by name, migration of the stub progress), and the star count on the home screen. The parent gate was removed (it did not work well on a Mac); a gate is a later option. To do: the other settings, the soft time limit (default 20 minutes). |
+| M5 | Profiles and settings | In progress. Done: one star for each correct cell with the star flight to the counter, the stored progress of each profile (level, stars, statistics of each skill, grid results; versioned JSON), the rules-based adaptation (section 7.2, thresholds in `curriculum/adaptation.yaml`), level 0 for a new profile, resume at the saved level, a progress view with a reset in the settings, real child profiles (section 6: name, gender, grade, random ID, first-run screen, profile list, profile switcher, greeting by name, migration of the stub progress), and the star count on the home screen. The parent gate was removed (it did not work well on a Mac); a gate is a later option. Also done: the soft time limit (section 7.4: the session length for each profile, default 20 minutes from `curriculum/time_limit.yaml`, the play time in all the games, the break screen, the events, profile format 2), the voice volume and speed (5.11), and the level choice of the parent. Later: the skills on or off, the hint setting, the no-reading mode, the music and effect volumes (M6), the theme (M6), the tutor (M8), and the test on the Tab A9+. |
 | M6 | Theme and audio | Style guide and asset pipeline (phase 1), felt unicorn theme with colors and textures only (AI images with FLUX.1 [schnell], reviewed, recorded in `LICENSES.md`), music, "waiting" song, sound effects, ducking. |
 | M7 | Family test 1 | Test with the child on the Mac and the tablet, with the rules only. Fix problems. |
 | M8 | Hub and tutor | Hub service, mDNS discovery, pairing, WebSocket. `tools/tutor_mcp/` with the MCP tools, the event stream, and the event gate. Guidelines v1 (Claude draft, user review). Tutor bridge, handover with the 30-second wait and the "waiting" song, decision validator, tutor log. Progress backup on the hub. |
@@ -1735,7 +1954,8 @@ same parts:
 | M5b | Star store and characters | Done. 7 character sprites from colored public-domain line art (section 9.7), the star store with the catalog as data (section 5.12), the balance (earned minus spent) and the owned items in the progress (format 3), the peeking character (section 5.13). |
 | ML1 | Music lab, phase 1 | Done, except the test on the Tab A9+ (pending). Section 13.2: the music lab entry on the home screen, the menu with the learning graph (data and engine), the instrument library and the two-step picker, `core/midi` with `flutter_midi_pro` and the FluidR3 GM subset, the pitch staircase with the giant leap, "Higher or lower?" with its adaptation, the music data in the progress (format 4). Open: family pictures, the sound on the tablet. |
 | ML2 | Music lab, phase 2 | Done, except the family pictures and the test on the Tab A9+. The pitch module complete (13.2.5): "Hear it", the four other tasks, the task list, mastery, the `music_attempt` events, and stars. |
-| ML3 | Music lab, phases 3 to 5 | Done: Rhythm, Timbre, Dynamics, Melody, Harmony, Form, the capstone, and the tutor events (13.2.10 to 13.2.18). Pending: the tests on the Tab A9+ (the sound, the latency, the tap timing, and CC11). |
+| ML3 | Music lab, phases 3 to 5 | Done: Rhythm, Timbre, Dynamics, Melody, Harmony, Form, the capstone, and the tutor events (13.2.10 to 13.2.18). Done (2026-12-14): the activities like real music teaching (`docs/pedagogy/music_teaching.md`): sol and mi with the body, "Find my note" in the Kodály order with the note names, 20 tunes with rhythm and composer in "Play it back", move to the beat, the rhythm syllables, the animal orchestra, the Haydn surprise with piano and forte, the drone, and the rondo. Pending: the tests on the Tab A9+ (the sound, the latency, the tap timing, and CC11). |
+| M5c | Smooth levels with × and : | Done, except the test on the Tab A9+. 12 levels in the research order (`docs/pedagogy/arithmetic_progression.md`): + and − to 10, to 20, through ten, tens and units, 2-digit with and without carry, × by 2, 5, 10, the table to 5 with :, the full table, + and − to 1,000, × and : with whole tens, 2-digit × and : 1-digit. The smooth position and the level mix (section 7.2, values in `curriculum/adaptation.yaml` version 2), equations of mixed levels in one grid, `×` and `:` in the skill data, the generator, the solver, the screen, and the voice, equal-jump hints for `×` and `:` (hints.md, 5.9), progress format 5 with the migration of the old levels, the position and the mix in the parent view. |
 | Later | Theme phase 2 | Characters and animation layers from the AI tool. |
 
 ## 16. Open questions

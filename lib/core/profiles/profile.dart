@@ -28,6 +28,7 @@ class ChildProfile {
     required this.gender,
     this.name = '',
     this.grade = defaultGrade,
+    this.sessionMinutes,
   });
 
   /// The grade of a new profile.
@@ -40,6 +41,9 @@ class ChildProfile {
   /// The maximum length of the name.
   static const int maxNameLength = 20;
 
+  /// The longest session length that a stored profile can have, in minutes.
+  static const int maxSessionMinutes = 600;
+
   /// A random ID, for example `p_3f9a0c2b71de`. The progress storage uses it
   /// as the key. Never send the name of the child to a different system.
   final String id;
@@ -51,6 +55,10 @@ class ChildProfile {
 
   /// The school grade (1 to 6).
   final int grade;
+
+  /// The session length of the soft time limit, in minutes (brief, section
+  /// 7.4). 0 is "no limit". Null: the default of `curriculum/time_limit.yaml`.
+  final int? sessionMinutes;
 
   /// The profile of a widget with no [ProfileScope] (for example, a widget
   /// test of one widget). The app always has a scope with a real profile.
@@ -65,13 +73,24 @@ class ChildProfile {
         name: name ?? this.name,
         gender: gender ?? this.gender,
         grade: grade ?? this.grade,
+        sessionMinutes: sessionMinutes,
       );
+
+  /// A copy with the session length [minutes]. Null gives the default.
+  ChildProfile withSessionMinutes(int? minutes) => ChildProfile(
+    id: id,
+    name: name,
+    gender: gender,
+    grade: grade,
+    sessionMinutes: minutes,
+  );
 
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'gender': gender.name,
     'grade': grade,
+    if (sessionMinutes != null) 'session_minutes': sessionMinutes,
   };
 
   /// Reads the stored format. Throws a [FormatException] if the data is not
@@ -81,6 +100,7 @@ class ChildProfile {
     final name = json['name'];
     final gender = Gender.fromName(json['gender']);
     final grade = json['grade'];
+    final minutes = json['session_minutes'];
     if (id is! String || id.isEmpty) {
       throw const FormatException('a profile must have an ID');
     }
@@ -89,7 +109,17 @@ class ChildProfile {
     if (grade is! int || grade < minGrade || grade > maxGrade) {
       throw const FormatException('the grade is not valid');
     }
-    return ChildProfile(id: id, name: name, gender: gender, grade: grade);
+    if (minutes != null &&
+        (minutes is! int || minutes < 0 || minutes > maxSessionMinutes)) {
+      throw const FormatException('the session length is not valid');
+    }
+    return ChildProfile(
+      id: id,
+      name: name,
+      gender: gender,
+      grade: grade,
+      sessionMinutes: minutes as int?,
+    );
   }
 
   @override
@@ -98,10 +128,11 @@ class ChildProfile {
       other.id == id &&
       other.name == name &&
       other.gender == gender &&
-      other.grade == grade;
+      other.grade == grade &&
+      other.sessionMinutes == sessionMinutes;
 
   @override
-  int get hashCode => Object.hash(id, name, gender, grade);
+  int get hashCode => Object.hash(id, name, gender, grade, sessionMinutes);
 
   @override
   String toString() => 'ChildProfile($id, $gender, grade $grade)';

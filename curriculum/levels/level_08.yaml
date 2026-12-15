@@ -1,0 +1,17 @@
+# A level (brief, sections 4.3 and 7.2). lib/core/curriculum/ loads and validates this file.
+# The cross_math section is for game 1. lib/games/cross_math/ reads it.
+# The order of the levels comes from docs/pedagogy/arithmetic_progression.md.
+id: level_08
+name_he: "לוח הכפל המלא וחילוק"
+step: 8                  # the order of the levels: 0, 1, 2, ... with no gap
+grades: [2, 3]
+skills:                   # the skill of each equation of this level comes from this list, by weight
+  - {id: mul_table_10, weight: 3}
+  - {id: div_table_10, weight: 3}
+  - {id: add_2d_carry, weight: 1}
+  - {id: sub_2d_borrow, weight: 1}
+cross_math:
+  # The number of equations in one grid. The game makes a new crossword
+  # layout for each grid, and removes as many numbers as it can.
+  equations: {min: 12, max: 14}
+  hints: on_request             # always | on_request

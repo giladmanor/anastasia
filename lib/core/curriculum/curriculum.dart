@@ -64,6 +64,21 @@ class Curriculum {
     orElse: () => levels.first,
   );
 
+  /// The step of the last level: the highest position of a child.
+  int get maxStep => levels.last.step;
+
+  /// The level at [step], clamped to the ends of the list.
+  Level levelAtStep(int step) => levels[step.clamp(0, levels.length - 1)];
+
+  /// The level that has [legacyId] in its `legacy_ids` (a level ID of an
+  /// older curriculum), or null.
+  Level? levelForLegacyId(String legacyId) {
+    for (final level in levels) {
+      if (level.legacyIds.contains(legacyId)) return level;
+    }
+    return null;
+  }
+
   /// Returns the level one step up or down from [current], or [current] at
   /// the two ends of the list.
   Level neighbour(Level current, int direction) {
@@ -187,13 +202,66 @@ Skill _parseSkill(_Reader r, String text) {
   final operation = Operation.parse(r.string(map, 'operation'));
 
   final operands = r.submap(map, 'operands');
+  final ranges = operands.containsKey('digits')
+      ? _digitRanges(r, id, operands)
+      : [_range(r, id, operands, 'first'), _range(r, id, operands, 'second')];
+
+  final resultRange = _range(r, id, map, 'result');
+
+  // Subtraction can use "borrow" for the carry rule. Multiplication and
+  // division have no carry rule.
+  final hasCarry = map.containsKey('carry');
+  final hasBorrow = map.containsKey('borrow');
+  if (hasCarry && hasBorrow) {
+    throw FormatException('skill $id: use "carry" or "borrow", not the two');
+  }
+  if (hasBorrow && operation != Operation.sub) {
+    throw FormatException('skill $id: "borrow" is for subtraction only');
+  }
+  final CarryRule carry;
+  if (operation.additive) {
+    carry = CarryRule.parse(r.string(map, hasBorrow ? 'borrow' : 'carry'));
+  } else {
+    if (hasCarry) {
+      throw FormatException('skill $id: "carry" is for "add" and "sub" only');
+    }
+    carry = CarryRule.allowed;
+  }
+
+  final factors = map.containsKey('factors')
+      ? r.intList(map, 'factors')
+      : const <int>[];
+  if (factors.isNotEmpty && operation.additive) {
+    throw FormatException('skill $id: "factors" is for "mul" and "div" only');
+  }
+
+  return Skill(
+    id: id,
+    nameHe: r.string(map, 'name_he'),
+    operation: operation,
+    operands: ranges,
+    result: resultRange,
+    carry: carry,
+    grades: r.intList(map, 'grades'),
+    prerequisites: r.stringList(map, 'prerequisites'),
+    difficulty: r.integer(map, 'difficulty'),
+    factors: factors,
+  );
+}
+
+// The old form of the operands: the digits of each operand, and optional
+// limits for the two operands.
+List<NumberRange> _digitRanges(
+  _Reader r,
+  String id,
+  Map<Object?, Object?> operands,
+) {
   final digits = r.intList(operands, 'digits');
   if (digits.length != 2 || digits.any((d) => d < 1 || d > 3)) {
     throw FormatException(
       'skill $id: "operands.digits" must be two numbers from 1 to 3',
     );
   }
-  // Optional limits for the two operands.
   final limit = NumberRange(
     operands['min'] is int ? operands['min'] as int : 0,
     operands['max'] is int ? operands['max'] as int : maxCellValue,
@@ -209,35 +277,23 @@ Skill _parseSkill(_Reader r, String text) {
     }
     ranges.add(range);
   }
+  return ranges;
+}
 
-  final result = r.submap(map, 'result');
-  final resultRange = NumberRange(
-    r.integer(result, 'min'),
-    r.integer(result, 'max'),
-  );
-
-  // Subtraction can use "borrow" for the carry rule.
-  final hasCarry = map.containsKey('carry');
-  final hasBorrow = map.containsKey('borrow');
-  if (hasCarry && hasBorrow) {
-    throw FormatException('skill $id: use "carry" or "borrow", not the two');
+// One range in the new form: `first: {min: 0, max: 10}`, with an optional
+// `step` (for example 10 for the whole tens).
+NumberRange _range(
+  _Reader r,
+  String id,
+  Map<Object?, Object?> operands,
+  String key,
+) {
+  final map = r.submap(operands, key);
+  final step = map.containsKey('step') ? r.integer(map, 'step') : 1;
+  if (step < 1) {
+    throw FormatException('skill $id: "$key.step" must be 1 or more');
   }
-  if (hasBorrow && operation != Operation.sub) {
-    throw FormatException('skill $id: "borrow" is for subtraction only');
-  }
-  final carry = CarryRule.parse(r.string(map, hasBorrow ? 'borrow' : 'carry'));
-
-  return Skill(
-    id: id,
-    nameHe: r.string(map, 'name_he'),
-    operation: operation,
-    operands: ranges,
-    result: resultRange,
-    carry: carry,
-    grades: r.intList(map, 'grades'),
-    prerequisites: r.stringList(map, 'prerequisites'),
-    difficulty: r.integer(map, 'difficulty'),
-  );
+  return NumberRange(r.integer(map, 'min'), r.integer(map, 'max'), step: step);
 }
 
 Level _parseLevel(_Reader r, String text) {
@@ -250,7 +306,7 @@ Level _parseLevel(_Reader r, String text) {
     }
     skills.add(LevelSkill(r.string(entry, 'id'), r.integer(entry, 'weight')));
   }
-  const known = {'id', 'name_he', 'step', 'grades', 'skills'};
+  const known = {'id', 'name_he', 'step', 'grades', 'skills', 'legacy_ids'};
   final games = <String, Map<String, Object?>>{};
   for (final key in map.keys) {
     if (known.contains(key)) continue;
@@ -267,6 +323,9 @@ Level _parseLevel(_Reader r, String text) {
     grades: r.intList(map, 'grades'),
     skills: skills,
     gameSettings: games,
+    legacyIds: map.containsKey('legacy_ids')
+        ? r.stringList(map, 'legacy_ids')
+        : const [],
   );
 }
 
@@ -290,6 +349,22 @@ void _validateSkills(Map<String, Skill> skills, List<String> errors) {
     }
     if (skill.result.min > skill.result.max) {
       errors.add('$where: "result.min" is more than "result.max"');
+    }
+    for (final range in skill.operands) {
+      if (range.min < 0 || range.max > maxCellValue || range.min > range.max) {
+        errors.add(
+          '$where: an operand range must be from 0 to $maxCellValue, with '
+          '"min" not more than "max"',
+        );
+      }
+    }
+    if (skill.operation == Operation.div && skill.operands[1].min < 1) {
+      errors.add('$where: the divisor must be 1 or more (no division by 0)');
+    }
+    if (skill.factors.any(
+      (f) => f < (skill.operation == Operation.div ? 1 : 0) || f > maxCellValue,
+    )) {
+      errors.add('$where: each factor must be from 1 to $maxCellValue');
     }
     if (skill.difficulty < 1 || skill.difficulty > 5) {
       errors.add('$where: the difficulty must be from 1 to 5');
@@ -331,6 +406,23 @@ void _validateLevels(
   List<String> errors,
 ) {
   if (levels.isEmpty) errors.add('the curriculum has no levels');
+  // The position of the child (brief, section 7.2) counts the levels, so
+  // the steps must be 0, 1, 2, ... with no gap.
+  final sortedSteps = [for (final level in levels) level.step]..sort();
+  for (var i = 0; i < sortedSteps.length; i++) {
+    if (sortedSteps[i] != i && sortedSteps.toSet().length == levels.length) {
+      errors.add('the level steps must be 0, 1, 2, ... with no gap');
+      break;
+    }
+  }
+  final legacy = <String>{};
+  for (final level in levels) {
+    for (final id in level.legacyIds) {
+      if (!legacy.add(id)) {
+        errors.add('level ${level.id}: the legacy ID "$id" is not unique');
+      }
+    }
+  }
   final ids = <String>{};
   final steps = <int>{};
   for (final level in levels) {

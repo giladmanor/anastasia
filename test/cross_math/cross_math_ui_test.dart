@@ -1,3 +1,5 @@
+import 'package:anastasia/core/progress/profile_progress.dart';
+import 'package:anastasia/core/adapt/adaptation_rules.dart';
 import 'package:anastasia/core/audio/sound_effects.dart';
 import 'package:anastasia/core/events/game_events.dart';
 import 'package:anastasia/core/profiles/profile.dart';
@@ -235,26 +237,114 @@ void main() {
     expect(game.tts.spoken.last, 'הנה תשבץ חדש. מלאי את המספרים החסרים.');
   });
 
-  testWidgets('Two perfect grids move the child one level up', (tester) async {
+  testWidgets('Perfect grids move the position up, then the next level '
+      'comes', (tester) async {
     final game = TestGame('level_01', 3);
     await game.start(tester);
     final generator = PuzzleGenerator(curriculum);
-    final grids = <String>[];
-    for (var grid = 0; grid < 2; grid++) {
-      final id = game.eventsOf(GameEventType.gridStart).last.data['grid']!;
-      grids.add(id as String);
-      final seed = int.parse(id.split('-').last);
-      final puzzle = generator.generate(curriculum.level('level_01'), seed);
+    final rules = AdaptationRules(adaptation);
+    final positions = <double>[];
+    for (var grid = 0; grid < 6; grid++) {
+      final start = game.eventsOf(GameEventType.gridStart).last.data;
+      if (start['level'] == 'level_02') break;
+      final position = (start['position']! as num).toDouble();
+      positions.add(position);
+      final seed = int.parse((start['grid']! as String).split('-').last);
+      final level = AdaptationRules.levelAt(curriculum, position);
+      final puzzle = generator.generate(
+        level,
+        seed,
+        mix: rules.mixAt(
+          curriculum,
+          position,
+          ProfileProgress(profileId: 'p1'),
+        ),
+      );
+      expect(
+        puzzle.equations.map((e) => e.levelId),
+        start['levels'],
+        reason: 'the test makes the same puzzle as the game',
+      );
       for (final step in solvePuzzle(puzzle).steps) {
         await game.enter(tester, step.cell, step.value);
       }
+      final change = game.eventsOf(GameEventType.levelChange).last.data;
+      expect(change['move'], 'up');
+      expect(change['source'], 'rules');
+      expect(change['to'] as num, greaterThan(position));
       await tester.tap(find.byKey(const Key('nextGridButton')));
       await tester.pumpAndSettle();
+    }
+    expect(positions.length, inInclusiveRange(1, 4));
+    for (var i = 1; i < positions.length; i++) {
+      expect(positions[i], greaterThan(positions[i - 1]));
     }
     final start = game.eventsOf(GameEventType.gridStart).last;
     expect(start.data['level'], 'level_02');
     expect(game.tts.spoken.last, startsWith('כל הכבוד! עולים שלב.'));
-    expect(game.eventsOf(GameEventType.gridComplete).last.data['next'], 'up');
+    final stored = await game.repository.load('p1');
+    expect(stored.position, greaterThanOrEqualTo(2));
+    expect(stored.levelId, 'level_02');
+  });
+
+  testWidgets('A grid with × and : shows the signs and reads them', (
+    tester,
+  ) async {
+    final game = TestGame('level_08', 4);
+    await game.start(tester);
+    final ops = {for (final e in game.puzzle.equations) e.operation};
+    expect(ops, containsAll([Operation.mul, Operation.div]));
+    for (final e in game.puzzle.equations) {
+      final sign = find.byKey(Key('sign_${e.line.id}_0'));
+      expect(
+        find.descendant(of: sign, matching: find.text(e.operation.sign)),
+        findsOneWidget,
+      );
+    }
+    // The speaker of a division reads "חלקי".
+    final division = game.puzzle.equations.firstWhere(
+      (e) => e.operation == Operation.div,
+    );
+    await tester.tap(find.byKey(Key('sign_${division.line.id}_0')));
+    await tester.pumpAndSettle();
+    expect(game.tts.spoken.last, contains('חלקי'));
+    final product = game.puzzle.equations.firstWhere(
+      (e) => e.operation == Operation.mul,
+    );
+    await tester.tap(find.byKey(Key('sign_${product.line.id}_0')));
+    await tester.pumpAndSettle();
+    expect(game.tts.spoken.last, contains('כפול'));
+    // The child solves the grid; each answer counts for its level.
+    for (final cell in game.solveOrder) {
+      await game.enter(tester, cell, game.puzzle.solution[cell]!);
+    }
+    expect(find.byKey(const Key('nextGridButton')), findsOneWidget);
+    final stored = await game.repository.load('p1');
+    expect(stored.levelStats.keys, contains('level_08'));
+    expect(
+      stored.levelStats.values.fold(0, (sum, s) => sum + s.answers),
+      game.puzzle.blanks.length,
+    );
+  });
+
+  testWidgets('A hint for × shows equal jumps', (tester) async {
+    final game = TestGame('level_08', 4);
+    await game.start(tester);
+    // Fill the cells until the solver step of a × or : equation is next.
+    for (final step in solvePuzzle(game.puzzle).steps) {
+      if (step.equation.operation == Operation.mul ||
+          step.equation.operation == Operation.div) {
+        await tester.tap(find.byKey(Key('cell_${step.cell.id}')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('hintButton')));
+        await tester.pumpAndSettle();
+        final hint = game.eventsOf(GameEventType.hintUsed).last.data;
+        expect(hint['method'], anyOf('skipCount', 'countJumps'));
+        return;
+      }
+      await game.enter(tester, step.cell, step.value);
+    }
+    fail('no × or : equation');
   });
 
   testWidgets('A streak of three gets a special line', (tester) async {

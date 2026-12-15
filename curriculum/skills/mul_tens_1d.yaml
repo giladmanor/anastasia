@@ -1,0 +1,12 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# A whole ten times a 1-digit number: 30 × 4 = 120.
+id: mul_tens_1d
+name_he: "כפל עשרות שלמות בחד-ספרתי"
+operation: mul            # add | sub | mul | div
+operands:
+  first: {min: 10, max: 90, step: 10}
+  second: {min: 2, max: 9}
+result: {min: 20, max: 810, step: 10}
+grades: [3]
+prerequisites: [mul_table_10]
+difficulty: 3             # 1..5

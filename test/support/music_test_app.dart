@@ -6,6 +6,8 @@ import 'package:anastasia/core/debug/debug_labels_store.dart';
 import 'package:anastasia/core/events/game_events.dart';
 import 'package:anastasia/core/midi/latency_store.dart';
 import 'package:anastasia/core/midi/music_clock.dart';
+import 'package:anastasia/core/play_time/play_time_store.dart';
+import 'package:anastasia/core/play_time/time_limit_config.dart';
 import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/store/store_scope.dart';
@@ -51,6 +53,11 @@ class MusicTestApp {
   /// The data of the music lab. A test can change it before [pump].
   MusicLabData data = musicData;
 
+  /// The play time of the soft time limit. A test can set it before [pump].
+  PlayTimeStore playTimeStore = MemoryPlayTimeStore();
+  TimeLimitConfig? timeLimitConfig;
+  DateTime Function()? playTimeClock;
+
   /// The `music_attempt` events.
   List<Map<String, Object?>> get attempts => [
     for (final e in events)
@@ -84,6 +91,9 @@ class MusicTestApp {
           progressRepository: repository,
           profileRepository: profilesOf(),
           storeData: StoreData.of(loadStoreCatalogFiles()),
+          playTimeStore: playTimeStore,
+          timeLimitConfig: timeLimitConfig,
+          playTimeClock: playTimeClock,
         ),
       ),
     );

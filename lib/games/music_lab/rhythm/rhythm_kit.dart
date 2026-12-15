@@ -161,9 +161,14 @@ class PatternBlocks extends StatelessWidget {
     this.color = const Color(0xFFF4A3A8),
     this.eighthWidth = 56,
     this.height = 64,
+    this.syllables,
   });
 
   final RhythmPattern pattern;
+
+  /// The Kodály syllables (ta, ti). If not null, each block shows the
+  /// syllable of its note.
+  final RhythmSyllables? syllables;
 
   /// The block that sounds now, or null.
   final int? active;
@@ -173,6 +178,28 @@ class PatternBlocks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final names = syllables?.of(pattern);
+    final style = TextStyle(
+      fontSize: (height * 0.36).clamp(12.0, 40.0),
+      fontWeight: FontWeight.w800,
+      color: const Color(0xFF3B2232),
+    );
+    Widget? label(int i) => names == null
+        ? null
+        : Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  names[i],
+                  key: Key('syllable_$i'),
+                  style: style,
+                  textDirection: TextDirection.rtl,
+                ),
+              ),
+            ),
+          );
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Row(
@@ -191,7 +218,7 @@ class PatternBlocks extends StatelessWidget {
                             : color,
                         elevation: i == active ? 4 : 1.5,
                         borderRadius: BorderRadius.circular(14),
-                        child: const SizedBox.expand(),
+                        child: label(i) ?? const SizedBox.expand(),
                       )
                     : DecoratedBox(
                         decoration: BoxDecoration(
@@ -201,6 +228,7 @@ class PatternBlocks extends StatelessWidget {
                             width: 2,
                           ),
                         ),
+                        child: label(i),
                       ),
               ),
             ),

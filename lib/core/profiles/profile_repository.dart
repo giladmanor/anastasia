@@ -11,7 +11,14 @@ class ProfileBook {
 
   /// The version of the stored format. Increase it when the format changes,
   /// and add a migration to [ProfileBook.fromJson].
-  static const int formatVersion = 1;
+  ///
+  /// Version 2 added `session_minutes` (the soft time limit) to a profile. A
+  /// version 1 record has no session length, so the profile gets the default
+  /// of the data.
+  static const int formatVersion = 2;
+
+  /// The older versions that [ProfileBook.fromJson] can read.
+  static const List<int> readableVersions = [1, 2];
 
   static const ProfileBook empty = ProfileBook();
 
@@ -50,7 +57,7 @@ class ProfileBook {
   /// version that this app does not know.
   factory ProfileBook.fromJson(Map<String, Object?> json) {
     final format = json['format'];
-    if (format != formatVersion) {
+    if (!readableVersions.contains(format)) {
       throw FormatException('unknown profile format "$format"');
     }
     final list = json['profiles'];

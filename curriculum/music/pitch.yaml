@@ -17,6 +17,11 @@ staircase:
   default_beats: 8
   # The tempo of the sequence, in beats for each minute.
   sequence_bpm: 100
+  # The Hebrew name of the note of each step. Israeli music classes use the
+  # fixed do names (C is "דו"). The staircase is in C major, so the names
+  # are also the Kodály names of the steps (do, re, mi, ...). The voice
+  # speaks them, and "Find my note" shows them.
+  names: [דו, רה, מי, פה, סול, לה, סי, דו]
 
 # "Show it": "Higher or lower?".
 higher_lower:
@@ -64,6 +69,16 @@ hear_it:
   # The song of the bear (the lowest octave of the instrument) and of the
   # bird (the highest octave).
   song: [60, 64, 67, 64, 60]
+  # "Sol and mi": the first notes of the Kodály order. Children sing the
+  # falling minor third (sol, mi) in calls and chants. The voice asks the
+  # child to move the body with the notes (Dalcroze): hands on the head for
+  # sol, hands on the shoulders for mi. Then a short chant with sol, mi,
+  # and la ("sol sol mi, sol sol mi, sol mi la sol mi") plays in the
+  # elevator. Each note is a note of "elevator".
+  sol_mi:
+    high: 67
+    low: 64
+    chant: [67, 67, 64, 67, 67, 64, 67, 64, 69, 67, 64]
 
 # The other "Show it" tasks.
 tasks:
@@ -76,9 +91,16 @@ tasks:
   contour_steps: [5, 3, 2]
   note_ms: 600
   gap_ms: 150
-  # "Find my note" (level 2): the number of steps that the child can select,
-  # from the easiest to the hardest.
-  find_choices: [3, 5, 8]
+  # "Find my note" (level 2): the steps that the child can select (0 is the
+  # lowest step, C), from the easiest to the hardest. The order is the
+  # Kodály order of the notes: sol and mi, then la, then do, then the
+  # pentatonic scale (do re mi sol la), then all the steps.
+  find_steps:
+    - [2, 4]                     # mi, sol
+    - [2, 4, 5]                  # mi, sol, la
+    - [0, 2, 4, 5]               # do, mi, sol, la
+    - [0, 1, 2, 4, 5]            # do, re, mi, sol, la (pentatonic)
+    - [0, 1, 2, 3, 4, 5, 6, 7]   # the full scale
   # "Same tune?" (level 2): the game plays a short tune two times. The
   # second time, one note can change. The child answers "same" or
   # "different". The steps go from the easiest to the hardest: the number of
@@ -99,44 +121,325 @@ tasks:
     # game moves all the notes by octaves into the range of the instrument.
     fields: [60, 62, 64, 65, 67, 69, 71, 72]
     # The number of notes to play back, from the easiest to the hardest.
-    lengths: [3, 4, 5, 6, 7, 8]
+    lengths: [3, 4, 5, 6, 7, 8, 10, 12]
     # The length goes one step up after this number of correct tunes in a
     # row, and one step down after this number of misses in a row.
     step_up_after: 2
     step_down_after: 2
+    # A tune with no "rhythm": each note sounds for "note_ms", then a
+    # silence of "gap_ms" comes.
     note_ms: 450
     gap_ms: 120
-    # Only tunes in the public domain. Each tune gives its source and the
-    # reason. There is no Hebrew song yet: we did not confirm the public
-    # domain status of a Hebrew children's song.
+    # A tune with a "rhythm": the length of a sixteenth note.
+    sixteenth_ms: 130
+    # The tunes. Only melodies in the public domain: folk tunes, and themes
+    # of composers who died more than 100 years ago. Only the melody notes,
+    # written again for this game (no arrangement, no recording).
+    #
+    # - name: the Hebrew name. The voice speaks it after a correct answer.
+    # - title, composer, year: the original piece. composer_name is the
+    #   Hebrew name of the composer (the voice speaks it). A folk tune has
+    #   the composer "traditional" and no composer_name.
+    # - notes: the melody, moved into C major (or A minor) and into the
+    #   fields (C4 to C5). Each note is one of "fields", so a melody with a
+    #   sharp or a flat (for example "Für Elise") cannot be in the game.
+    #   The intervals are the intervals of the original melody.
+    # - rhythm: the length of each note in sixteenth notes (4 is a quarter
+    #   note). A rest adds its length to the note before it.
+    # - step: the first step of "lengths" that can ask for the tune. A tune
+    #   with big leaps or a wide range comes later. The game asks for a
+    #   tune only if it has as many notes as the step needs.
     tunes:
       - id: twinkle
         name: כוכב קטן
+        title: "Ah! vous dirai-je, maman"
+        composer: traditional
+        year: 1761
+        step: 0
         notes: [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60]
+        rhythm: [4, 4, 4, 4, 4, 4, 8, 4, 4, 4, 4, 4, 4, 8]
         source: >-
           "Ah! vous dirai-je, maman", a French melody printed in 1761. The
           English words "Twinkle, Twinkle, Little Star" are by Jane Taylor
-          (1806).
+          (1806). Mozart wrote 12 variations on it (K. 265, about 1781).
         public_domain: The melody is from the 18th century. No copyright.
       - id: frere_jacques
         name: אחינו יעקב
+        title: Frère Jacques
+        composer: traditional
+        year: 1780
+        step: 0
         notes: [60, 62, 64, 60, 60, 62, 64, 60, 64, 65, 67, 64, 65, 67]
+        rhythm: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 4, 4, 8]
         source: >-
           "Frère Jacques", a traditional French round. The first printed
           copy is from about 1780.
         public_domain: A traditional melody from the 18th century.
       - id: ode_to_joy
         name: האודה לשמחה
+        title: Symphony No. 9, last movement, "Ode to Joy"
+        composer: Ludwig van Beethoven
+        composer_name: בטהובן
+        year: 1824
+        step: 0
         notes: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62]
+        rhythm: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 6, 2, 8]
         source: >-
           "Ode to Joy", the theme of the last part of the 9th symphony of
           Ludwig van Beethoven (1824).
         public_domain: Beethoven died in 1827. No copyright.
       - id: mary_lamb
         name: הכבשה של מרי
+        title: Mary Had a Little Lamb
+        composer: traditional
+        year: 1830
+        step: 0
         notes: [64, 62, 60, 62, 64, 64, 64, 62, 62, 62, 64, 67, 67]
+        rhythm: [4, 4, 4, 4, 4, 4, 8, 4, 4, 8, 4, 4, 8]
         source: >-
           "Mary Had a Little Lamb". The words are by Sarah Josepha Hale
           (1830). The melody is a traditional American tune of the 19th
           century.
         public_domain: A melody from the 19th century. No copyright.
+      - id: beethoven_fifth
+        name: הסימפוניה החמישית
+        title: Symphony No. 5 in C minor, Op. 67, first movement
+        composer: Ludwig van Beethoven
+        composer_name: בטהובן
+        year: 1808
+        step: 0
+        # Original (C minor): G G G E-flat, F F F D. Here: A A A F, G G G E
+        # (the same intervals: a major third, then a minor third, one step
+        # lower).
+        notes: [69, 69, 69, 65, 67, 67, 67, 64]
+        rhythm: [2, 2, 2, 8, 2, 2, 2, 8]
+        source: >-
+          The four-note motif of the opening of the 5th symphony of Ludwig
+          van Beethoven, first performed in Vienna in 1808.
+        public_domain: Beethoven died in 1827. No copyright.
+      - id: haydn_surprise
+        name: סימפוניית ההפתעה
+        title: Symphony No. 94 in G major, "Surprise", second movement
+        composer: Joseph Haydn
+        composer_name: הַיידן
+        year: 1791
+        step: 0
+        # Original (C major): C C E E G G E. Only the start: the next notes
+        # go below the fields.
+        notes: [60, 60, 64, 64, 67, 67, 64]
+        rhythm: [2, 2, 2, 2, 2, 2, 4]
+        source: >-
+          The theme of the slow movement of the "Surprise" symphony (No. 94)
+          of Joseph Haydn, first performed in London in 1792 (written in
+          1791). A sudden loud chord comes after the soft theme.
+        public_domain: Haydn died in 1809. No copyright.
+      - id: brahms_lullaby
+        name: שיר ערש
+        title: Wiegenlied ("Guten Abend, gut' Nacht"), Op. 49 No. 4
+        composer: Johannes Brahms
+        composer_name: בְּרָאמְס
+        year: 1868
+        step: 1
+        # Original in E-flat. Here in C: E E G, E E G, E G C B A A G.
+        notes: [64, 64, 67, 64, 64, 67, 64, 67, 72, 71, 69, 69, 67]
+        rhythm: [2, 2, 8, 2, 2, 8, 2, 2, 4, 6, 2, 4, 8]
+        source: >-
+          The "Lullaby" (Wiegenlied) of Johannes Brahms, Op. 49 No. 4,
+          printed in 1868.
+        public_domain: Brahms died in 1897. No copyright.
+      - id: mountain_king
+        name: בהיכל מלך ההרים
+        title: Peer Gynt, "In the Hall of the Mountain King"
+        composer: Edvard Grieg
+        composer_name: גְּרִיג
+        year: 1875
+        step: 1
+        # Original (B minor): B C-sharp D E F-sharp D F-sharp. Here: D E F G
+        # A F A (the same steps). The next notes have a sharp, so the tune
+        # stops here.
+        notes: [62, 64, 65, 67, 69, 65, 69]
+        rhythm: [2, 2, 2, 2, 2, 2, 4]
+        source: >-
+          "In the Hall of the Mountain King" from the music of Edvard Grieg
+          for the play "Peer Gynt" (1875, first performed in 1876).
+        public_domain: Grieg died in 1907. No copyright.
+      - id: morning_mood
+        name: בוקר
+        title: Peer Gynt, "Morning Mood"
+        composer: Edvard Grieg
+        composer_name: גְּרִיג
+        year: 1875
+        step: 1
+        # Original (E major, flute): G-sharp F-sharp E C-sharp B C-sharp E.
+        # Here: A G F D C D F (the same intervals, a pentatonic tune).
+        notes: [69, 67, 65, 62, 60, 62, 65]
+        rhythm: [4, 2, 4, 2, 4, 2, 6]
+        source: >-
+          "Morning Mood" from the music of Edvard Grieg for the play "Peer
+          Gynt" (1875, first performed in 1876).
+        public_domain: Grieg died in 1907. No copyright.
+      - id: wedding_march
+        name: מקהלת הכלולות
+        title: Lohengrin, "Bridal Chorus"
+        composer: Richard Wagner
+        composer_name: וָאגְנֶר
+        year: 1850
+        step: 1
+        # Original (B-flat): F B-flat B-flat B-flat, F C A B-flat. Here: C F
+        # F F, C G E F.
+        notes: [60, 65, 65, 65, 60, 67, 64, 65]
+        rhythm: [4, 6, 2, 8, 4, 6, 2, 8]
+        source: >-
+          The "Bridal Chorus" from the opera "Lohengrin" of Richard Wagner,
+          first performed in 1850.
+        public_domain: Wagner died in 1883. No copyright.
+      - id: william_tell
+        name: הפתיחה לוויליאם טל
+        title: William Tell Overture, finale
+        composer: Gioachino Rossini
+        composer_name: רוֹסִינִי
+        year: 1829
+        step: 1
+        # Original (E major): E E E, E E E, E E A B C-sharp. Here: C C C,
+        # C C C, C C F G A.
+        notes: [60, 60, 60, 60, 60, 60, 60, 60, 65, 67, 69]
+        rhythm: [1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 4]
+        source: >-
+          The fast finale ("the gallop") of the overture to the opera
+          "William Tell" of Gioachino Rossini, first performed in 1829.
+        public_domain: Rossini died in 1868. No copyright.
+      - id: eine_kleine
+        name: מוזיקת לילה קטנה
+        title: Eine kleine Nachtmusik, K. 525, first movement
+        composer: Wolfgang Amadeus Mozart
+        composer_name: מוֹצַרְט
+        year: 1787
+        step: 2
+        # Original (G major): G D G D G D G B D. Here: F C F C F C F A C.
+        notes: [65, 60, 65, 60, 65, 60, 65, 69, 72]
+        rhythm: [6, 2, 6, 2, 2, 2, 2, 2, 8]
+        source: >-
+          The opening of "Eine kleine Nachtmusik" (Serenade No. 13, K. 525)
+          of Wolfgang Amadeus Mozart, written in 1787.
+        public_domain: Mozart died in 1791. No copyright.
+      - id: mozart_40
+        name: הסימפוניה הארבעים
+        title: Symphony No. 40 in G minor, K. 550, first movement
+        composer: Wolfgang Amadeus Mozart
+        composer_name: מוֹצַרְט
+        year: 1788
+        step: 2
+        # Original (G minor): E-flat D D, E-flat D D, E-flat D D B-flat (up
+        # a minor sixth). Here: F E E, F E E, F E E C.
+        notes: [65, 64, 64, 65, 64, 64, 65, 64, 64, 72]
+        rhythm: [2, 2, 4, 2, 2, 4, 2, 2, 4, 8]
+        source: >-
+          The main theme of the 40th symphony (K. 550) of Wolfgang Amadeus
+          Mozart, written in 1788.
+        public_domain: Mozart died in 1791. No copyright.
+      - id: new_world
+        name: הסימפוניה מהעולם החדש
+        title: Symphony No. 9 "From the New World", second movement (Largo)
+        composer: Antonín Dvořák
+        composer_name: דְּבוֹז'אק
+        year: 1893
+        step: 2
+        # Original (D-flat, English horn): F A-flat A-flat F E-flat D-flat
+        # E-flat F A-flat F E-flat. Here: E G G E D C D E G E D.
+        notes: [64, 67, 67, 64, 62, 60, 62, 64, 67, 64, 62]
+        rhythm: [6, 2, 8, 6, 2, 8, 4, 4, 4, 4, 8]
+        source: >-
+          The theme of the Largo of the 9th symphony "From the New World" of
+          Antonín Dvořák, first performed in New York in 1893.
+        public_domain: Dvořák died in 1904. No copyright.
+      - id: vivaldi_spring
+        name: האביב
+        title: The Four Seasons, "Spring" (La primavera), RV 269, first movement
+        composer: Antonio Vivaldi
+        composer_name: וִיוַואלְדִי
+        year: 1725
+        step: 2
+        # Original (E major): E G-sharp G-sharp G-sharp F-sharp E B, B A
+        # G-sharp G-sharp G-sharp F-sharp E B. Here: C E E E D C G, G F E E E
+        # D C G.
+        notes: [60, 64, 64, 64, 62, 60, 67, 67, 65, 64, 64, 64, 62, 60, 67]
+        rhythm: [2, 2, 2, 2, 1, 1, 6, 1, 1, 2, 2, 2, 1, 1, 6]
+        source: >-
+          The opening of "Spring" from "The Four Seasons" of Antonio
+          Vivaldi, printed in Amsterdam in 1725.
+        public_domain: Vivaldi died in 1741. No copyright.
+      - id: cancan
+        name: קַנְקַן
+        title: Orpheus in the Underworld, "Infernal Galop" (the can-can)
+        composer: Jacques Offenbach
+        composer_name: אוֹפֶנְבַּךְ
+        year: 1858
+        step: 2
+        notes: [60, 62, 65, 64, 62, 67, 67, 67, 69, 64, 65, 62]
+        rhythm: [4, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 4]
+        source: >-
+          The "Infernal Galop" from the operetta "Orpheus in the Underworld"
+          of Jacques Offenbach, first performed in Paris in 1858.
+        public_domain: Offenbach died in 1880. No copyright.
+      - id: pachelbel_canon
+        name: קנון
+        title: Canon in D
+        composer: Johann Pachelbel
+        composer_name: פָּאכֶלְבֶּל
+        year: 1690
+        step: 2
+        # Original (D major, first violin): F-sharp E D C-sharp B A B
+        # C-sharp. Here: A G F E D C D E (the same steps down and up).
+        notes: [69, 67, 65, 64, 62, 60, 62, 64]
+        rhythm: [8, 8, 8, 8, 8, 8, 8, 8]
+        source: >-
+          The canon of the "Canon and Gigue in D" of Johann Pachelbel. The
+          exact year is not known (about 1680 to 1706).
+        public_domain: Pachelbel died in 1706. No copyright.
+      - id: k545
+        name: סונטה קלה
+        title: Piano Sonata No. 16 in C major, K. 545 ("Sonata facile")
+        composer: Wolfgang Amadeus Mozart
+        composer_name: מוֹצַרְט
+        year: 1788
+        step: 3
+        # Original (C major): C E G B C D C (the B is below the C). Here in
+        # F, in the fields: F A C E F G F.
+        notes: [65, 69, 72, 64, 65, 67, 65]
+        rhythm: [8, 4, 4, 6, 1, 1, 8]
+        source: >-
+          The opening of the piano sonata K. 545 of Wolfgang Amadeus Mozart,
+          written in 1788.
+        public_domain: Mozart died in 1791. No copyright.
+      - id: minuet_g
+        name: מינואט בסול
+        title: Minuet in G major, BWV Anh. 114
+        composer: Christian Petzold
+        composer_name: פֶּצוֹלְד
+        year: 1725
+        step: 3
+        # Original (G major): D G A B C D G G, E C D E F-sharp G G G. Here in
+        # C: G C D E F G C C, A F G A B C C C (the leap down to the last C
+        # is one octave, as in the original).
+        notes: [67, 60, 62, 64, 65, 67, 60, 60, 69, 65, 67, 69, 71, 72, 60, 60]
+        rhythm: [4, 2, 2, 2, 2, 4, 4, 4, 4, 2, 2, 2, 2, 4, 4, 4]
+        source: >-
+          The minuet in G from the "Notebook for Anna Magdalena Bach" (1725).
+          For a long time, people thought that Johann Sebastian Bach wrote
+          it. Now most scholars give it to Christian Petzold.
+        public_domain: Petzold died in 1733 (Bach in 1750). No copyright.
+      - id: jesu_joy
+        name: מקהלה מתוך קנטטה
+        title: Cantata BWV 147, "Jesu, Joy of Man's Desiring"
+        composer: Johann Sebastian Bach
+        composer_name: בַּאךְ
+        year: 1723
+        step: 3
+        # Original (G major, in triplets): G A B D C C E D D G F-sharp G D
+        # B G. Here in C: C D E G F F A G G C B C G E C.
+        notes: [60, 62, 64, 67, 65, 65, 69, 67, 67, 72, 71, 72, 67, 64, 60]
+        rhythm: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+        source: >-
+          The chorale "Jesu bleibet meine Freude" from the cantata BWV 147 of
+          Johann Sebastian Bach, first performed in Leipzig in 1723.
+        public_domain: Bach died in 1750. No copyright.

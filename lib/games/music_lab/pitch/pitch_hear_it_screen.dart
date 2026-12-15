@@ -14,6 +14,11 @@ import '../ui/task_kit.dart';
 /// - The elevator: a note rises and falls, and the elevator moves with it.
 /// - The bear and the bird: the bear sings a song low, the bird sings the
 ///   same song high.
+/// - Sol and mi: the first two notes of the Kodály order. The voice names
+///   each note and asks the child to move the hands with it (Dalcroze):
+///   on the head for sol, on the shoulders for mi. Then a short chant with
+///   sol, mi, and la plays, and the elevator goes to the floor of each
+///   note.
 ///
 /// One instrument, one velocity, and one note length, on MIDI channel 4.
 class PitchHearItScreen extends StatefulWidget {
@@ -30,7 +35,7 @@ class PitchHearItScreen extends StatefulWidget {
   State<PitchHearItScreen> createState() => _PitchHearItScreenState();
 }
 
-enum _Demo { none, elevator, animals }
+enum _Demo { none, elevator, animals, solMi }
 
 class _PitchHearItScreenState extends State<PitchHearItScreen>
     with MusicTaskMixin {
@@ -157,6 +162,41 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
     if (_live(run)) setState(() => _singer = null);
   }
 
+  /// Sol and mi: the high note with its line, the low note with its line,
+  /// then the chant. The elevator stands on the floor of each note.
+  Future<void> _solMi() async {
+    final run = _newRun();
+    final config = session.data.pitch.hearIt;
+    final names = session.data.pitch.staircase;
+    setState(() {
+      _demo = _Demo.solMi;
+      _floor = 0;
+      _sounding = false;
+    });
+    final keys = notesNearMiddle(config.elevator, widget.instrument);
+    int floorOf(int note) => config.elevator.indexOf(note);
+    final high = names.nameOf(config.solMiHigh) ?? '';
+    final low = names.nameOf(config.solMiLow) ?? '';
+    await say((l10n, g) => l10n.pitchSolMiHighLine(g, high));
+    if (!_live(run)) return;
+    if (!await _ride(run, [floorOf(config.solMiHigh)], keys, config.velocity)) {
+      return;
+    }
+    await say((l10n, g) => l10n.pitchSolMiLowLine(g, low));
+    if (!_live(run)) return;
+    if (!await _ride(run, [floorOf(config.solMiLow)], keys, config.velocity)) {
+      return;
+    }
+    await say((l10n, g) => l10n.pitchSolMiChantLine(g));
+    if (!_live(run)) return;
+    await _ride(
+      run,
+      [for (final note in config.solMiChant) floorOf(note)],
+      keys,
+      config.velocity,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final floors = session.data.pitch.hearIt.elevator.length;
@@ -176,15 +216,24 @@ class _PitchHearItScreenState extends State<PitchHearItScreen>
       buttons: [
         FeltButton(
           key: const Key('hearElevator'),
+          big: false,
           icon: Icons.elevator_rounded,
           label: (l10n, g) => l10n.pitchHearElevator(g),
           onTap: _elevator,
         ),
         FeltButton(
           key: const Key('hearAnimals'),
+          big: false,
           icon: Icons.pets_rounded,
           label: (l10n, g) => l10n.pitchHearAnimals(g),
           onTap: _animals,
+        ),
+        FeltButton(
+          key: const Key('hearSolMi'),
+          big: false,
+          icon: Icons.pan_tool_rounded,
+          label: (l10n, g) => l10n.pitchHearSolMi(g),
+          onTap: _solMi,
         ),
       ],
     );

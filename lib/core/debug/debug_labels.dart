@@ -31,9 +31,10 @@ Future<DebugLabelMap> loadDebugLabelMapFromAssets() async {
 
 /// The state of the UI debug labels mode.
 ///
-/// When the mode is on, each text on screen from the ARB files gets a small
-/// tag with its ARB key (see `DebugLabelsOverlay`). The parent turns the mode
-/// on in the settings, or with Cmd+Shift+D (Ctrl+Shift+D) on a keyboard.
+/// When the mode is on, each text on screen gets a small magenta dot. A tap
+/// on the dot copies the ID of the text (see `DebugLabelsOverlay`). The parent
+/// turns the mode on in the settings, or with Cmd+Shift+D (Ctrl+Shift+D) on a
+/// keyboard.
 ///
 /// The controller loads the [DebugLabelMap] only when the mode is on.
 class DebugLabelsController extends ChangeNotifier {

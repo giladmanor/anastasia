@@ -167,6 +167,11 @@ class _EchoScreenState extends State<EchoScreen>
       config.echoBpm,
       onNote: (block) => setState(() => _block = block),
     );
+    // The Kodály syllables of the pattern (ta, ti-ti) help the child to
+    // remember it.
+    if (mounted && _phase == _EchoPhase.wrong) {
+      await say((l10n, g) => config.syllables.spoken(_pattern));
+    }
   }
 
   @override
@@ -187,6 +192,7 @@ class _EchoScreenState extends State<EchoScreen>
                     key: const Key('echoBlocks'),
                     pattern: _pattern,
                     active: _block,
+                    syllables: session.data.rhythm.syllables,
                   )
                 : BeatDots(count: _taps.length),
           ),

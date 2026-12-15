@@ -5,7 +5,7 @@ name. The app name that the user sees is "Home School" (English, the same text o
 the Android launcher label, the macOS `PRODUCT_NAME` (`Home School.app`), and `appTitle` in the
 ARB files. The app ID, the Dart package name, the channel names, and the copyright holder
 "Anastasia project" do not change. The first game is "cross math", a crossword puzzle of
-addition and subtraction expressions. The full brief is in
+arithmetic expressions (`+`, `−`, `×`, `:`). The full brief is in
 [docs/BRIEF.md](docs/BRIEF.md). Read it before you start a task.
 
 ## Status
@@ -13,7 +13,9 @@ addition and subtraction expressions. The full brief is in
 M0 (brief), M1 (project skeleton), M2 (voice), M3 (curriculum and puzzle logic), and M4
 (cross-math UI) are done. The tests of M2 and M4 on the Tab A9+ are pending: no tablet was
 connected. M5 (profiles and settings) is in progress: the stars, the stored progress, the
-adaptation, and the child profiles are done (see below). The star store with 7 characters and the
+adaptation, the child profiles, the soft time limit, the voice settings, and the level choice are
+done (see below). The smooth levels with `×` and `:` (12 levels, a level mix, progress format 5)
+are done (see "Smooth levels" below). The skills on or off, the hint setting, and the no-reading mode are not built. The star store with 7 characters and the
 peeking character are done (see below). Game 2, the music lab, has all its phases (brief, section 13.2;
 see below): the menu, the instrument picker, the MIDI service, the 7 modules, and the capstone
 are done. The tests of the music lab on the Tab A9+ are pending.
@@ -67,14 +69,40 @@ M5 (first part) added:
   the grid results; versioned JSON) and `ProgressRepository` (the shared preferences, one key for
   each profile; `MemoryProgressRepository` for tests). `ProgressScope` gives the repository. The
   game saves after each answer, each wrong try, each hint, and each grid.
-- `lib/core/adapt/adaptation_rules.dart`: the rules engine (brief, 7.2). It moves the level up or
-  down one step only after sustained success or difficulty over 2 or more grids, with
-  hysteresis. Inside a level, it gives more weight to the skills that are hard for the child.
-  The thresholds are in `curriculum/adaptation.yaml`. The rules are pure Dart.
-- `level_00` (step 0) with the skills `add_2d_small` and `sub_2d_small`. A new profile starts
-  at the first level. The game continues at the saved level after a restart.
+- `lib/core/adapt/adaptation_rules.dart`: the rules engine (brief, 7.2). See "Smooth levels"
+  below. Inside a level, it gives more weight to the skills that are hard for the child. The
+  values are in `curriculum/adaptation.yaml`. The rules are pure Dart.
+- A new profile starts at `level_00` (step 0, + and − to 10). The game continues at the saved
+  position after a restart.
 - The progress view in the settings screen (`lib/core/settings/progress_panel.dart`): the level,
-  the stars, the accuracy of each skill, and "reset progress" with a confirmation dialog.
+  the position, the mix of the next grid, the level choice, the stars, the accuracy of each
+  level and each skill, and "reset progress" with a confirmation dialog.
+
+Smooth levels with `×` and `:` (brief, 4, 5.1, 5.2, 5.7, 7.2; research in
+`docs/pedagogy/arithmetic_progression.md`):
+
+- 12 levels (`level_00` to `level_11`, steps 0 to 11 with no gap) in the common order of the
+  programs of Israel, India, China, and Russia: + and − to 10, to 20, through ten, tens and
+  units, 2-digit (carry), × by 2, 5, 10, the table to 5 and :, the full table, + and − to
+  1,000, whole tens, 2-digit × and : 1-digit. A level also has skills of earlier levels with a
+  small weight, so one grid mixes the operations.
+- `Operation` (`lib/core/curriculum/skill.dart`) has `add`, `sub`, `mul` (`×`), and `div`
+  (`:`, the Israeli sign). `apply` gives null for a division with a remainder or by 0. The
+  skill data can give `first`/`second` ranges with a `step` and a `factors` table.
+- The child has a position (for example 3.4). `AdaptationRules.mixAt` gives the `LevelMix`
+  (`lib/core/adapt/level_mix.dart`) of the next grid. `AdaptationRules.update` moves the
+  position after each grid (Elo-type rule, the answers count for the level of their equation).
+  `positionOf` maps an old record with `legacy_ids`.
+- `PuzzleGenerator.generate(level, seed, mix:)`: each equation samples its level from the mix
+  and keeps it (`Equation.levelId`). `equationKey` treats `×` as commutative. The solver skips
+  `0 × ? = 0` (`isUndetermined`). About 10 ms for a grid of the highest level on a Mac.
+- Hints for `×` and `:`: equal jumps on the number line (`HintMethod.skipCount`,
+  `HintMethod.countJumps`, types F to J, hints.md 5.9). The voice says "כפול" and "חלקי".
+- Progress format 5: `position`, `level_stats`, `legacy_level`; no `grids_at_level` and no
+  `level_window`. Events: `level_change` with the old and new position and the reason;
+  `grid_start` with the position and the mix.
+- Tests: `firstPuzzleOf` in `test/support/test_game.dart` makes the same first puzzle as the
+  game (with the mix of the start position).
 
 M5 (second part) added the child profiles (brief, section 6) and removed the parent gate:
 
@@ -92,6 +120,33 @@ M5 (second part) added the child profiles (brief, section 6) and removed the par
   There is no parent gate for now (the two-circle gate did not work well on a Mac). A gate is a
   later option. The settings screen opens the profile list (`ProfileListScreen`).
 - The name stays on the device. Logs, events, and the tutor get only the random ID.
+
+M5 (third part) added the soft time limit and more settings (brief, 5.11 and 7.4):
+
+- `curriculum/time_limit.yaml` (`TimeLimitConfig`): the default session length (20 minutes),
+  the choices (0 is "no limit"), and the pause that starts a new session (15 minutes).
+- Profile format 2: `ChildProfile.sessionMinutes` (`session_minutes`; null gives the default of
+  the data). The app reads format 1. The settings screen sets it for the active profile.
+- `lib/core/play_time/`: `PlayTimeLog` (pure Dart, the time comes from the caller),
+  `PlayTimeController` and `PlayTimeScope` (injectable clock, events, the store
+  `play_time` in the shared preferences), `GamePlayTime` (the home screen puts each game in it;
+  the time counts only while a game is open and the app is in view), and `BreakScreen` with
+  `offerBreakIfDue`.
+- The hooks: cross math calls `offerBreakIfDue` 3 seconds after a complete grid and before the
+  next grid. The music lab calls it before a module, an activity, or a task opens
+  (`openMusicScreen`, `ModuleHubScreen._open`, `MusicLabScreen._onTap`). The home screen calls
+  it before a game opens. Without a `PlayTimeScope` (a test of one game), there is no limit.
+- The break screen: the sleepy `ChubbyStar` (`sleepy: true`) yawns and stretches, the voice
+  speaks `breakSuggested`, and `SoundEffect.breakSuggested` plays. "Go home" (or the back
+  button) goes to the home screen. A small button for adults starts a new session. Events:
+  `time_limit_reached`, `break_suggested`, `break_taken`, `session_restart`.
+- The voice settings for the device (`lib/core/settings/voice_settings.dart`, key
+  `voice_settings`): the volume and the speed. `TtsService.setVoiceStyle` applies them.
+- The progress view has a level choice. It calls `moveToLevel` and sends `level_change` with the
+  source `parent`.
+- Tests give `MemoryPlayTimeStore`, `MemoryVoiceSettingsStore`, a `TimeLimitConfig`, and a
+  `playTimeClock` to `AnastasiaApp`. Without them, the app uses the shared preferences and logs
+  an error in a test.
 
 The hints teach the method (brief, 5.7; design in `docs/pedagogy/hints.md`):
 
@@ -191,6 +246,23 @@ The music lab (game 2, brief 13.2), phases 1 to 5:
 - The pitch tasks are `higher_lower`, `contour`, `find_note`, `same_tune`, and `tune_memory`.
   The old task keys `sort_animals` and `going_up` can stay in `task_levels`. The game does not
   read them.
+- Like real music teaching (brief 13.2, `docs/pedagogy/music_teaching.md`: Kodály, Orff,
+  Dalcroze, Gordon, Suzuki, the Israeli curriculum): "Sol and mi" in pitch "Hear it" (the body
+  moves with high and low), "Find my note" in the Kodály order (`find_steps`) with the note
+  names (`staircase.names`, fixed do), "Move to the beat" and the rhythm syllables "טָה" and
+  "טִי" (`rhythm.yaml`: `moves`, `syllables`; `RhythmSyllables`, `BodyMove` in
+  `logic/rhythm.dart`; `PatternBlocks(syllables:)`), the animal orchestra in timbre (`story`,
+  `StoryStage`), the Haydn surprise with piano and forte in dynamics (`surprise`), the drone
+  (bordun) in harmony (`drone`, `drone_tune`), and the rondo in form (`rondo`, the ABACA step of
+  "Which plan?"). Do not change the order of the activities without a reason from the research.
+- "Play it back" (`tune_memory`): 20 public-domain tunes in `pitch.yaml` (`memory.tunes`): folk
+  tunes and themes of composers who died more than 100 years ago. Each tune has `name` (Hebrew,
+  spoken), `title`, `composer`, `composer_name` (Hebrew, spoken; none for a folk tune), `year`,
+  `notes` (only the fields C4 to C5, C major or A minor, the intervals of the original),
+  `rhythm` (sixteenths), and `step` (the first step of `lengths` that can ask for it). The parser
+  refuses a repeated tune and a step with fewer than 2 tunes. `pickMemoryTune` and
+  `memoryNoteLengths` are in `logic/pitch_tasks.dart`. `test/music_lab/memory_tunes_test.dart`
+  checks all the tunes.
 - Instrument pictures: `assets/instruments/` (CC0 drawings from FreeSVG, 1x and `2.0x/`,
   `LICENSES.md`). Each family and the drums have an `image` in `instruments.yaml`. An
   instrument without an `image` shows the picture of its family. `ui/instrument_pop_in.dart`:
@@ -311,8 +383,10 @@ This repository is self-contained. Do not reference other local repositories.
 
 ## Data-driven curriculum
 
-- Skills and levels are YAML files in `curriculum/`. A skill gives the operation, the number
-  ranges, the carry or borrow flag, the grades, and the prerequisites.
+- Skills and levels are YAML files in `curriculum/`. A skill gives the operation (`add`, `sub`,
+  `mul`, `div`), the number ranges, the carry or borrow flag (+ and − only), the table
+  (`factors`, × and : only), the grades, and the prerequisites. The parser refuses a divisor
+  of 0, a negative range, and a value above 999. The level steps are 0, 1, 2, ... with no gap.
 - Do not put skill rules in game code. To add or change a skill, edit the data.
 - Puzzle logic (generator, solver) is pure Dart with unit tests. Each puzzle must have exactly
   one solution.
@@ -322,12 +396,12 @@ This repository is self-contained. Do not reference other local repositories.
   The blanks are always the maximal set, so the level does not give them.
 - The app finds each YAML file in the asset folders at run time. A new data file needs no code
   change. `Curriculum.parse` gives all the data errors in one exception.
-- The thresholds of the adaptation are in `curriculum/adaptation.yaml` (`AdaptationConfig`). Do
-  not put thresholds in code. `AdaptationConfig.parse` gives all the errors in one exception.
+- The values of the adaptation (the mix, the position update, the skill factors) are in
+  `curriculum/adaptation.yaml` (`AdaptationConfig`, version 2). Do not put thresholds in code. `AdaptationConfig.parse` gives all the errors in one exception.
 
 ## Adaptation and the tutor
 
-- A rules engine always decides the level, the next activity, and the breaks
+- A rules engine always decides the position (the level mix), the next activity, and the breaks
   (`AdaptationRules` in `lib/core/adapt/`, brief 7.2).
 - The game works fully without the tutor and without the hub.
 - In v1, the tutor is a Claude Code session. It connects to the MCP server `tools/tutor_mcp/`.
@@ -405,7 +479,7 @@ This repository is self-contained. Do not reference other local repositories.
 ```
 lib/app/         app shell
 lib/core/        ui, tts, audio, midi, theme, settings, profiles, progress, curriculum, adapt,
-                 store
+                 store, play_time
 lib/games/       one folder for each game (cross_math, music_lab)
 curriculum/      skill and level data, music/ (the music lab data)
 store/           store catalog and peek settings
@@ -447,18 +521,34 @@ A game uses `core` only through its public interface. A game does not import a d
 ### UI debug labels
 
 The UI debug labels mode helps the user to name a part of the UI. When the mode is on, each
-visible text gets a light blue tint and a small blue tag with a unique ID. A dark tag in the
-bottom-left corner shows the class name of the screen (for example `MusicLabScreen`).
+visible text gets a small magenta dot (radius 3 px) at a corner. The dot has a white ring (1 px)
+and a black ring (1 px) outside the white ring, so its full radius is 5 px. Each dot has a unique
+ID. A dark tag in the bottom-left corner shows the class name of the screen (for example `MusicLabScreen`).
 
 - Turn the mode on in the settings ("Developer", "UI debug labels"). On a keyboard, press
   Cmd+Shift+D or Ctrl+Shift+D on any screen.
 - The value is in the shared preferences (`debug_labels_enabled`, one value for the device).
-- A tag never blocks a control of the app. The scan finds the controls that take a tap (a
+- The corner rule: the center of each dot is exactly on a corner of the outline rect of its text.
+  The outline rect is the rect that the hover outline draws (the area of the text, deflated by
+  0.5 px, `_Dot.outlineOf`). The dot and the outline use the same rect. The layout tries the
+  top-start corner (top-left for a left-to-right text, top-right for a right-to-left text), then
+  the top-end, the bottom-start, and the bottom-end corners. It takes the first corner whose tap
+  area is not on a control and not on a different dot. If no corner is free, it takes the first
+  corner with no other dot, else the top-start corner. There is no other position and no clamp
+  to the screen.
+- A dot never blocks a control of the app. The scan finds the controls that take a tap (a
   gesture detector with a tap, a double tap, or a long press, and a `Listener` with a pointer
-  down or up). The layout puts each tag out of the controls when it can. On a control, a click
-  goes to the control. Option+click (Alt+click) there copies the ID.
-- Only the tags take taps. A tap on a tag copies its ID to the clipboard, and the tag shows a
-  check mark for about 1 second. A tap at any other point goes to the app.
+  down or up). On a control, a click goes to the control. Option+click (Alt+click) there copies
+  the ID.
+- Hover (a mouse): when the pointer is on a text or on its dot, the text gets a thin black
+  outline (1 px), and its dot grows to radius 6 px (8 px with the rings) on the same corner. A small dark tag near the dot shows the ID.
+  When the pointer leaves, the outline and the tag go, and the dot is 3 px again. If the areas
+  of two texts overlap, only the smallest text gets the hover marks.
+- The hover tracking is a `MouseRegion` with `opaque: false` on top of the overlay. Its hit test
+  is always false, so it takes no tap, drag, scroll, or hover from the app.
+- Only the dots (and the screen tag) take taps. The tap area of a dot is a 14 px square (20 px
+  for the dot below the mouse). A tap on a dot copies its ID to the clipboard, and the dot is
+  green (with the same two rings) for about 1 second. Then it is magenta again. A tap at any other point goes to the app.
 
 The ID has the form `<scope>/<anchor>/<source>`, and `#<n>` only if the ID is not unique:
 
@@ -488,14 +578,14 @@ Notes:
 - A YAML path uses the `id` of a list item and not the key of the list. Thus `pitch.name` is the
   `name` of the module with `id: pitch` in `curriculum/music/modules.yaml`.
 - A tooltip of the framework (for example "הקודם" of the back button, when the mouse is on it)
-  gets a tag with the source `text`. Example: `PitchHearItScreen/TaskScaffold/text`.
+  gets a dot with the source `text`. Example: `PitchHearItScreen/TaskScaffold/text`.
 - A text behind a modal barrier (a dialog) or behind a colored layer over the full screen (the
-  hint intro) gets no tag.
+  hint intro) gets no dot.
 - The hint painters (`ui/hint_painters.dart`, `ui/hint_intro.dart`) paint some text with a
-  `TextPainter`. This text is not in the render tree, so it gets no tag.
+  `TextPainter`. This text is not in the render tree, so it gets no dot.
 - The code is in `lib/core/debug/`. `DebugLabelMap` changes each ARB value to a pattern
   (placeholders, `select`, `plural`) and keeps the YAML texts. `scanDebugLabels` finds the visible
-  texts after each frame. `DebugLabelsOverlay` (in `MaterialApp.builder`) paints the tags. When
+  texts after each frame. `DebugLabelsOverlay` (in `MaterialApp.builder`) paints the dots. When
   the mode is off, it does no work.
 - `lib/core/debug/repo_widget_names.dart` lists the widget classes of `lib/`. It is generated. If
   you add or remove a widget class, `test/debug/repo_widget_names_test.dart` fails. Make the list

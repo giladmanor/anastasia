@@ -128,6 +128,16 @@ Widget formHearIt(MusicLabSession session, Instrument instrument) {
           return playPhrases(s, instrument, shown);
         },
       ),
+      DemoEntry(
+        id: 'formRondo',
+        icon: Icons.replay_circle_filled_rounded,
+        label: (l10n, g) => l10n.formDemoRondo(g),
+        line: (l10n, g) => l10n.formDemoRondoLine(g),
+        run: (s) {
+          shown = phrases(config.hearRondo);
+          return playPhrases(s, instrument, shown);
+        },
+      ),
       DemoEntry.steps(
         id: 'formQuestion',
         icon: Icons.help_rounded,

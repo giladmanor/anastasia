@@ -166,6 +166,7 @@ class _BlocksScreenState extends State<BlocksScreen>
                               active: reveal && i == q.answer ? _block : null,
                               eighthWidth: 64,
                               height: 56,
+                              syllables: session.data.rhythm.syllables,
                             ),
                           ),
                         ),

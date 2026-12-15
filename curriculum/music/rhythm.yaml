@@ -25,6 +25,21 @@ hear_it:
   turtle_bpm: 70
   rabbit_bpm: 150
   pattern: [2, 1, 1, 2, 2]
+  # "Move to the beat": the body keeps the steady beat (Orff body
+  # percussion, Dalcroze movement). The voice says each move, then the
+  # beat plays "move_beats" beats for it. The moves are clap, pat (the
+  # knees), march, and stamp.
+  moves: [clap, pat, march, stamp]
+  move_beats: 8
+
+# The Kodály rhythm syllables. The blocks show them, and the voice speaks
+# them. A quarter note is "ta", two eighth notes are "ti-ti", a half note is
+# "ta-a", and a rest is "הָס" (hush). The vowel marks help the voice.
+syllables:
+  quarter: טָה
+  eighth: טִי
+  half: טָה-אָה
+  rest: הָס
 
 # "Play with it": the Beat Grid. One bar of 8 steps.
 beat_grid:

@@ -46,6 +46,11 @@ class DynamicsConfig {
     required this.swell,
     required this.swellMs,
     required this.swellSteps,
+    this.surpriseTune = const [],
+    this.surpriseSoft = 30,
+    this.surpriseSofter = 22,
+    this.surpriseChord = const [],
+    this.surpriseLoud = 120,
     required this.playKeys,
     required this.minVelocity,
     required this.maxVelocity,
@@ -81,6 +86,16 @@ class DynamicsConfig {
   final List<int> swell;
   final int swellMs;
   final int swellSteps;
+
+  /// "The surprise" (Haydn, Symphony No. 94): the theme plays soft
+  /// ([surpriseSoft]), then again softer ([surpriseSofter]), and the last
+  /// note of the second play is a loud chord ([surpriseChord],
+  /// [surpriseLoud]).
+  final Tune surpriseTune;
+  final int surpriseSoft;
+  final int surpriseSofter;
+  final List<int> surpriseChord;
+  final int surpriseLoud;
   final List<int> playKeys;
   final int minVelocity;
   final int maxVelocity;
@@ -107,6 +122,7 @@ class DynamicsConfig {
     final r = MusicYamlReader(name);
     final doc = r.load(text);
     final hear = r.map(doc, 'hear_it', 'hear_it');
+    final surprise = r.map(hear, 'surprise', 'hear_it');
     final play = r.map(doc, 'play', 'play');
     final tasks = r.map(doc, 'tasks', 'tasks');
     final loud = r.map(tasks, 'loud_soft', 'tasks');
@@ -162,6 +178,17 @@ class DynamicsConfig {
       swell: r.ints(hear, 'swell', 'hear_it', max: 127, minLength: 2),
       swellMs: r.integer(hear, 'swell_ms', 'hear_it', min: 500, max: 10000),
       swellSteps: r.integer(hear, 'swell_steps', 'hear_it', min: 2, max: 100),
+      surpriseTune: r.tune(surprise, 'tune', 'surprise', minLength: 2),
+      surpriseSoft: r.integer(surprise, 'soft', 'surprise', min: 1, max: 127),
+      surpriseSofter: r.integer(
+        surprise,
+        'softer',
+        'surprise',
+        min: 1,
+        max: 127,
+      ),
+      surpriseChord: r.keys(surprise, 'chord', 'surprise', minLength: 2),
+      surpriseLoud: r.integer(surprise, 'loud', 'surprise', min: 1, max: 127),
       playKeys: r.keys(play, 'keys', 'play', minLength: 3),
       minVelocity: r.integer(play, 'min_velocity', 'play', min: 1, max: 127),
       maxVelocity: r.integer(play, 'max_velocity', 'play', min: 1, max: 127),

@@ -1,12 +1,15 @@
-# A level (brief, section 4.3). lib/core/curriculum/ loads and validates this file.
+# A level (brief, sections 4.3 and 7.2). lib/core/curriculum/ loads and validates this file.
 # The cross_math section is for game 1. lib/games/cross_math/ reads it.
+# The order of the levels comes from docs/pedagogy/arithmetic_progression.md.
 id: level_01
-name_he: "צעד ראשון: חיבור וחיסור בלי המרה"
-step: 1                  # the order of the levels; the adaptation moves one step
-grades: [2]
-skills:                   # the skill of each equation comes from this list, by weight
-  - {id: add_2d_no_carry, weight: 1}
-  - {id: sub_2d_no_borrow, weight: 1}
+name_he: "עד 20 בלי מעבר עשרת"
+step: 1                  # the order of the levels: 0, 1, 2, ... with no gap
+grades: [1]
+skills:                   # the skill of each equation of this level comes from this list, by weight
+  - {id: add_20_no_carry, weight: 2}
+  - {id: sub_20_no_borrow, weight: 2}
+  - {id: add_10, weight: 1}
+  - {id: sub_10, weight: 1}
 cross_math:
   # The number of equations in one grid. The game makes a new crossword
   # layout for each grid, and removes as many numbers as it can.

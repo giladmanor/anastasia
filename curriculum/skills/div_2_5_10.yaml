@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# The inverse of the table of 2, 5, and 10: 35 : 5 = 7. No remainder.
+id: div_2_5_10
+name_he: "חילוק ב־2, ב־5 וב־10"
+operation: div            # add | sub | mul | div
+operands:
+  first: {min: 4, max: 100}
+  second: {min: 2, max: 10}
+result: {min: 2, max: 10}
+factors: [2, 5, 10]            # the divisor is from this list
+grades: [2]
+prerequisites: [mul_2_5_10]
+difficulty: 2             # 1..5

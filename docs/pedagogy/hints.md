@@ -449,6 +449,41 @@ The child types 118.
 | Guided step, general | "עכשיו תורך. מה אתה חושב?" | "עכשיו תורך. מה את חושבת?" |
 | Replay | "רוצה לראות שוב?" | (the same) |
 
+### 5.9 `×` and `:`: equal jumps on the number line (types F to J)
+
+The levels 6 to 11 add `×` and `:` (see `docs/pedagogy/arithmetic_progression.md`). The four
+programs teach multiplication first as repeated addition, and division as the inverse of the
+table. The hint uses the same open number line as types C to E, with equal jumps from 0. The
+painter needs no new model.
+
+| Type | Equation | Method | The child finds |
+|------|----------|--------|-----------------|
+| F | `4 × 6 = ?` | skip counting: 4 jumps of 6 from 0 | where the jumps end |
+| G | `4 × ? = 24`, `? × 6 = 24` | count the jumps of the known factor to 24 | the number of jumps |
+| H | `24 : 6 = ?` | count the jumps of 6 to 24 | the number of jumps |
+| I | `24 : ? = 4` | the inverse: jumps of 4 to 24 (? × 4 = 24) | the number of jumps |
+| J | `? : 6 = 4` | skip counting: 4 jumps of 6 | where the jumps end |
+
+Rules:
+
+- For type F, the jump is the factor that is easier to count by: 10, then 5, then 2. Else the
+  jump is the larger factor, so there are fewer jumps (`23 × 4`: 4 jumps of 23).
+- With 10 or more jumps, each 10 jumps come as one large jump first ("עשר קפיצות של 4: 40").
+  Thus `92 : 4` shows 40, 40, then 3 jumps of 4. This is the "chunking" method of division.
+- Skip counting (F, J) stops before the last jump. The last arc is dashed and ends at "?". The
+  child says where it lands. Counting (G, H, I) shows all the jumps, then asks "כמה קפיצות
+  קפצנו?". The voice reads each stop of the skip counting aloud ("שש. שתים־עשרה. שמונה־עשרה.").
+- The short form (L2 to L0) shows the first jump only, then "עכשיו תורך".
+- The families are `skipCount.F.2d`, `countJumps.H.2d`, and so on. The fading of section 4.3
+  applies to them.
+- Nudges (stage 1): F and J, "ארבע פעמים שש. ספרי בקפיצות של שש."; G, H, and I, "כמה פעמים שש
+  נכנס בעשרים וארבע?".
+- Targeted nudges: an addition for `×` (`4 × 6 → 10`) and a subtraction for `:` (`24 : 6 →
+  18`).
+
+Not done yet: an array model (rows of dots) for the small tables, the use of a known fact
+("5 × 6 is 30, so 6 × 6 is 30 and 6 more"), and the column form of `×`.
+
 ---
 
 ## 6. Notes for the Flutter implementation

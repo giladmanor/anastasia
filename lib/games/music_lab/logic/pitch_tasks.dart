@@ -5,6 +5,7 @@ library;
 import 'dart:math';
 
 import 'instrument_library.dart';
+import 'pitch_config.dart';
 import 'transpose.dart';
 
 /// The shape of a melody of 3 notes.
@@ -61,17 +62,6 @@ List<int> contourNotes(
     Contour.same => 0,
   };
   return [for (var i = 0; i < 3; i++) base + sign * i * step];
-}
-
-/// Returns the steps that the child can select in "Find my note": [count]
-/// step indexes of a staircase with [stepCount] steps, spread evenly and
-/// always with the lowest and the highest step.
-List<int> findChoices(int count, int stepCount) {
-  final n = count.clamp(2, stepCount);
-  if (n == stepCount) return [for (var i = 0; i < stepCount; i++) i];
-  return {for (var i = 0; i < n; i++) ((stepCount - 1) * i / (n - 1)).round()}
-      .toList()
-    ..sort();
 }
 
 /// One question of "Same tune?": the first tune and the second tune. The
@@ -166,4 +156,42 @@ List<int> notesNearMiddle(List<int> notes, Instrument instrument) {
   final shift = octaveShiftInto(notes, instrument.low, instrument.high);
   if (shift == null) return songInRange(notes, instrument, high: false);
   return [for (final n in notes) n + shift];
+}
+
+/// Selects a tune of the memory game for the ladder step [step]: a tune
+/// that fits the step ([MemoryConfig.tunesFor]), and not [last] if another
+/// tune fits.
+MemoryTune pickMemoryTune(
+  MemoryConfig config,
+  int step,
+  Random random,
+  MemoryTune? last,
+) {
+  var pool = config.tunesFor(step);
+  if (pool.isEmpty) pool = config.tunes;
+  final others = [
+    for (final tune in pool)
+      if (tune.id != last?.id) tune,
+  ];
+  final from = others.isEmpty ? pool : others;
+  return from[random.nextInt(from.length)];
+}
+
+/// The time from the start of each of the first [count] notes of [tune] to
+/// the start of the next note. A tune with a rhythm uses its sixteenths. A
+/// tune with no rhythm gives each note [MemoryConfig.noteMs] and the gap.
+List<Duration> memoryNoteLengths(
+  MemoryConfig config,
+  MemoryTune tune,
+  int count,
+) {
+  final rhythm = tune.rhythm;
+  return [
+    for (var i = 0; i < count; i++)
+      Duration(
+        milliseconds: rhythm == null
+            ? config.noteMs + config.gapMs
+            : rhythm[i] * config.sixteenthMs,
+      ),
+  ];
 }

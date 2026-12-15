@@ -1,4 +1,5 @@
 # A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# 2-digit + 2-digit with a new ten, within 100.
 id: add_2d_carry
 name_he: "חיבור דו-ספרתי עם המרה"
 operation: add            # add | sub
@@ -6,7 +7,7 @@ operands:
   digits: [2, 2]          # digits of the first and the second operand
 result:
   min: 20
-  max: 198
+  max: 100
 carry: required            # none | allowed | required
 grades: [2, 3]
 prerequisites: [add_2d_no_carry]

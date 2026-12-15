@@ -9,13 +9,26 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 ProfileProgress sample() {
-  final progress = ProfileProgress(profileId: 'p1', levelId: 'level_02')
-    ..stars = 7;
+  final progress = ProfileProgress(
+    profileId: 'p1',
+    levelId: 'level_02',
+    position: 2.4,
+  )..stars = 7;
   progress
-    ..recordAnswer('add_2d_no_carry', AnswerResult.firstTry, seconds: 3.5)
-    ..recordAnswer('add_2d_no_carry', AnswerResult.afterWrong, seconds: 8)
-    ..recordWrong('add_2d_no_carry')
-    ..recordHint('sub_2d_no_borrow')
+    ..recordAnswer(
+      'add_2d_no_carry',
+      AnswerResult.firstTry,
+      seconds: 3.5,
+      levelId: 'level_02',
+    )
+    ..recordAnswer(
+      'add_2d_no_carry',
+      AnswerResult.afterWrong,
+      seconds: 8,
+      levelId: 'level_03',
+    )
+    ..recordWrong('add_2d_no_carry', levelId: 'level_03')
+    ..recordHint('sub_2d_no_borrow', levelId: 'level_02')
     ..recordAnswer('sub_2d_no_borrow', AnswerResult.afterHint)
     ..recordGrid(
       GridRecord.fromResult(
@@ -29,6 +42,7 @@ ProfileProgress sample() {
           time: Duration(seconds: 200),
         ),
         DateTime.utc(2026, 12, 1, 10),
+        position: 2.4,
       ),
     );
   return progress;
@@ -48,9 +62,20 @@ void main() {
       final sub = progress.skills['sub_2d_no_borrow']!;
       expect(sub.hints, 1);
       expect(sub.firstTry, 0);
-      expect(progress.levelWindow, hasLength(3));
       expect(progress.totalAnswers, 3);
-      expect(progress.gridsAtLevel, 1);
+      expect(progress.grids, hasLength(1));
+    });
+
+    test('records the statistics of each level of the equations', () {
+      final progress = sample();
+      final two = progress.levelStats['level_02']!;
+      final three = progress.levelStats['level_03']!;
+      expect(two.answers, 1);
+      expect(two.firstTry, 1);
+      expect(two.hints, 1);
+      expect(three.answers, 1);
+      expect(three.wrong, 1);
+      expect(three.recent, [AnswerResult.afterWrong]);
     });
 
     test('keeps at most the last 50 answers in each window', () {
@@ -58,7 +83,6 @@ void main() {
       for (var i = 0; i < 80; i++) {
         progress.recordAnswer('s', AnswerResult.firstTry);
       }
-      expect(progress.levelWindow, hasLength(ProfileProgress.maxRecent));
       expect(
         progress.skills['s']!.recent,
         hasLength(ProfileProgress.maxRecent),
@@ -66,11 +90,13 @@ void main() {
       expect(progress.skills['s']!.answers, 80);
     });
 
-    test('a move to a new level starts the window again', () {
-      final progress = sample()..moveToLevel('level_03');
+    test('a new position sets the level and removes the legacy level', () {
+      final progress = sample()
+        ..legacyLevelId = 'level_04'
+        ..setPosition(3.25, 'level_03');
       expect(progress.levelId, 'level_03');
-      expect(progress.gridsAtLevel, 0);
-      expect(progress.levelWindow, isEmpty);
+      expect(progress.position, 3.25);
+      expect(progress.legacyLevelId, isNull);
       // The statistics of the skills and the stars stay.
       expect(progress.stars, 7);
       expect(progress.skills['add_2d_no_carry']!.answers, 2);
@@ -86,6 +112,42 @@ void main() {
       expect(jsonEncode(back.toJson()), text);
       expect(back.grids.single.time, DateTime.utc(2026, 12, 1, 10));
       expect(back.grids.single.firstTry, 9);
+      expect(back.grids.single.position, 2.4);
+      expect(back.position, 2.4);
+      expect(back.levelStats['level_03']!.wrong, 1);
+    });
+
+    test('a version 4 record keeps its old level as the legacy level', () {
+      final json = sample().toJson()
+        ..['format'] = 4
+        ..['level'] = 'level_04'
+        ..['grids_at_level'] = 3
+        ..['level_window'] = [1, 1, 0]
+        ..remove('position')
+        ..remove('legacy_level')
+        ..remove('level_stats');
+      final back = ProfileProgress.fromJson(json);
+      expect(back.position, isNull);
+      expect(back.levelId, isNull);
+      expect(back.legacyLevelId, 'level_04');
+      expect(back.levelStats, isEmpty);
+      expect(back.stars, 7);
+      expect(back.skills['add_2d_no_carry']!.answers, 2);
+      final saved = back.toJson();
+      expect(saved['format'], 5);
+      expect(saved.containsKey('level_window'), isFalse);
+      expect(saved['legacy_level'], 'level_04');
+    });
+
+    test('a bad position is not read', () {
+      expect(
+        () => ProfileProgress.fromJson(sample().toJson()..['position'] = -1),
+        throwsFormatException,
+      );
+      expect(
+        () => ProfileProgress.fromJson(sample().toJson()..['position'] = 'x'),
+        throwsFormatException,
+      );
     });
 
     test('a version 2 record gets no store data after the migration', () {
@@ -110,7 +172,7 @@ void main() {
       expect(back.musicModules, isEmpty);
       expect(back.musicInstrument, isNull);
       expect(back.stars, 7);
-      expect(back.toJson()['format'], 4);
+      expect(back.toJson()['format'], ProfileProgress.formatVersion);
     });
 
     test('the music data goes back and forth', () {
@@ -178,6 +240,7 @@ void main() {
       final restored = await repo.load('p1');
       expect(restored.stars, 7);
       expect(restored.levelId, 'level_02');
+      expect(restored.position, 2.4);
       expect((await repo.load('p2')).stars, 3);
       await repo.reset('p1');
       expect((await repo.load('p1')).stars, 0);

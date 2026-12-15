@@ -1,6 +1,6 @@
 import 'package:anastasia/core/adapt/adaptation_config.dart';
 import 'package:anastasia/core/adapt/adaptation_rules.dart';
-import 'package:anastasia/core/curriculum/curriculum.dart';
+import 'package:anastasia/core/adapt/level_mix.dart';
 import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/games/cross_math/logic/generator.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,188 +11,257 @@ const AnswerResult ok = AnswerResult.firstTry;
 const AnswerResult wrong = AnswerResult.afterWrong;
 const AnswerResult hinted = AnswerResult.afterHint;
 
-/// A progress at [level] with [grids] complete grids and the [answers] in
-/// the level window (all for the skill [skill]).
-ProfileProgress progressWith(
-  List<AnswerResult> answers, {
-  int grids = 2,
-  String level = 'level_01',
-  String skill = 'add_2d_no_carry',
-}) {
-  final progress = ProfileProgress(profileId: 'p', levelId: level);
-  for (final a in answers) {
-    progress.recordAnswer(skill, a);
-  }
-  progress.gridsAtLevel = grids;
-  return progress;
-}
-
 List<AnswerResult> mix(int good, int bad, {AnswerResult kind = wrong}) => [
   for (var i = 0; i < good; i++) ok,
   for (var i = 0; i < bad; i++) kind,
+];
+
+/// The answers of one grid, all at [step].
+List<GridAnswer> at(int step, List<AnswerResult> results) => [
+  for (final r in results) GridAnswer(step, r),
 ];
 
 void main() {
   final curriculum = loadCurriculumFiles();
   final config = loadAdaptationFile();
   final rules = AdaptationRules(config);
+  final maxStep = curriculum.maxStep;
 
   group('The adaptation file', () {
-    test('has the thresholds of the brief, with a gap for the hysteresis', () {
-      expect(config.levelWindow, 20);
-      expect(config.up.minGrids, greaterThanOrEqualTo(2));
-      expect(config.down.minGrids, greaterThanOrEqualTo(2));
-      expect(config.up.firstTryRate, closeTo(0.85, 0.001));
-      expect(config.down.firstTryRate, closeTo(0.60, 0.001));
-      expect(config.up.firstTryRate, greaterThan(config.down.firstTryRate));
+    test('has the values of the brief', () {
+      expect(config.mix.upReach, 1.0);
+      expect(config.mix.downReach, closeTo(1.2, 1e-9));
+      expect(config.position.target, closeTo(0.8, 1e-9));
+      expect(config.position.deadBand, greaterThan(0));
+      expect(
+        config.position.maxDown,
+        greaterThanOrEqualTo(config.position.maxUp),
+      );
       expect(config.skillFactors.first.factor, greaterThan(1));
     });
 
     test('gives all the errors of a file that is not valid', () {
       const bad = '''
-version: 2
-level:
-  window: 5
-  up: {min_grids: 0, min_answers: 10, first_try_rate: 0.5, max_hint_rate: 2}
-  down: {min_grids: 2, min_answers: 3, first_try_rate: 0.6, hint_rate: 0.5}
+version: 1
+mix: {up_reach: 0, down_reach: 1, min_share: 0.7}
+update:
+  credit: {first_try: 0.5, after_wrong: 0.8, after_hint: 0}
+  target: 1
+  slope: 1
+  gain: -1
+  dead_band: 0.05
+  min_answers: 0
+  max_up: 2
+  max_down: 0.5
+  early_grids: 3
+  early_factor: 2
 skills:
   window: 4
   min_answers: 6
-  factors: nope
+  factors: []
 ''';
-      expect(
-        () => AdaptationConfig.parse(bad),
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            allOf([
-              contains('"version"'),
-              contains('level.up.min_grids'),
-              contains('level.up.max_hint_rate'),
-              contains('"min_answers" must not be more than "level.window"'),
-              contains('must be more than'),
-              contains('skills.factors'),
-              contains('"skills.min_answers"'),
-            ]),
-          ),
-        ),
-      );
+      try {
+        AdaptationConfig.parse(bad);
+        fail('no exception');
+      } on FormatException catch (error) {
+        final text = error.message;
+        for (final part in [
+          '"version"',
+          'mix.up_reach',
+          'min_share',
+          'update.credit',
+          'update.target',
+          'update.gain',
+          'min_answers',
+          'max_up',
+          'skills.min_answers',
+        ]) {
+          expect(text, contains(part));
+        }
+      }
     });
   });
 
-  group('The level rules', () {
-    test('a new profile starts at the first (simplest) level', () {
-      final level = AdaptationRules.levelOf(
-        curriculum,
-        ProfileProgress(profileId: 'p'),
-      );
-      expect(level, curriculum.levels.first);
-      expect(level.id, 'level_00');
-      // A level that is not in the curriculum also gives the first level.
-      final lost = ProfileProgress(profileId: 'p', levelId: 'gone');
-      expect(AdaptationRules.levelOf(curriculum, lost).id, 'level_00');
+  group('The position', () {
+    test('a new profile starts at the first level', () {
+      final p = ProfileProgress(profileId: 'p');
+      expect(AdaptationRules.positionOf(curriculum, p), 0);
+      expect(AdaptationRules.levelOf(curriculum, p).id, 'level_00');
     });
 
-    test('sustained success over 2 grids goes up one level', () {
-      final progress = progressWith(mix(18, 2));
-      expect(rules.decideMove(progress), LevelMove.up);
-      final decision = rules.decide(
-        curriculum,
-        curriculum.level('level_01'),
-        progress,
-      );
-      expect(decision.move, LevelMove.up);
-      expect(decision.level.id, 'level_02');
-      expect(decision.stats.firstTryRate, closeTo(0.9, 0.001));
+    test('the stored position is used and clamped', () {
+      final p = ProfileProgress(profileId: 'p', position: 3.4);
+      expect(AdaptationRules.positionOf(curriculum, p), 3.4);
+      expect(AdaptationRules.levelOf(curriculum, p).step, 3);
+      p.position = 99;
+      expect(AdaptationRules.positionOf(curriculum, p), maxStep);
     });
 
-    test('one grid is not enough, even if it is perfect', () {
-      expect(
-        rules.decideMove(progressWith(mix(20, 0), grids: 1)),
-        LevelMove.stay,
-      );
-      expect(
-        rules.decideMove(progressWith(mix(0, 20), grids: 1)),
-        LevelMove.stay,
-      );
+    test('an old level maps to a position with legacy_ids', () {
+      final cases = {
+        'level_00': 4.0,
+        'level_03': 4.0,
+        'level_04': 5.0,
+        'level_05': 9.0,
+        'level_06': 9.0,
+      };
+      cases.forEach((old, position) {
+        final p = ProfileProgress(profileId: 'p', legacyLevelId: old);
+        expect(
+          AdaptationRules.positionOf(curriculum, p),
+          position,
+          reason: old,
+        );
+      });
+      final unknown = ProfileProgress(profileId: 'p', legacyLevelId: 'gone');
+      expect(AdaptationRules.positionOf(curriculum, unknown), 0);
     });
 
-    test('too few answers are not enough', () {
-      expect(rules.decideMove(progressWith(mix(10, 0))), LevelMove.stay);
+    test('a level ID with no position gives the step of the level', () {
+      final p = ProfileProgress(profileId: 'p', levelId: 'level_07');
+      expect(AdaptationRules.positionOf(curriculum, p), 7);
+    });
+  });
+
+  group('The level mix', () {
+    test('a whole position is mostly its level, with some review', () {
+      final shares = rules.sharesAt(4, maxStep);
+      expect(shares.keys.toSet(), {3, 4});
+      expect(shares[4], closeTo(0.857, 0.01));
+      expect(shares[3], closeTo(0.143, 0.01));
     });
 
-    test('many hints stop a move up', () {
-      // 85% at the first try, but the rest are all after a hint (15%).
-      final progress = progressWith(mix(17, 3, kind: hinted));
-      expect(rules.decideMove(progress), LevelMove.stay);
+    test('the share of the next level grows with the position', () {
+      double next(double p) => rules.sharesAt(p, maxStep)[4] ?? 0;
+      expect(next(3.0), 0);
+      expect(next(3.2), greaterThan(0));
+      expect(next(3.4), greaterThan(next(3.2)));
+      expect(next(3.8), greaterThan(next(3.4)));
+      expect(rules.sharesAt(3.4, maxStep)[3], closeTo(0.625, 0.01));
+      expect(rules.sharesAt(3.4, maxStep)[4], closeTo(0.375, 0.01));
     });
 
-    test('sustained difficulty goes down one level', () {
-      expect(rules.decideMove(progressWith(mix(10, 10))), LevelMove.down);
-    });
-
-    test('many hints go down one level', () {
-      expect(
-        rules.decideMove(progressWith(mix(10, 10, kind: hinted))),
-        LevelMove.down,
-      );
-    });
-
-    test('the zone between the two rates stays (hysteresis)', () {
-      // 60% and 80%: neither up nor down.
-      expect(rules.decideMove(progressWith(mix(12, 8))), LevelMove.stay);
-      expect(rules.decideMove(progressWith(mix(16, 4))), LevelMove.stay);
-    });
-
-    test('only the last answers of the window count', () {
-      // An old bad start, then 20 good answers.
-      final progress = progressWith([...mix(0, 30), ...mix(20, 0)]);
-      expect(rules.decideMove(progress), LevelMove.up);
-    });
-
-    test('after a move, the next move needs new grids at the new level', () {
-      final progress = progressWith(mix(20, 0));
-      final decision = rules.decide(
-        curriculum,
-        curriculum.level('level_01'),
-        progress,
-      );
-      progress.moveToLevel(decision.level.id);
-      expect(progress.levelId, 'level_02');
-      expect(progress.gridsAtLevel, 0);
-      expect(progress.levelWindow, isEmpty);
-      expect(rules.decideMove(progress), LevelMove.stay);
-      // One bad grid at the new level does not move the child down at once.
-      for (final a in mix(2, 10)) {
-        progress.recordAnswer('add_2d_no_carry', a);
+    test('the shares are continuous at a whole position', () {
+      final below = rules.sharesAt(3.9999, maxStep);
+      final at = rules.sharesAt(4, maxStep);
+      for (final step in {...below.keys, ...at.keys}) {
+        expect(below[step] ?? 0, closeTo(at[step] ?? 0, 0.01));
       }
-      progress.gridsAtLevel = 1;
-      expect(rules.decideMove(progress), LevelMove.stay);
     });
 
-    test('the two ends of the level list stay', () {
-      final first = curriculum.levels.first;
-      final last = curriculum.levels.last;
-      final down = rules.decide(
-        curriculum,
-        first,
-        progressWith(mix(0, 20), level: first.id),
+    test('the shares have a total of 1 and stay in the level list', () {
+      for (var p = 0.0; p <= maxStep; p += 0.1) {
+        final shares = rules.sharesAt(p, maxStep);
+        expect(shares.values.fold(0.0, (a, b) => a + b), closeTo(1, 1e-9));
+        expect(shares.keys.every((s) => s >= 0 && s <= maxStep), isTrue);
+        for (final s in shares.values) {
+          expect(s, greaterThanOrEqualTo(config.mix.minShare));
+        }
+      }
+      expect(rules.sharesAt(0, maxStep), {0: 1.0});
+    });
+
+    test('the mix has the skill weights of the child', () {
+      final progress = ProfileProgress(profileId: 'p');
+      for (final a in mix(1, 9)) {
+        progress.recordAnswer('mul_2_5_10', a);
+      }
+      final m = rules.mixAt(curriculum, 6, progress);
+      final level6 = m.shares.firstWhere((s) => s.level.id == 'level_06');
+      final weight = level6.level.skills
+          .firstWhere((s) => s.skillId == 'mul_2_5_10')
+          .weight;
+      expect(weight, 4 * 3);
+    });
+  });
+
+  group('The position update', () {
+    double move(double p, List<GridAnswer> answers, {int grids = 100}) =>
+        rules.update(p, answers, maxStep: maxStep, gridsDone: grids).to;
+
+    test('success moves up, difficulty moves down', () {
+      expect(move(3, at(3, mix(12, 0))), greaterThan(3));
+      expect(move(3, at(3, mix(4, 8, kind: hinted))), lessThan(3));
+    });
+
+    test('the expected rate stays: the dead band (hysteresis)', () {
+      // 8 at the first try and 4 after a wrong try: credit 0.83, near the
+      // target 0.8.
+      final update = rules.update(3, at(3, mix(8, 4)), maxStep: maxStep);
+      expect(update.to, 3);
+      expect(update.reason, 'dead_band');
+      expect(update.move, LevelMove.stay);
+    });
+
+    test('success on harder equations moves up faster', () {
+      final easy = move(3.4, at(3, mix(12, 0)));
+      final hard = move(3.4, at(4, mix(12, 0)));
+      expect(hard, greaterThan(easy));
+    });
+
+    test('errors on easier equations move down more', () {
+      final easy = move(4, at(3, mix(4, 8, kind: hinted)));
+      final hard = move(4, at(5, mix(4, 8, kind: hinted)));
+      expect(easy, lessThan(hard));
+    });
+
+    test('one grid moves at most max_up and max_down', () {
+      final rule = config.position;
+      expect(move(3, at(5, mix(15, 0))) - 3, closeTo(rule.maxUp, 1e-9));
+      expect(
+        3 - move(3, at(1, mix(0, 15, kind: hinted))),
+        closeTo(rule.maxDown, 1e-9),
       );
-      expect(down.move, LevelMove.stay);
-      expect(down.level, first);
-      final up = rules.decide(
-        curriculum,
-        last,
-        progressWith(mix(20, 0), level: last.id),
+    });
+
+    test('a new profile moves faster in its first grids', () {
+      final early = move(0, at(0, mix(10, 0)), grids: 0);
+      final later = move(0, at(0, mix(10, 0)), grids: 50);
+      expect(early, greaterThan(later));
+    });
+
+    test('the position stays in the level list', () {
+      expect(move(0, at(0, mix(0, 12, kind: hinted))), 0);
+      expect(
+        rules
+            .update(0, at(0, mix(0, 12, kind: hinted)), maxStep: maxStep)
+            .reason,
+        'bound',
       );
-      expect(up.move, LevelMove.stay);
-      expect(up.level, last);
+      expect(move(maxStep - 0.1, at(maxStep, mix(15, 0))), maxStep);
+    });
+
+    test('a grid with few answers does not move the position', () {
+      final update = rules.update(3, at(3, mix(3, 0)), maxStep: maxStep);
+      expect(update.to, 3);
+      expect(update.reason, 'few_answers');
+    });
+
+    test('steady success climbs the levels smoothly', () {
+      // A child who answers each equation at the first try.
+      var p = 0.0;
+      var grids = 0;
+      final steps = <double>[];
+      while (p < 5 && grids < 100) {
+        final shares = rules.sharesAt(p, maxStep);
+        final answers = [
+          for (final e in shares.entries)
+            ...at(e.key, mix((12 * e.value).round(), 0)),
+        ];
+        final next = move(p, answers, grids: grids);
+        steps.add(next - p);
+        p = next;
+        grids++;
+      }
+      expect(p, greaterThanOrEqualTo(5));
+      // Not too fast, not too slow: about 2 to 5 grids for each level.
+      expect(grids, inInclusiveRange(10, 25));
+      expect(steps.every((s) => s > 0 && s <= 0.71), isTrue);
     });
   });
 
   group('The skill weights', () {
-    final level = curriculum.level('level_04');
+    final level = curriculum.level('level_05');
 
     test('a new profile gets the weights of the level file', () {
       final weights = rules.skillWeights(
@@ -203,7 +272,7 @@ skills:
     });
 
     test('a hard skill comes more often, and each skill stays', () {
-      final progress = ProfileProgress(profileId: 'p', levelId: level.id);
+      final progress = ProfileProgress(profileId: 'p');
       for (final a in mix(2, 8)) {
         progress.recordAnswer('add_2d_carry', a); // 20%: hard
       }
@@ -221,9 +290,6 @@ skills:
       expect(weights['sub_2d_borrow'], 2 * 2);
       expect(weights['add_2d_no_carry'], 1);
       expect(weights['sub_2d_no_borrow'], 1);
-      for (final s in level.skills) {
-        expect(weights[s.skillId], greaterThanOrEqualTo(s.weight));
-      }
     });
 
     test('only the last answers of a skill count', () {
@@ -233,23 +299,51 @@ skills:
       }
       expect(rules.skillFactor(progress.skills['add_2d_carry']), 1);
     });
+  });
 
-    test('the generator gives more equations of a heavy skill', () {
-      final generator = PuzzleGenerator(curriculum);
-      final base = curriculum.level('level_01');
-      final heavy = base.withWeights({'add_2d_no_carry': 6});
-      int adds(Level level) {
-        var count = 0;
-        for (var seed = 0; seed < 8; seed++) {
-          final puzzle = generator.generate(level, seed);
-          count += puzzle.equations
-              .where((e) => e.skillId == 'add_2d_no_carry')
-              .length;
+  group('The mix in the generator', () {
+    final generator = PuzzleGenerator(curriculum);
+
+    test('the shares of the equations follow the mix (with a seed)', () {
+      final level3 = curriculum.level('level_03');
+      final level4 = curriculum.level('level_04');
+      final m = LevelMix([LevelShare(level3, 0.7), LevelShare(level4, 0.3)]);
+      var three = 0, four = 0;
+      for (var seed = 0; seed < 40; seed++) {
+        final puzzle = generator.generate(level3, seed, mix: m);
+        for (final e in puzzle.equations) {
+          if (e.levelId == 'level_03') three++;
+          if (e.levelId == 'level_04') four++;
+          expect(e.levelId, anyOf('level_03', 'level_04'));
         }
-        return count;
       }
+      final share = four / (three + four);
+      expect(share, inInclusiveRange(0.18, 0.42));
+    });
 
-      expect(adds(heavy), greaterThan(adds(base)));
+    test('the same seed and mix give the same puzzle', () {
+      final m = LevelMix([
+        LevelShare(curriculum.level('level_07'), 0.6),
+        LevelShare(curriculum.level('level_08'), 0.4),
+      ]);
+      final a = generator.generate(curriculum.level('level_07'), 5, mix: m);
+      final b = generator.generate(curriculum.level('level_07'), 5, mix: m);
+      expect(a.toString(), b.toString());
+    });
+
+    test('a mix with zero share for a level never uses it', () {
+      final m = LevelMix([
+        LevelShare(curriculum.level('level_02'), 1),
+        LevelShare(curriculum.level('level_09'), 0),
+      ]);
+      for (var seed = 0; seed < 10; seed++) {
+        final puzzle = generator.generate(
+          curriculum.level('level_02'),
+          seed,
+          mix: m,
+        );
+        expect(puzzle.equations.every((e) => e.levelId == 'level_02'), isTrue);
+      }
     });
   });
 }

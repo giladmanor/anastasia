@@ -206,8 +206,11 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final target = app.midi.notesOn().single;
       final step = stairs.indexOf(target);
-      // The first level has 3 steps: the lowest, the middle, the highest.
-      expect([0, 4, 7], contains(step));
+      // The first level has 2 steps: mi and sol (the Kodály order).
+      expect([2, 4], contains(step));
+      // Each step that the child can select shows the name of its note.
+      expect(find.text('מי'), findsOneWidget);
+      expect(find.text('סול'), findsOneWidget);
       // One tap: the step sounds at once, and it is the answer.
       await tester.tap(find.byKey(Key('stairsStep_$step')));
       await tester.pump();
@@ -218,6 +221,12 @@ void main() {
       expect(attempt['correct'], true);
       expect(app.stored.musicModules['pitch']!['l2_passed'], 1);
       expect(app.stored.stars, 1);
+      await tester.pump(const Duration(milliseconds: 100));
+      // The voice says the name of the note.
+      expect(
+        app.tts.spoken,
+        contains(step == 4 ? 'סול! נכון מאוד!' : 'מי! נכון מאוד!'),
+      );
       await tester.pump(const Duration(seconds: 3));
     });
 
@@ -231,7 +240,9 @@ void main() {
       await pumpUntil(tester, () => app.midi.notesOn().length == 1);
       await tester.pump(const Duration(seconds: 1));
       final target = stairs.indexOf(app.midi.notesOn().single);
-      final wrong = target == 0 ? 7 : 0;
+      // The first level has the steps of mi and sol (Kodály).
+      expect([2, 4], contains(target));
+      final wrong = target == 2 ? 4 : 2;
       await tester.tap(find.byKey(Key('stairsStep_$wrong')));
       await tester.pump();
       // The wrong step sounds at once, and it has an arrow.

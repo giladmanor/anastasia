@@ -1,0 +1,12 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# The inverse of the full table: 56 : 8 = 7. No remainder.
+id: div_table_10
+name_he: "חילוק בלוח הכפל"
+operation: div            # add | sub | mul | div
+operands:
+  first: {min: 4, max: 100}
+  second: {min: 2, max: 10}
+result: {min: 2, max: 10}
+grades: [2, 3]
+prerequisites: [div_2_5_10, mul_table_10]
+difficulty: 3             # 1..5

@@ -41,6 +41,10 @@ hear_it:
   same_new: [circle, circle, square]
   # The sandwich: a phrase, a new phrase, then the first phrase again.
   sandwich: [circle, square, circle]
+  # The rondo (ABACA): the first phrase comes home again and again, with a
+  # new phrase between. The Israeli curriculum for grades 1 and 2 names AB,
+  # ABA, and the rondo.
+  rondo: [circle, square, circle, triangle, circle]
   # A question (it ends up in the air) and an answer (it ends at home).
   question: [[60, 2], [62, 2], [64, 2], [67, 2]]
   answer: [[65, 2], [64, 2], [62, 2], [60, 2]]
@@ -61,6 +65,7 @@ tasks:
       - [ab, aa]
       - [aab, aba, abb]
       - [aaba, abab, abba]
+      - [abaca, ababa, abcba]
 
   # "Question or answer?" (L1): one phrase. Does it end like a question
   # or like an answer? The length of the last note (in eighths) for each

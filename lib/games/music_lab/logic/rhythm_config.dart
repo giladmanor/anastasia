@@ -55,7 +55,18 @@ class RhythmConfig {
     required this.masteryTapRatio,
     required this.masteryEchoWindow,
     required this.masteryEchoCorrect,
+    this.moves = const [BodyMove.clap, BodyMove.pat],
+    this.moveBeats = 4,
+    this.syllables = const RhythmSyllables(),
   });
+
+  /// "Move to the beat": the body moves, in order. Each move lasts
+  /// [moveBeats] beats.
+  final List<BodyMove> moves;
+  final int moveBeats;
+
+  /// The Kodály rhythm syllables (ta, ti-ti).
+  final RhythmSyllables syllables;
 
   final int stepUpAfter;
   final int stepDownAfter;
@@ -243,7 +254,37 @@ class RhythmConfig {
       ratios.addAll([for (final x in ratiosValue) (x as num).toDouble()]);
     }
 
+    final moves = <BodyMove>[];
+    final movesValue = h['moves'];
+    if (movesValue is! YamlList || movesValue.isEmpty) {
+      errors.add('$name, hear_it: "moves" must be a list of body moves');
+    } else {
+      for (final v in movesValue) {
+        final move = BodyMove.values.where((m) => m.name == v).firstOrNull;
+        if (move == null) {
+          errors.add(
+            '$name, hear_it: the move "$v" is not one of '
+            '${BodyMove.values.map((m) => m.name).join(', ')}',
+          );
+        } else {
+          moves.add(move);
+        }
+      }
+    }
+    final y = section('syllables');
+    String syllable(String key) =>
+        readText(y, key, '$name, syllables', errors) ?? key;
+    final syllables = RhythmSyllables(
+      quarter: syllable('quarter'),
+      eighth: syllable('eighth'),
+      half: syllable('half'),
+      rest: syllable('rest'),
+    );
+
     final config = RhythmConfig(
+      moves: List.unmodifiable(moves),
+      moveBeats: number(h, 'hear_it', 'move_beats', min: 2, max: 16),
+      syllables: syllables,
       stepUpAfter: number(a, 'adaptive', 'step_up_after', min: 1, max: 20),
       stepDownAfter: number(a, 'adaptive', 'step_down_after', min: 1, max: 20),
       clickKey: key(s, 'sounds', 'click'),

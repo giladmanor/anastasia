@@ -18,7 +18,11 @@ import 'pitch_attempts.dart';
 /// round felt drum with tone fields.
 ///
 /// The game plays the start of a well-known tune in the public domain
-/// (`curriculum/music/pitch.yaml`, `memory.tunes`). Each field lights up
+/// (`curriculum/music/pitch.yaml`, `memory.tunes`): folk tunes and themes
+/// of classical composers, with their rhythm. Each step of the ladder asks
+/// only for the tunes that fit it (the length and the first step of the
+/// tune). After a correct answer, the voice says the name of the tune and
+/// of its composer. Each field lights up
 /// when its note plays. Then the child plays the notes back. The number of
 /// notes grows with success and gets smaller after misses (an adaptive
 /// ladder). After a wrong note, the voice says "listen again", the game
@@ -69,17 +73,18 @@ class _TuneMemoryScreenState extends State<TuneMemoryScreen>
   );
 
   PitchPhase _phase = PitchPhase.listening;
-  int _tuneIndex = -1;
+  MemoryTune? _tune;
 
   /// The fields of the notes to play back.
   List<int> _target = const [];
+
+  /// The time from the start of each note to the start of the next note.
+  List<Duration> _lengths = const [];
   final List<int> _played = [];
   bool _answered = false;
   int? _lit;
   int _flash = 0;
   int _run = 0;
-
-  MemoryTune get _tune => _config.tunes[_tuneIndex];
 
   @override
   void didChangeDependencies() {
@@ -93,17 +98,15 @@ class _TuneMemoryScreenState extends State<TuneMemoryScreen>
     );
   }
 
-  /// Selects a tune, never the same tune two times in a row.
+  /// Selects a tune that fits the step of the ladder (its length and its
+  /// first step), never the same tune two times in a row.
   Future<void> _next() async {
-    final count = _config.tunes.length;
-    var index = _random.nextInt(count);
-    if (count > 1 && index == _tuneIndex) index = (index + 1) % count;
-    _tuneIndex = index;
+    final tune = pickMemoryTune(_config, _ladder.level, _random, _tune);
+    _tune = tune;
     final length = _config.lengths[_ladder.level];
-    _target = [
-      for (final note in tuneStart(_tune.notes, length))
-        _config.fields.indexOf(note),
-    ];
+    final notes = tuneStart(tune.notes, length);
+    _target = [for (final note in notes) _config.fields.indexOf(note)];
+    _lengths = memoryNoteLengths(_config, tune, notes.length);
     _answered = false;
     await _playTarget();
   }
@@ -117,14 +120,18 @@ class _TuneMemoryScreenState extends State<TuneMemoryScreen>
       _played.clear();
     });
     if (!await wait(const Duration(milliseconds: 300))) return;
-    for (final field in _target) {
+    for (var i = 0; i < _target.length; i++) {
       if (!mounted || run != _run) return;
+      final field = _target[i];
+      // The note sounds for most of its time, then a short silence.
+      final time = _lengths[i];
+      final sound = time * 0.82;
       setState(() => _lit = field);
-      _sound(field);
-      if (!await wait(_length)) return;
+      _sound(field, sound);
+      if (!await wait(sound)) return;
       if (run != _run) return;
       setState(() => _lit = null);
-      if (!await wait(Duration(milliseconds: _config.gapMs))) return;
+      if (!await wait(time - sound)) return;
     }
     if (run != _run) return;
     setState(() => _phase = PitchPhase.answering);
@@ -132,11 +139,11 @@ class _TuneMemoryScreenState extends State<TuneMemoryScreen>
     await say((l10n, g) => l10n.memoryYourTurn(g));
   }
 
-  void _sound(int field) => player.play(
+  void _sound(int field, [Duration? length]) => player.play(
     MidiChannels.child,
     _fieldNotes[field],
     session.data.pitch.higherLower.velocity,
-    _length,
+    length ?? _length,
   );
 
   Future<void> _lightUp(int field) async {
@@ -181,7 +188,13 @@ class _TuneMemoryScreenState extends State<TuneMemoryScreen>
       if (mastered) {
         await say((l10n, g) => l10n.pitchMasteredLine(g));
       } else {
-        await say((l10n, g) => l10n.memoryTuneDone(g, _tune.name));
+        final tune = _tune!;
+        final composer = tune.composerName;
+        await say(
+          composer == null
+              ? (l10n, g) => l10n.memoryTuneDone(g, tune.name)
+              : (l10n, g) => l10n.memoryTuneDoneBy(g, tune.name, composer),
+        );
         if (steppedUp) await say((l10n, g) => l10n.memoryLonger(g));
       }
       if (await wait(const Duration(milliseconds: 400))) await _next();

@@ -19,7 +19,7 @@ difficulty: 1
 const _validLevel = '''
 id: l1
 name_he: "ל"
-step: 1
+step: 0
 grades: [2]
 skills: [{id: a, weight: 1}]
 cross_math: {equations: {min: 10, max: 12}}
@@ -47,19 +47,64 @@ void main() {
   group('The curriculum data of the repository', () {
     final curriculum = loadCurriculumFiles();
 
-    test('has the 8 skills of the brief and the 2 small first skills', () {
-      expect(curriculum.skills.keys.toSet(), {
-        'add_2d_small',
-        'sub_2d_small',
-        'add_2d_no_carry',
-        'sub_2d_no_borrow',
-        'add_2d_carry',
-        'sub_2d_borrow',
-        'add_3d_2d',
-        'sub_3d_2d',
-        'add_3d_3d',
-        'sub_3d_3d',
-      });
+    test('has the skills of the four operations', () {
+      expect(
+        curriculum.skills.keys,
+        containsAll([
+          'add_10',
+          'sub_10',
+          'add_20_carry',
+          'sub_20_borrow',
+          'add_2d_carry',
+          'sub_3d_3d',
+          'mul_2_5_10',
+          'mul_table_10',
+          'div_table_10',
+          'mul_2d_1d',
+          'div_2d_1d',
+        ]),
+      );
+      expect({
+        for (final s in curriculum.skills.values) s.operation,
+      }, Operation.values.toSet());
+    });
+
+    test('has the 12 levels of the research order (brief, section 7.2)', () {
+      expect(curriculum.levels.map((l) => l.id), [
+        for (var i = 0; i < 12; i++) 'level_${'$i'.padLeft(2, '0')}',
+      ]);
+      expect(curriculum.maxStep, 11);
+      // The first level with × and the first level with :.
+      Set<Operation> ops(String id) => {
+        for (final s in curriculum.level(id).skills)
+          curriculum.skill(s.skillId).operation,
+      };
+      for (var i = 0; i < 6; i++) {
+        expect(ops('level_0$i'), {Operation.add, Operation.sub});
+      }
+      expect(ops('level_06'), contains(Operation.mul));
+      expect(ops('level_06'), isNot(contains(Operation.div)));
+      expect(ops('level_07'), containsAll([Operation.mul, Operation.div]));
+      // The old level IDs map to the new levels.
+      expect(curriculum.levelForLegacyId('level_00')?.id, 'level_04');
+      expect(curriculum.levelForLegacyId('level_04')?.id, 'level_05');
+      expect(curriculum.levelForLegacyId('level_06')?.id, 'level_09');
+    });
+
+    test('reads the table and the step of a range', () {
+      final mul = curriculum.skill('mul_2_5_10');
+      expect(mul.factors, [2, 5, 10]);
+      expect(mul.accepts(5, 7, 35), isTrue);
+      expect(mul.accepts(7, 5, 35), isTrue);
+      expect(mul.accepts(3, 7, 21), isFalse); // not in the table
+      final div = curriculum.skill('div_2_5_10');
+      expect(div.accepts(35, 5, 7), isTrue);
+      expect(div.accepts(35, 7, 5), isFalse); // the divisor is not 2, 5, 10
+      expect(div.accepts(36, 5, 7), isFalse); // a remainder
+      final tens = curriculum.skill('add_tens');
+      expect(tens.operands.first, const NumberRange(10, 90, step: 10));
+      expect(tens.accepts(30, 40, 70), isTrue);
+      expect(tens.accepts(31, 40, 71), isFalse);
     });
 
     test('has levels sorted by step, each with a cross_math section', () {
@@ -89,9 +134,10 @@ void main() {
         for (final a in skill.operandRange(0).values) {
           for (final b in skill.operandRange(1).values) {
             final r = skill.operation.apply(a, b);
-            if (!skill.accepts(a, b, r)) continue;
+            if (r == null || !skill.accepts(a, b, r)) continue;
             count++;
             expect(r, inInclusiveRange(0, maxCellValue));
+            if (!skill.operation.additive) continue;
             final regroup = skill.operation == Operation.add
                 ? hasCarry(a, b)
                 : hasBorrow(a, b);
@@ -104,7 +150,7 @@ void main() {
     });
 
     test('selects the default level by grade and moves by one step', () {
-      final first = curriculum.defaultLevelForGrade(2);
+      final first = curriculum.defaultLevelForGrade(1);
       // Level 0 is the simplest level: the start of a new profile.
       expect(first.id, 'level_00');
       expect(curriculum.levels.first, first);
@@ -215,6 +261,43 @@ void main() {
       final text = errors.join('\n');
       expect(text, contains('"z" is not a skill'));
       expect(text, contains('weight of "a"'));
+    });
+
+    test('finds a division by 0, a carry rule for ×, a bad table, and a gap '
+        'in the steps', () {
+      const div = '''
+id: d
+name_he: "ח"
+operation: div
+operands: {first: {min: 0, max: 100}, second: {min: 0, max: 10}}
+result: {min: 0, max: 10}
+grades: [2]
+prerequisites: []
+difficulty: 2
+''';
+      final errors = errorsOf(
+        [
+          _validSkill,
+          div,
+          div
+              .replaceFirst('id: d', 'id: m')
+              .replaceFirst('operation: div', 'operation: mul\ncarry: none'),
+          _validSkill
+              .replaceFirst('id: a', 'id: f')
+              .replaceFirst('difficulty: 1', 'difficulty: 1\nfactors: [2]'),
+        ],
+        [
+          _validLevel,
+          _validLevel
+              .replaceFirst('id: l1', 'id: l2')
+              .replaceFirst('step: 0', 'step: 2'),
+        ],
+      );
+      final text = errors.join('\n');
+      expect(text, contains('no division by 0'));
+      expect(text, contains('"carry" is for "add" and "sub" only'));
+      expect(text, contains('"factors" is for "mul" and "div" only'));
+      expect(text, contains('with no gap'));
     });
 
     test('gives a YAML error with the file name', () {

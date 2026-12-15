@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/play_time/break_screen.dart';
+import '../core/play_time/play_time_controller.dart';
 import '../core/profiles/profile.dart';
 import '../core/profiles/profile_widgets.dart';
 import '../core/progress/progress_scope.dart';
@@ -134,6 +136,16 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _loadStars();
   }
 
+  /// Opens a game. The play time counts while the game is open (brief,
+  /// section 7.4). If a break is due, the break screen opens first, and the
+  /// game opens only if a parent allows more play.
+  Future<void> _openGame(GameEntry game) async {
+    if (!await offerBreakIfDue(context) || !mounted) return;
+    await _open(
+      (context) => GamePlayTime(gameId: game.id, child: game.builder(context)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -216,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       tooltip: l10n.gameNameSpeakTooltip,
                       onPressed: () => tts.speak(game.name(l10n)),
                     ),
-                    onTap: () => _open(game.builder),
+                    onTap: () => _openGame(game),
                   ),
                 ),
             ],

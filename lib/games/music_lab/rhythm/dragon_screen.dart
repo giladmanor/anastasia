@@ -161,6 +161,7 @@ class _DragonScreenState extends State<DragonScreen>
                   eighthWidth: 64,
                   height: 68,
                   color: const Color(0xFF81C784),
+                  syllables: session.data.rhythm.syllables,
                 ),
               ),
             ),

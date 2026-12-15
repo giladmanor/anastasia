@@ -18,10 +18,21 @@ class StaircaseConfig {
     this.sequenceBeats = const [4, 8, 16],
     this.defaultBeats = 8,
     this.sequenceBpm = 100,
+    this.names = const [],
   });
 
   /// The notes of the steps, the lowest first.
   final List<int> steps;
+
+  /// The Hebrew name of the note of each step (fixed do: "דו" is C), or
+  /// an empty list. The voice speaks the names, and some tasks show them.
+  final List<String> names;
+
+  /// The name of [note] (a note of [steps]), or null.
+  String? nameOf(int note) {
+    final i = steps.indexOf(note);
+    return i < 0 || i >= names.length ? null : names[i];
+  }
 
   /// The semitones of the "giant leap".
   final int giantLeap;
@@ -99,6 +110,9 @@ class PitchHearItConfig {
     this.noteMs = 450,
     this.elevator = const [60, 62, 64, 65, 67, 69, 71, 72],
     this.song = const [60, 64, 67],
+    this.solMiHigh = 67,
+    this.solMiLow = 64,
+    this.solMiChant = const [67, 64, 67, 67, 64],
   });
 
   final int velocity;
@@ -111,6 +125,13 @@ class PitchHearItConfig {
   /// The short song of the bear (in the lowest octave of the instrument)
   /// and of the bird (in the highest octave).
   final List<int> song;
+
+  /// "Sol and mi" (the first two notes of the Kodály order): the high
+  /// note (sol), the low note (mi), and a short chant with sol, mi, and
+  /// la. Each note is a note of [elevator].
+  final int solMiHigh;
+  final int solMiLow;
+  final List<int> solMiChant;
 }
 
 /// One difficulty of "Same tune?": the number of notes and the size of
@@ -134,17 +155,50 @@ class MemoryTune {
     required this.notes,
     required this.source,
     required this.publicDomain,
+    this.title = '',
+    this.composer = 'traditional',
+    this.composerName,
+    this.year = 0,
+    this.rhythm,
+    this.step = 0,
   });
 
   final String id;
 
-  /// The Hebrew name.
+  /// The Hebrew name. The voice speaks it after the child plays the tune.
   final String name;
+
+  /// The original title of the piece (for example "Eine kleine
+  /// Nachtmusik, K. 525").
+  final String title;
+
+  /// The composer, or "traditional" for a folk tune.
+  final String composer;
+
+  /// The Hebrew name of the composer (the voice speaks it), or null for a
+  /// folk tune.
+  final String? composerName;
+
+  /// The year of the piece (the first print or the first performance).
+  final int year;
 
   /// The MIDI notes. Each note is one of [MemoryConfig.fields].
   final List<int> notes;
+
+  /// The length of each note in sixteenth notes, or null for notes of the
+  /// same length ([MemoryConfig.noteMs]).
+  final List<int>? rhythm;
+
+  /// The first step of the ladder ([MemoryConfig.lengths]) that can ask
+  /// for this tune. A tune with big leaps comes later.
+  final int step;
   final String source;
   final String publicDomain;
+
+  /// True if the game can ask for this tune at the ladder step [step] with
+  /// [length] notes.
+  bool fits(int ladderStep, int length) =>
+      ladderStep >= step && notes.length >= length;
 }
 
 /// The settings of the memory game ("Play it back").
@@ -156,6 +210,7 @@ class MemoryConfig {
     this.stepDownAfter = 2,
     this.noteMs = 450,
     this.gapMs = 120,
+    this.sixteenthMs = 130,
     this.tunes = const [],
   });
 
@@ -169,7 +224,20 @@ class MemoryConfig {
   final int stepDownAfter;
   final int noteMs;
   final int gapMs;
+
+  /// The length of a sixteenth note in milliseconds, for a tune with a
+  /// rhythm.
+  final int sixteenthMs;
   final List<MemoryTune> tunes;
+
+  /// The tunes that the game can ask for at the ladder step [step].
+  List<MemoryTune> tunesFor(int step) {
+    final length = lengths[step.clamp(0, lengths.length - 1)];
+    return [
+      for (final tune in tunes)
+        if (tune.fits(step, length)) tune,
+    ];
+  }
 }
 
 /// The settings of the other "Show it" tasks.
@@ -180,7 +248,10 @@ class PitchTasksConfig {
     this.contourSteps = const [5, 3, 2],
     this.noteMs = 600,
     this.gapMs = 150,
-    this.findChoices = const [3, 5, 8],
+    this.findSteps = const [
+      [2, 4],
+      [0, 2, 4, 5, 7],
+    ],
     this.sameTune = const [SameTuneStep(3, 7), SameTuneStep(4, 4)],
     this.sameTunePercent = 40,
     this.memory = const MemoryConfig(),
@@ -198,9 +269,11 @@ class PitchTasksConfig {
   final int noteMs;
   final int gapMs;
 
-  /// "Find my note": the number of steps that the child can select, from
-  /// the easiest to the hardest.
-  final List<int> findChoices;
+  /// "Find my note": the steps of the staircase that the child can select
+  /// (indexes, 0 is the lowest), from the easiest to the hardest. The order
+  /// follows the Kodály order: sol and mi, then la, then do, then the
+  /// pentatonic scale, then all the steps.
+  final List<List<int>> findSteps;
 
   /// "Same tune?": the difficulties, from the easiest to the hardest.
   final List<SameTuneStep> sameTune;
@@ -293,6 +366,19 @@ class PitchConfig {
         errors.add('$where: "default_beats" must be in "sequence_beats"');
       }
       final bpm = readInt(s, 'sequence_bpm', where, errors, min: 40, max: 200);
+      final names = s['names'];
+      var nameList = const <String>[];
+      if (names != null) {
+        if (names is! YamlList ||
+            names.any((v) => v is! String || v.trim().isEmpty) ||
+            (steps != null && names.length != steps.length)) {
+          errors.add('$where: "names" must be one text for each step');
+        } else {
+          nameList = List.unmodifiable([
+            for (final v in names) (v as String).trim(),
+          ]);
+        }
+      }
       if (errors.length == before) {
         staircase = StaircaseConfig(
           steps: List.unmodifiable(steps!),
@@ -302,6 +388,7 @@ class PitchConfig {
           sequenceBeats: beatList!,
           defaultBeats: defaultBeats!,
           sequenceBpm: bpm!,
+          names: nameList,
         );
       }
     }
@@ -413,12 +500,34 @@ class PitchConfig {
       final noteMs = readInt(e, 'note_ms', where, errors, min: 50, max: 5000);
       final elevator = notes(e, 'elevator', where);
       final song = notes(e, 'song', where);
+      int? solHigh;
+      int? solLow;
+      List<int>? chant;
+      final solMi = e['sol_mi'];
+      if (solMi is! YamlMap) {
+        errors.add('$where: "sol_mi" must be a map');
+      } else {
+        final solWhere = '$where, sol_mi';
+        solHigh = readInt(solMi, 'high', solWhere, errors, max: 127);
+        solLow = readInt(solMi, 'low', solWhere, errors, max: 127);
+        chant = notes(solMi, 'chant', solWhere);
+        if (elevator != null &&
+            [?solHigh, ?solLow, ...?chant].any((n) => !elevator.contains(n))) {
+          errors.add('$solWhere: each note must be a note of "elevator"');
+        }
+        if (solHigh != null && solLow != null && solHigh <= solLow) {
+          errors.add('$solWhere: "high" must be higher than "low"');
+        }
+      }
       if (errors.length == before) {
         hearIt = PitchHearItConfig(
           velocity: velocity!,
           noteMs: noteMs!,
           elevator: List.unmodifiable(elevator!),
           song: List.unmodifiable(song!),
+          solMiHigh: solHigh!,
+          solMiLow: solLow!,
+          solMiChant: List.unmodifiable(chant!),
         );
       }
     }
@@ -440,9 +549,28 @@ class PitchConfig {
       final contour = ladder(t, 'contour_steps', where, 12);
       final noteMs = readInt(t, 'note_ms', where, errors, min: 50, max: 5000);
       final gapMs = readInt(t, 'gap_ms', where, errors, max: 5000);
-      final choices = ladder(t, 'find_choices', where, 8);
-      if (choices != null && choices.any((c) => c < 2)) {
-        errors.add('$where: "find_choices" must be 2 or more');
+      final findSteps = <List<int>>[];
+      final sets = t['find_steps'];
+      final stepCount = staircase?.steps.length ?? 8;
+      if (sets is! YamlList || sets.isEmpty) {
+        errors.add('$where: "find_steps" must be a list of step lists');
+      } else {
+        for (var i = 0; i < sets.length; i++) {
+          final set = sets[i];
+          if (set is! YamlList ||
+              set.length < 2 ||
+              set.any((v) => v is! int || v < 0 || v >= stepCount) ||
+              set.toSet().length != set.length) {
+            errors.add(
+              '$where, find_steps ${i + 1}: a list of 2 or more different '
+              'steps from 0 to ${stepCount - 1}',
+            );
+            continue;
+          }
+          findSteps.add(
+            List.unmodifiable([for (final v in set) v as int]..sort()),
+          );
+        }
       }
       final sameTune = <SameTuneStep>[];
       final steps = t['same_tune'];
@@ -476,7 +604,7 @@ class PitchConfig {
           contourSteps: contour!,
           noteMs: noteMs!,
           gapMs: gapMs!,
-          findChoices: choices!,
+          findSteps: List.unmodifiable(findSteps),
           sameTune: List.unmodifiable(sameTune),
           sameTunePercent: samePercent!,
           memory: memory!,
@@ -535,7 +663,17 @@ class PitchConfig {
     );
     final noteMs = readInt(value, 'note_ms', where, errors, min: 50, max: 5000);
     final gapMs = readInt(value, 'gap_ms', where, errors, max: 5000);
+    final sixteenthMs = readInt(
+      value,
+      'sixteenth_ms',
+      where,
+      errors,
+      min: 40,
+      max: 1000,
+    );
     final tunes = <MemoryTune>[];
+    final ids = <String>{};
+    final melodies = <String>{};
     final list = value['tunes'];
     if (list is! YamlList || list.isEmpty) {
       errors.add('$where: "tunes" must be a list of tunes');
@@ -552,16 +690,50 @@ class PitchConfig {
         final name = readText(entry, 'name', tuneWhere, errors);
         final source = readText(entry, 'source', tuneWhere, errors);
         final pd = readText(entry, 'public_domain', tuneWhere, errors);
+        final title = readText(entry, 'title', tuneWhere, errors);
+        final composer = readText(entry, 'composer', tuneWhere, errors);
+        final composerName = entry['composer_name'];
+        if (composerName != null &&
+            (composerName is! String || composerName.trim().isEmpty)) {
+          errors.add('$tuneWhere: "composer_name" must be a text');
+        }
+        final year = readInt(entry, 'year', tuneWhere, errors, max: 2100);
+        final step = entry['step'] == null
+            ? 0
+            : readInt(entry, 'step', tuneWhere, errors, max: 50);
         final tuneNotes = notes(entry, 'notes', tuneWhere);
+        List<int>? rhythm;
+        final r = entry['rhythm'];
+        if (r != null) {
+          if (r is! YamlList ||
+              r.any((v) => v is! int || v < 1 || v > 32) ||
+              (tuneNotes != null && r.length != tuneNotes.length)) {
+            errors.add(
+              '$tuneWhere: "rhythm" must give 1 to 32 sixteenths for each note',
+            );
+          } else {
+            rhythm = List.unmodifiable([for (final v in r) v as int]);
+          }
+        }
+        if (id != null && !ids.add(id)) {
+          errors.add('$tuneWhere: the ID "$id" is not unique');
+        }
         if (tuneNotes != null && fields != null) {
           if (tuneNotes.any((n) => !fields.contains(n))) {
             errors.add('$tuneWhere: each note must be one of "fields"');
           }
-          if (lengthList != null && tuneNotes.length < lengthList.last) {
-            errors.add(
-              '$tuneWhere: the tune must have ${lengthList.last} notes or '
-              'more (the longest of "lengths")',
-            );
+          if (!melodies.add('$tuneNotes')) {
+            errors.add('$tuneWhere: the notes are the same as another tune');
+          }
+          if (lengthList != null && step != null) {
+            if (step >= lengthList.length) {
+              errors.add('$tuneWhere: "step" must be an index into "lengths"');
+            } else if (tuneNotes.length < lengthList[step]) {
+              errors.add(
+                '$tuneWhere: the tune must have ${lengthList[step]} notes or '
+                'more (the length of its first step)',
+              );
+            }
           }
         }
         if (errors.length != tuneBefore) continue;
@@ -569,7 +741,15 @@ class PitchConfig {
           MemoryTune(
             id: id!,
             name: name!,
+            title: title!,
+            composer: composer!,
+            composerName: composerName == null
+                ? null
+                : (composerName as String).trim(),
+            year: year!,
             notes: List.unmodifiable(tuneNotes!),
+            rhythm: rhythm,
+            step: step!,
             source: source!,
             publicDomain: pd!,
           ),
@@ -577,14 +757,26 @@ class PitchConfig {
       }
     }
     if (errors.length != before) return null;
-    return MemoryConfig(
+    final config = MemoryConfig(
       fields: List.unmodifiable(fields!),
       lengths: List.unmodifiable(lengthList!),
       stepUpAfter: up!,
       stepDownAfter: down!,
       noteMs: noteMs!,
       gapMs: gapMs!,
+      sixteenthMs: sixteenthMs!,
       tunes: List.unmodifiable(tunes),
     );
+    // Each step needs two tunes or more, so that the game never asks for
+    // the same tune two times in a row.
+    for (var i = 0; i < lengthList.length; i++) {
+      if (config.tunesFor(i).length < 2) {
+        errors.add(
+          '$where: step ${i + 1} of "lengths" needs 2 tunes or more that fit '
+          'it',
+        );
+      }
+    }
+    return errors.length != before ? null : config;
   }
 }

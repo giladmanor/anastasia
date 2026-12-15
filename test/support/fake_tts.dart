@@ -56,6 +56,19 @@ class FakeTtsService implements TtsService {
   @override
   Future<void> stop() async {}
 
+  /// The values of the last [setVoiceStyle].
+  double volume = 1.0;
+  double rateFactor = 1.0;
+
+  @override
+  Future<void> setVoiceStyle({
+    required double volume,
+    required double rateFactor,
+  }) async {
+    this.volume = volume;
+    this.rateFactor = rateFactor;
+  }
+
   @override
   void dispose() {}
 }

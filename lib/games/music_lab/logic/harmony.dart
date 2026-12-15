@@ -74,6 +74,8 @@ class HarmonyConfig {
     required this.hearMajor,
     required this.hearMinor,
     required this.hearChordMs,
+    this.hearDrone = const [48, 55],
+    this.hearDroneTune = const [],
     required this.oneSteps,
     required this.oneChordMs,
     required this.modeRoots,
@@ -103,6 +105,11 @@ class HarmonyConfig {
   final List<int> hearMajor;
   final List<int> hearMinor;
   final int hearChordMs;
+
+  /// "The drone" (the Orff bordun): the home note and its fifth, held
+  /// together on the bass channel under a pentatonic tune.
+  final List<int> hearDrone;
+  final Tune hearDroneTune;
   final List<List<int>> oneSteps;
   final int oneChordMs;
   final List<int> modeRoots;
@@ -237,6 +244,8 @@ class HarmonyConfig {
       hearMajor: r.keys(hear, 'major', 'hear_it', minLength: 3),
       hearMinor: r.keys(hear, 'minor', 'hear_it', minLength: 3),
       hearChordMs: r.integer(hear, 'chord_ms', 'hear_it', min: 200, max: 5000),
+      hearDrone: r.keys(hear, 'drone', 'hear_it', minLength: 2),
+      hearDroneTune: r.tune(hear, 'drone_tune', 'hear_it', minLength: 4),
       oneSteps: oneSteps,
       oneChordMs: r.integer(
         one,

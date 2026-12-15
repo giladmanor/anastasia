@@ -1,3 +1,4 @@
+import 'package:anastasia/games/cross_math/logic/hint_errors.dart';
 import 'package:anastasia/games/cross_math/logic/hint_models.dart';
 import 'package:anastasia/games/cross_math/logic/hint_problem.dart';
 import 'package:anastasia/games/cross_math/logic/hint_scripts.dart';
@@ -9,6 +10,12 @@ HintProblem add(int a, int b, {int missing = 2}) =>
 
 HintProblem sub(int a, int b, {int missing = 2}) =>
     HintProblem(op: Operation.sub, missing: missing, a: a, b: b, c: a - b);
+
+HintProblem mul(int a, int b, {int missing = 2}) =>
+    HintProblem(op: Operation.mul, missing: missing, a: a, b: b, c: a * b);
+
+HintProblem div(int a, int b, {int missing = 2}) =>
+    HintProblem(op: Operation.div, missing: missing, a: a, b: b, c: a ~/ b);
 
 List<HintLineKey> keys(HintScript s) => [for (final b in s.beats) b.line.key];
 
@@ -440,5 +447,125 @@ void main() {
       nudgeLine(sub(85, 38, missing: 0)),
       const HintLine(HintLineKey.nudgeStart, [38, 47]),
     );
+  });
+
+  group('Equal jumps for × and : (hints.md, section 5.9)', () {
+    test('the types, the methods, and the families', () {
+      expect(mul(4, 6).kind, EquationKind.productUnknown);
+      expect(mul(4, 6).method, HintMethod.skipCount);
+      expect(mul(4, 6, missing: 1).kind, EquationKind.factorUnknown);
+      expect(mul(4, 6, missing: 1).method, HintMethod.countJumps);
+      expect(div(24, 6).kind, EquationKind.quotientUnknown);
+      expect(div(24, 6, missing: 1).kind, EquationKind.divisorUnknown);
+      expect(div(24, 6, missing: 0).kind, EquationKind.dividendUnknown);
+      expect(div(24, 6, missing: 0).method, HintMethod.skipCount);
+      expect(mul(4, 6).family, 'skipCount.F.2d');
+      expect(div(24, 6).family, 'countJumps.H.2d');
+    });
+
+    test('the jump is the easy factor, and the total is right', () {
+      expect(mul(7, 5).equalJumps, (step: 5, count: 7));
+      expect(mul(10, 3).equalJumps, (step: 10, count: 3));
+      expect(mul(4, 6).equalJumps, (step: 6, count: 4));
+      expect(mul(23, 4).equalJumps, (step: 23, count: 4));
+      expect(div(24, 6).equalJumps, (step: 6, count: 4));
+      expect(div(24, 6, missing: 1).equalJumps, (step: 4, count: 6));
+      expect(div(92, 4, missing: 0).equalJumps, (step: 23, count: 4));
+      for (final p in [
+        mul(4, 6),
+        mul(4, 6, missing: 0),
+        mul(4, 6, missing: 1),
+        div(24, 6),
+        div(24, 6, missing: 0),
+        div(24, 6, missing: 1),
+        div(92, 4),
+        mul(23, 4),
+      ]) {
+        final j = p.equalJumps;
+        final total = j.step * j.count;
+        final answer = p.method == HintMethod.skipCount ? total : j.count;
+        expect(answer, p.answer, reason: '$p');
+      }
+    });
+
+    test('10 or more jumps come as large jumps of 10 first', () {
+      final jumps = equalJumps(4, 23);
+      expect(jumps.map((j) => j.size), [40, 40, 4, 4, 4]);
+      expect(jumps.last.to, 92);
+      expect(equalJumps(6, 4).map((j) => j.to), [6, 12, 18, 24]);
+      expect(equalJumps(5, 10).map((j) => j.size), everyElement(5));
+    });
+
+    test('skip counting stops before the last jump', () {
+      final script = buildHintScript(mul(4, 6));
+      expect(
+        script.beats.first.line,
+        const HintLine(HintLineKey.skipIntro, [4, 6]),
+      );
+      expect(keys(script).where((k) => k == HintLineKey.skipJump).length, 3);
+      final stop = script.beats.last;
+      expect(stop.stop, isTrue);
+      expect(stop.line, const HintLine(HintLineKey.skipLastStop, [6]));
+      final line = stop.model as NumberLineModel;
+      expect(line.jumps.last.dashed, isTrue);
+      expect(line.jumps.last.unknownEnd, isTrue);
+      expect(line.target, isNull);
+      // No beat before the answer says 24.
+      expect(spokenNumbers(script), isNot(contains(24)));
+      expect(
+        script.answerBeat.line,
+        const HintLine(HintLineKey.answerIs, [24]),
+      );
+      expect((script.answerBeat.model as NumberLineModel).sum, 24);
+    });
+
+    test('counting the jumps shows all jumps and asks for the count', () {
+      final script = buildHintScript(div(24, 6));
+      expect(
+        script.beats.first.line,
+        const HintLine(HintLineKey.countIntro, [6, 24]),
+      );
+      expect(keys(script).where((k) => k == HintLineKey.skipJump).length, 4);
+      expect(script.beats.last.line.key, HintLineKey.countJumpsStop);
+      expect(spokenNumbers(script), isNot(contains(4)));
+      expect(script.answerBeat.line.args, [4]);
+    });
+
+    test('the short form has one jump and the turn of the child', () {
+      final script = buildHintScript(mul(4, 6), level: HintLevel.l2);
+      expect(keys(script), [
+        HintLineKey.skipIntro,
+        HintLineKey.skipJump,
+        HintLineKey.skipYourTurn,
+      ]);
+      final count = buildHintScript(
+        div(24, 6, missing: 1),
+        level: HintLevel.l1,
+      );
+      expect(
+        count.beats.last.line,
+        const HintLine(HintLineKey.countYourTurn, [4, 24]),
+      );
+    });
+
+    test('the nudges and the targeted errors', () {
+      expect(
+        nudgeLine(mul(4, 6)),
+        const HintLine(HintLineKey.nudgeMul, [4, 6]),
+      );
+      expect(
+        nudgeLine(div(24, 6)),
+        const HintLine(HintLineKey.nudgeDiv, [6, 24]),
+      );
+      expect(
+        targetedNudge(mul(4, 6), 10),
+        const HintLine(HintLineKey.errMulAdd, [4, 6]),
+      );
+      expect(
+        targetedNudge(div(24, 6), 18),
+        const HintLine(HintLineKey.errDivSub, [6, 24]),
+      );
+      expect(targetedNudge(mul(4, 6), 11), isNull);
+    });
   });
 }

@@ -1,34 +1,36 @@
 /// The rules engine of the adaptation (brief, section 7.2). Pure Dart.
 ///
-/// The rules decide the level of the next grid from the answers at the
-/// current level, and the skill weights inside a level from the answers of
-/// each skill. The thresholds come from `curriculum/adaptation.yaml`
-/// ([AdaptationConfig]).
+/// The child has a position: a number from 0 to the step of the last level.
+/// For example, 3.4 is level 3, with some equations of level 4.
 ///
-/// The level moves slowly:
+/// - [mixAt] gives the levels of the next grid and their shares from the
+///   position ([MixRule]).
+/// - [update] moves the position after each grid from the answers of the
+///   grid ([PositionRule]). Each answer counts for the level of its
+///   equation. A correct answer on a harder equation moves the position up
+///   more. An error on an easier equation moves it down more.
+/// - Inside a level, a skill that is hard for the child gets more weight
+///   ([skillWeights]).
 ///
-/// - Go up one level only after [LevelUpRule.minGrids] grids at the level,
-///   with a high first-try rate and few hints in the window.
-/// - Go down one level only after [LevelDownRule.minGrids] grids at the
-///   level, with a low first-try rate or many hints in the window.
-/// - After a move, the window and the grid count start again. The gap
-///   between the two rates and this new start are the hysteresis: the level
-///   does not jump up and down.
+/// The values come from `curriculum/adaptation.yaml` ([AdaptationConfig]).
 library;
+
+import 'dart:math';
 
 import '../curriculum/curriculum.dart';
 import '../progress/profile_progress.dart';
 import 'adaptation_config.dart';
+import 'level_mix.dart';
 
-/// The decision for the next grid.
+/// The direction of a position change.
 enum LevelMove {
-  /// Go down one step.
+  /// The position went down.
   down(-1),
 
-  /// Stay at the same level.
+  /// The position did not change.
   stay(0),
 
-  /// Go up one step.
+  /// The position went up.
   up(1);
 
   const LevelMove(this.direction);
@@ -37,41 +39,59 @@ enum LevelMove {
   final int direction;
 }
 
-/// The rates of a list of answers.
-class WindowStats {
-  WindowStats(List<AnswerResult> answers)
-    : count = answers.length,
-      firstTryRate = _rate(answers, AnswerResult.firstTry),
-      hintRate = _rate(answers, AnswerResult.afterHint);
+/// One answer of a grid, for the position rule.
+class GridAnswer {
+  const GridAnswer(this.levelStep, this.result);
 
-  /// The number of answers.
-  final int count;
-
-  /// The part of the answers that were correct at the first try (0 to 1).
-  final double firstTryRate;
-
-  /// The part of the answers that were correct after a hint (0 to 1).
-  final double hintRate;
-
-  static double _rate(List<AnswerResult> answers, AnswerResult kind) =>
-      answers.isEmpty
-      ? 0
-      : answers.where((a) => a == kind).length / answers.length;
+  /// The step of the level of the equation.
+  final int levelStep;
+  final AnswerResult result;
 }
 
-/// A level decision: the move, and the level of the next grid.
-class LevelDecision {
-  const LevelDecision(this.move, this.level, this.stats);
+/// The result of [AdaptationRules.update].
+class PositionUpdate {
+  const PositionUpdate({
+    required this.from,
+    required this.to,
+    required this.reason,
+    required this.answers,
+    required this.meanCredit,
+    required this.meanExpected,
+  });
 
-  /// The move. It is [LevelMove.stay] at the two ends of the level list.
-  final LevelMove move;
+  /// The position before and after the grid.
+  final double from;
+  final double to;
 
-  /// The level of the next grid.
-  final Level level;
+  /// Why the position moved or did not move: `up`, `down`, `dead_band`,
+  /// `few_answers`, or `bound` (the end of the level list).
+  final String reason;
 
-  /// The rates of the window that gave the decision.
-  final WindowStats stats;
+  /// The number of answers in the grid.
+  final int answers;
+
+  /// The mean credit of the answers, and the mean expected credit.
+  final double meanCredit;
+  final double meanExpected;
+
+  double get delta => to - from;
+
+  LevelMove get move => delta > 1e-9
+      ? LevelMove.up
+      : (delta < -1e-9 ? LevelMove.down : LevelMove.stay);
+
+  Map<String, Object?> toJson() => {
+    'from': _round(from),
+    'to': _round(to),
+    'delta': _round(delta),
+    'reason': reason,
+    'answers': answers,
+    'credit_pct': (meanCredit * 100).round(),
+    'expected_pct': (meanExpected * 100).round(),
+  };
 }
+
+double _round(double value) => double.parse(value.toStringAsFixed(3));
 
 /// The rules engine.
 class AdaptationRules {
@@ -83,49 +103,133 @@ class AdaptationRules {
   static List<T> _last<T>(List<T> list, int n) =>
       list.length <= n ? list : list.sublist(list.length - n);
 
-  /// The rates of the level window of [progress].
-  WindowStats levelStats(ProfileProgress progress) =>
-      WindowStats(_last(progress.levelWindow, config.levelWindow));
-
-  /// Decides the move from the progress at the current level.
-  LevelMove decideMove(ProfileProgress progress) {
-    final stats = levelStats(progress);
-    final grids = progress.gridsAtLevel;
-    final up = config.up;
-    if (grids >= up.minGrids &&
-        stats.count >= up.minAnswers &&
-        stats.firstTryRate >= up.firstTryRate &&
-        stats.hintRate <= up.maxHintRate) {
-      return LevelMove.up;
+  /// The position of a profile in [curriculum].
+  ///
+  /// - The stored position, if there is one.
+  /// - For a record of format 4 or older: the step of the level that has
+  ///   the old level ID in its `legacy_ids`.
+  /// - For a level ID without a position: the step of that level.
+  /// - Else (a new profile): the first level, 0.
+  static double positionOf(Curriculum curriculum, ProfileProgress progress) {
+    final max = curriculum.maxStep.toDouble();
+    final stored = progress.position;
+    if (stored != null) return stored.clamp(0, max);
+    final legacy = progress.legacyLevelId;
+    if (legacy != null) {
+      final level = curriculum.levelForLegacyId(legacy);
+      if (level != null) return level.step.toDouble();
     }
-    final down = config.down;
-    if (grids >= down.minGrids &&
-        stats.count >= down.minAnswers &&
-        (stats.firstTryRate < down.firstTryRate ||
-            stats.hintRate >= down.hintRate)) {
-      return LevelMove.down;
+    final id = progress.levelId;
+    for (final level in curriculum.levels) {
+      if (level.id == id) return level.step.toDouble();
     }
-    return LevelMove.stay;
+    return 0;
   }
 
-  /// Decides the level of the next grid after the child completed a grid at
-  /// [current].
+  /// The level of [position]: the level with the step that is the whole
+  /// part of the position.
+  static Level levelAt(Curriculum curriculum, double position) =>
+      curriculum.levelAtStep(position.floor());
+
+  /// The level of a profile in [curriculum] (see [positionOf]).
+  static Level levelOf(Curriculum curriculum, ProfileProgress progress) =>
+      levelAt(curriculum, positionOf(curriculum, progress));
+
+  /// The shares of the levels at [position], without the skill weights.
   ///
-  /// The function does not change [progress]. The caller applies a move with
-  /// [ProfileProgress.moveToLevel].
-  LevelDecision decide(
+  /// A level above the position gets the weight 1 − distance / `up_reach`.
+  /// A level below it gets 1 − distance / `down_reach`. A weight below 0 is
+  /// 0. A share below `min_share` is removed. The shares have a total of 1.
+  Map<int, double> sharesAt(double position, int maxStep) {
+    final rule = config.mix;
+    final weights = <int, double>{};
+    for (var step = 0; step <= maxStep; step++) {
+      final distance = (step - position).abs();
+      final reach = step >= position ? rule.upReach : rule.downReach;
+      final weight = 1 - distance / reach;
+      if (weight > 0) weights[step] = weight;
+    }
+    if (weights.isEmpty) weights[position.round().clamp(0, maxStep)] = 1;
+    var total = weights.values.fold(0.0, (a, b) => a + b);
+    weights.removeWhere((_, w) => w / total < rule.minShare);
+    total = weights.values.fold(0.0, (a, b) => a + b);
+    return {for (final e in weights.entries) e.key: e.value / total};
+  }
+
+  /// The level mix of the next grid at [position], with the skill weights
+  /// of each level for the child ([weightedLevel]).
+  LevelMix mixAt(
     Curriculum curriculum,
-    Level current,
+    double position,
     ProfileProgress progress,
   ) {
-    final stats = levelStats(progress);
-    final move = decideMove(progress);
-    if (move == LevelMove.stay) return LevelDecision(move, current, stats);
-    final next = curriculum.neighbour(current, move.direction);
-    if (next.id == current.id) {
-      return LevelDecision(LevelMove.stay, current, stats);
+    final shares = sharesAt(position, curriculum.maxStep);
+    return LevelMix([
+      for (final e in shares.entries)
+        LevelShare(
+          weightedLevel(curriculum.levelAtStep(e.key), progress),
+          e.value,
+        ),
+    ]);
+  }
+
+  /// The credit of one answer result.
+  double creditOf(AnswerResult result) => switch (result) {
+    AnswerResult.firstTry => config.position.credit.firstTry,
+    AnswerResult.afterWrong => config.position.credit.afterWrong,
+    AnswerResult.afterHint => config.position.credit.afterHint,
+  };
+
+  /// The expected credit of an equation at [levelStep] for a child at
+  /// [position].
+  double expectedCredit(double position, int levelStep) {
+    final rule = config.position;
+    final logit = log(rule.target / (1 - rule.target));
+    return 1 / (1 + exp(-(logit + rule.slope * (position - levelStep))));
+  }
+
+  /// Moves the position after a grid with [answers].
+  ///
+  /// [gridsDone] is the number of grids of the profile before this grid. In
+  /// the first `early_grids` grids, the position moves faster. The position
+  /// stays from 0 to [maxStep].
+  PositionUpdate update(
+    double position,
+    List<GridAnswer> answers, {
+    required int maxStep,
+    int gridsDone = 1 << 20,
+  }) {
+    final rule = config.position;
+    var credit = 0.0, expected = 0.0;
+    for (final a in answers) {
+      credit += creditOf(a.result);
+      expected += expectedCredit(position, a.levelStep);
     }
-    return LevelDecision(move, next, stats);
+    final n = answers.length;
+    final meanCredit = n == 0 ? 0.0 : credit / n;
+    final meanExpected = n == 0 ? 0.0 : expected / n;
+    PositionUpdate result(double to, String reason) => PositionUpdate(
+      from: position,
+      to: to,
+      reason: reason,
+      answers: n,
+      meanCredit: meanCredit,
+      meanExpected: meanExpected,
+    );
+
+    if (n < rule.minAnswers) return result(position, 'few_answers');
+    final residual = credit - expected;
+    if ((residual / n).abs() < rule.deadBand) {
+      return result(position, 'dead_band');
+    }
+    final factor = gridsDone < rule.earlyGrids ? rule.earlyFactor : 1.0;
+    final delta = (rule.gain * factor * residual).clamp(
+      -rule.maxDown * factor,
+      rule.maxUp * factor,
+    );
+    final to = (position + delta).clamp(0.0, maxStep.toDouble());
+    if ((to - position).abs() < 1e-9) return result(position, 'bound');
+    return result(to, delta > 0 ? 'up' : 'down');
   }
 
   /// The factor of a skill weight. A skill that is hard for the child gets
@@ -134,7 +238,8 @@ class AdaptationRules {
     if (stats == null) return 1;
     final recent = _last(stats.recent, config.skillWindow);
     if (recent.length < config.skillMinAnswers) return 1;
-    final rate = WindowStats(recent).firstTryRate;
+    final rate =
+        recent.where((r) => r == AnswerResult.firstTry).length / recent.length;
     for (final factor in config.skillFactors) {
       if (rate < factor.below) return factor.factor;
     }
@@ -152,15 +257,4 @@ class AdaptationRules {
   /// Returns [level] with the skill weights for the child.
   Level weightedLevel(Level level, ProfileProgress progress) =>
       level.withWeights(skillWeights(level, progress));
-
-  /// The level of a profile in [curriculum]. A new profile, or a profile
-  /// with a level that is not in the curriculum, starts at the first
-  /// (simplest) level.
-  static Level levelOf(Curriculum curriculum, ProfileProgress progress) {
-    final id = progress.levelId;
-    for (final level in curriculum.levels) {
-      if (level.id == id) return level;
-    }
-    return curriculum.levels.first;
-  }
 }

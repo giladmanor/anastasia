@@ -14,6 +14,9 @@ enum SoundEffect {
   equationComplete,
   streak,
   gridComplete,
+
+  /// A calm melody when the app suggests a break (brief, 5.8 and 7.4).
+  breakSuggested,
 }
 
 /// Plays the sound effects.

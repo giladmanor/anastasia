@@ -5,6 +5,7 @@ import 'package:anastasia/core/profiles/profile.dart';
 import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/progress/progress_scope.dart';
+import 'package:anastasia/core/settings/progress_panel.dart';
 import 'package:anastasia/core/settings/settings_screen.dart';
 import 'package:anastasia/core/tts/tts_scope.dart';
 import 'package:anastasia/l10n/app_localizations.dart';
@@ -106,5 +107,47 @@ void main() {
     expect(after.hintIntroSeen, isFalse);
     expect(textOf(tester, 'progressStars'), 'כוכבים: 0');
     expect(textOf(tester, 'progressLevel'), startsWith('שלב 0:'));
+  });
+
+  testWidgets('The parent view shows the position and the mix', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1200);
+    tester.view.devicePixelRatio = 1.5;
+    addTearDown(tester.view.reset);
+    final progress = ProfileProgress(profileId: 'p1')
+      ..setPosition(3.4, 'level_03')
+      ..recordAnswer('add_tens', AnswerResult.firstTry, levelId: 'level_03');
+    await tester.pumpWidget(
+      ProgressScope(
+        repository: MemoryProgressRepository({
+          'p1': jsonEncode(progress.toJson()),
+        }),
+        child: ProfileScope(
+          profile: const ChildProfile(id: 'p1', gender: Gender.female),
+          child: MaterialApp(
+            locale: const Locale('he'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ProgressPanel(
+                  curriculum: curriculum,
+                  adaptation: loadAdaptationFile(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(textOf(tester, 'progressLevel'), startsWith('שלב 3:'));
+    expect(textOf(tester, 'progressPosition'), startsWith('מיקום: 3.4'));
+    final mix = textOf(tester, 'progressMix');
+    expect(mix, contains('שלב 3: 63%'));
+    expect(mix, contains('שלב 4: 37%'));
+    expect(
+      find.byKey(const Key('progressLevelStats_level_03')),
+      findsOneWidget,
+    );
   });
 }

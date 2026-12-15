@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# A teen minus a 1-digit number through ten: 13 − 7 = 6.
+id: sub_20_borrow
+name_he: "חיסור עם מעבר עשרת, עד 20"
+operation: sub            # add | sub | mul | div
+operands:
+  first: {min: 11, max: 18}
+  second: {min: 2, max: 9}
+result: {min: 2, max: 9}
+borrow: required            # none | allowed | required
+grades: [1]
+prerequisites: [sub_20_no_borrow]
+difficulty: 2             # 1..5

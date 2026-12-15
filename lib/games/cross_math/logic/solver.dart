@@ -73,20 +73,31 @@ SolveResult propagate(
           if (open.contains(cells[i])) i,
       ];
       if (missing.isEmpty) {
-        final ok =
-            equation.operation.apply(values[cells[0]]!, values[cells[1]]!) ==
-            values[cells[2]];
+        final ok = equation.operation.holds(
+          values[cells[0]]!,
+          values[cells[1]]!,
+          values[cells[2]]!,
+        );
         if (!ok) return _result(values, steps, open, contradiction: true);
         continue;
       }
       if (missing.length != 1) continue;
       final position = missing.single;
-      final value = solveFor(
-        position,
-        equation.operation,
+      final (left, right, result) = (
         values[cells[0]],
         values[cells[1]],
         values[cells[2]],
+      );
+      // `0 × ? = 0`: this equation does not give the value.
+      if (isUndetermined(position, equation.operation, left, right, result)) {
+        continue;
+      }
+      final value = solveFor(
+        position,
+        equation.operation,
+        left,
+        right,
+        result,
         maxValue: maxCellValue,
       );
       if (value == null) {

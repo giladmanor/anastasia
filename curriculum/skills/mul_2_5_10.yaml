@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# One factor is 2, 5, or 10: 5 × 7 = 35.
+id: mul_2_5_10
+name_he: "כפל ב־2, ב־5 וב־10"
+operation: mul            # add | sub | mul | div
+operands:
+  first: {min: 2, max: 10}
+  second: {min: 2, max: 10}
+result: {min: 4, max: 100}
+factors: [2, 5, 10]            # one factor is from this list
+grades: [2]
+prerequisites: [add_2d_no_carry]
+difficulty: 2             # 1..5

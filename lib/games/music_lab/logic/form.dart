@@ -62,6 +62,7 @@ class FormConfig {
     required this.phrases,
     required this.hearSameNew,
     required this.hearSandwich,
+    this.hearRondo = const [],
     required this.hearQuestion,
     required this.hearAnswer,
     required this.sameChanges,
@@ -83,6 +84,9 @@ class FormConfig {
   final List<Phrase> phrases;
   final List<String> hearSameNew;
   final List<String> hearSandwich;
+
+  /// The rondo: the first phrase comes back between new phrases (ABACA).
+  final List<String> hearRondo;
   final Tune hearQuestion;
   final Tune hearAnswer;
   final List<int> sameChanges;
@@ -204,6 +208,7 @@ class FormConfig {
       phrases: phrases,
       hearSameNew: phraseIds('same_new'),
       hearSandwich: phraseIds('sandwich'),
+      hearRondo: phraseIds('rondo'),
       hearQuestion: r.tune(hear, 'question', 'hear_it', minLength: 2),
       hearAnswer: r.tune(hear, 'answer', 'hear_it', minLength: 2),
       sameChanges: r.ints(same, 'changes', 'same_new', max: 8),

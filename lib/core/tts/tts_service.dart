@@ -93,6 +93,14 @@ abstract class TtsService {
   /// Stops the speech.
   Future<void> stop();
 
+  /// Sets the volume (0 to 1) and the speed of the voice. [rateFactor]
+  /// multiplies the normal speech rate of the platform (1 is normal). The
+  /// values stay for the next voice checks.
+  Future<void> setVoiceStyle({
+    required double volume,
+    required double rateFactor,
+  });
+
   /// Releases the engine.
   void dispose();
 }

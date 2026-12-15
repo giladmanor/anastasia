@@ -1,6 +1,7 @@
 import 'package:anastasia/core/debug/debug_labels.dart';
 import 'package:anastasia/core/debug/debug_labels_overlay.dart';
 import 'package:anastasia/core/debug/debug_labels_store.dart';
+import 'package:anastasia/core/events/game_events.dart';
 import 'package:anastasia/core/store/store_screen.dart';
 import 'package:anastasia/games/music_lab/pitch/pitch_hear_it_screen.dart';
 import 'package:anastasia/games/music_lab/pitch/pitch_module_screen.dart';
@@ -9,8 +10,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/debug_dots.dart';
 import '../support/label_map_files.dart';
 import '../support/music_test_app.dart';
+import '../support/test_game.dart';
 
 DebugLabelsOverlayState overlay(WidgetTester tester) =>
     tester.state<DebugLabelsOverlayState>(find.byType(DebugLabelsOverlay));
@@ -97,9 +100,8 @@ void main() {
     });
   }
 
-  testWidgets('The tags of a music task do not lie on its controls', (
-    tester,
-  ) async {
+  testWidgets('The dots of a music task are on the corners of their '
+      'outlines and lie on a control only with no free corner', (tester) async {
     await openHearIt(tester, true);
     await hover(tester, find.byType(BackButton));
     final state = overlay(tester);
@@ -108,17 +110,67 @@ void main() {
       final rect = tester.getRect(find.byKey(Key(key)));
       expect(controls.any((c) => c.overlaps(rect)), isTrue, reason: key);
     }
+    expectDotsOnOutlineCorners(state);
+    // A dot lies on a control only if each corner of its outline is on a
+    // control or on a different dot.
     for (final tag in state.snapshot.tags) {
-      final chip = state.chipRect(tag.id)!;
-      expect(
-        controls.where(chip.overlaps),
-        isEmpty,
-        reason: '${tag.id} at $chip',
-      );
+      final dot = state.dotRect(tag.id)!;
+      if (!controls.any(dot.overlaps)) continue;
+      final others = [
+        for (final t in state.snapshot.tags)
+          if (t.id != tag.id) state.dotRect(t.id)!,
+      ];
+      for (final corner in cornersOf(state.outlineRect(tag.id)!)) {
+        final area = Rect.fromCenter(
+          center: corner,
+          width: dot.width,
+          height: dot.height,
+        );
+        expect(
+          controls.any(area.overlaps) || others.any(area.overlaps),
+          isTrue,
+          reason: '${tag.id}: the corner $corner is free',
+        );
+      }
     }
   });
 
-  testWidgets('A tag that must lie on a control passes a click to it; '
+  testWidgets('The dots of the cross math number pad are on the corners of '
+      'their outlines, and the pad still gets the taps', (tester) async {
+    final copied = recordClipboard(tester);
+    final controller = DebugLabelsController(
+      store: MemoryDebugLabelsStore(enabled: true),
+      loadMap: () async => repositoryLabelMap(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    final game = TestGame('level_00', 1, debugLabels: controller);
+    await game.start(tester);
+    final state = overlay(tester);
+    expect(state.active, isTrue);
+    final padIds = [
+      for (final tag in state.snapshot.tags)
+        if (tag.id.contains('PadKey[pad_')) tag.id,
+    ];
+    expect(padIds.length, greaterThanOrEqualTo(10), reason: '$padIds');
+    expectDotsOnOutlineCorners(state);
+
+    // A click on each digit of the correct value goes to the pad, also on
+    // the dot of the key.
+    final cell = game.solveOrder.first;
+    await tester.tap(find.byKey(Key('cell_${cell.id}')));
+    await tester.pump();
+    for (final digit in '${game.puzzle.solution[cell]!}'.split('')) {
+      final id = padIds.firstWhere((id) => id.contains('PadKey[pad_$digit]'));
+      await tester.tapAt(state.dotCenter(id)!);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(game.eventsOf(GameEventType.cellCorrect), hasLength(1));
+    expect(copied, isEmpty);
+  });
+
+  testWidgets('A dot that must lie on a control passes a click to it; '
       'Option+click copies the ID', (tester) async {
     tester.view.physicalSize = const Size(800, 600);
     tester.view.devicePixelRatio = 1;
@@ -131,7 +183,7 @@ void main() {
     addTearDown(controller.dispose);
     await controller.load();
     final taps = <int>[];
-    // A grid of small buttons with no free space: each place of the tag is
+    // A grid of small buttons with no free space: each place of the dot is
     // on a button.
     await tester.pumpWidget(
       DebugLabelsScope(
@@ -168,22 +220,99 @@ void main() {
     await tester.pumpAndSettle();
     final state = overlay(tester);
     final tag = state.snapshot.tags.single;
-    final chip = state.chipRect(tag.id)!;
-    expect(state.snapshot.controls.any(chip.overlaps), isTrue);
+    final dot = state.dotCenter(tag.id)!;
+    expect(state.snapshot.controls.any((c) => c.contains(dot)), isTrue);
 
-    // A plain click on the tag goes to the button below it.
-    await tester.tapAt(chip.center);
+    // A plain click on the dot goes to the button below it.
+    await tester.tapAt(dot);
     await tester.pump();
     expect(taps, hasLength(1));
     expect(copied, isEmpty);
 
     // Option+click (Alt+click) copies the ID and does not reach the button.
     await simulateKeyDownEvent(LogicalKeyboardKey.altLeft);
-    await tester.tapAt(chip.center);
+    await tester.tapAt(dot);
     await tester.pump();
     await simulateKeyUpEvent(LogicalKeyboardKey.altLeft);
     expect(copied, [tag.id]);
     expect(taps, hasLength(1));
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('With the hover tracking on, the app still gets its taps, '
+      'drags, scrolls, and hovers', (tester) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final copied = recordClipboard(tester);
+    final controller = DebugLabelsController(
+      store: MemoryDebugLabelsStore(enabled: true),
+      loadMap: () async => repositoryLabelMap(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    final taps = <int>[];
+    var enters = 0;
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      DebugLabelsScope(
+        controller: controller,
+        child: MaterialApp(
+          builder: (context, child) => DebugLabelsOverlay(child: child!),
+          home: MouseRegion(
+            onEnter: (_) => enters++,
+            child: ListView.builder(
+              controller: scroll,
+              itemCount: 100,
+              itemBuilder: (context, i) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps.add(i),
+                child: SizedBox(
+                  height: 50,
+                  child: Center(child: Text('item $i')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final state = overlay(tester);
+    expect(state.active, isTrue);
+    expect(state.snapshot.tags, isNotEmpty);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(400, 300));
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(const Offset(400, 125));
+    await tester.pump();
+    // The overlay and the app see the same hover.
+    expect(state.hoveredId, isNotNull);
+    expect(enters, 1);
+
+    // A click at the center of a row (on its text) goes to the row.
+    await tester.tapAt(const Offset(400, 125));
+    await tester.pump();
+    expect(taps, [2]);
+
+    // A drag scrolls the list.
+    await tester.dragFrom(const Offset(400, 400), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, greaterThan(100));
+
+    // A scroll wheel scrolls the list too.
+    final before = scroll.offset;
+    await tester.sendEventToBinding(
+      const PointerScrollEvent(
+        kind: PointerDeviceKind.mouse,
+        position: Offset(400, 300),
+        scrollDelta: Offset(0, 100),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(scroll.offset, greaterThan(before));
+    expect(copied, isEmpty);
   });
 }

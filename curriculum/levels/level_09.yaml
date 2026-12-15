@@ -1,0 +1,21 @@
+# A level (brief, sections 4.3 and 7.2). lib/core/curriculum/ loads and validates this file.
+# The cross_math section is for game 1. lib/games/cross_math/ reads it.
+# The order of the levels comes from docs/pedagogy/arithmetic_progression.md.
+# The levels 5 and 6 of the old curriculum (3-digit) come here.
+id: level_09
+name_he: "חיבור וחיסור עד 1000"
+step: 9                  # the order of the levels: 0, 1, 2, ... with no gap
+grades: [3]
+skills:                   # the skill of each equation of this level comes from this list, by weight
+  - {id: add_3d_2d, weight: 2}
+  - {id: sub_3d_2d, weight: 2}
+  - {id: add_3d_3d, weight: 1}
+  - {id: sub_3d_3d, weight: 1}
+  - {id: mul_table_10, weight: 1}
+# The level IDs of the old curriculum (progress format 4) that map to this level.
+legacy_ids: [level_05, level_06]
+cross_math:
+  # The number of equations in one grid. The game makes a new crossword
+  # layout for each grid, and removes as many numbers as it can.
+  equations: {min: 12, max: 15}
+  hints: on_request             # always | on_request

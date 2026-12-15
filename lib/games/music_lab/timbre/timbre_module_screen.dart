@@ -10,6 +10,7 @@ import '../logic/tune.dart';
 import '../music_lab_data.dart';
 import '../ui/choice_task.dart';
 import '../ui/demo_screen.dart';
+import '../ui/felt_creatures.dart';
 import '../ui/instrument_pop_in.dart';
 import '../ui/task_sound.dart';
 import '../ui/module_hub_screen.dart';
@@ -112,6 +113,7 @@ Widget timbreHearIt(MusicLabSession session) {
   final one = [
     for (final i in [parade.first, parade[parade.length ~/ 2], parade.last]) i,
   ];
+  final story = config.story;
   // The demonstration that the picture shows.
   var shown = <Instrument>[];
 
@@ -153,8 +155,38 @@ Widget timbreHearIt(MusicLabSession session) {
         line: (l10n, g) => l10n.timbreDemoNoteLine(g),
         run: (s) => playAll(s, one, const [MusicNote(67, 6)]),
       ),
+      DemoEntry.steps(
+        id: 'timbreStory',
+        icon: Icons.auto_stories_rounded,
+        label: (l10n, g) => l10n.timbreDemoStory(g),
+        steps: [
+          DemoStep(
+            line: (l10n, g) => l10n.timbreStoryIntro(g),
+            run: (s) async => true,
+          ),
+          for (var i = 0; i < story.length; i++)
+            DemoStep(
+              line: (l10n, g) => story[i].line,
+              run: (s) async {
+                final instrument = library.instrument(story[i].instrument);
+                if (instrument == null) return true;
+                s.light(i);
+                final done = await playWith(
+                  s,
+                  instrument,
+                  story[i].tune,
+                  show: true,
+                );
+                return done && await s.wait(const Duration(milliseconds: 300));
+              },
+            ),
+        ],
+      ),
     ],
     picture: (context, view) {
+      if (view.active == 'timbreStory') {
+        return StoryStage(characters: story, lit: view.lit, library: library);
+      }
       final list = view.active == null ? parade : shown;
       return Wrap(
         alignment: WrapAlignment.center,
@@ -311,6 +343,75 @@ class _InstrumentBoardScreenState extends State<InstrumentBoardScreen>
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The picture of the animal orchestra: one felt animal for each character
+/// of the story. The animal that plays grows, and the card of its
+/// instrument shows under it.
+class StoryStage extends StatelessWidget {
+  const StoryStage({
+    super.key,
+    required this.characters,
+    required this.lit,
+    required this.library,
+  });
+
+  final List<StoryCharacter> characters;
+  final int? lit;
+  final InstrumentLibrary library;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) == true;
+    final instruments = [
+      for (final c in characters) library.instrument(c.instrument),
+    ];
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      spacing: 20,
+      runSpacing: 12,
+      textDirection: TextDirection.ltr,
+      children: [
+        for (var i = 0; i < characters.length; i++)
+          Column(
+            key: Key('storyCharacter_$i'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedScale(
+                scale: lit == i ? 1.2 : 1,
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 150),
+                child: Opacity(
+                  opacity: lit == null || lit == i ? 1 : 0.45,
+                  child: CreatureView(
+                    Creature.values.firstWhere(
+                      (c) => c.name == characters[i].creature,
+                      orElse: () => Creature.chick,
+                    ),
+                    size: 120,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Visibility(
+                visible: lit == i && instruments[i] != null,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: instruments[i] == null
+                    ? const SizedBox(width: 100, height: 100)
+                    : NamedCard(
+                        look: InstrumentLook.of(library, instruments[i]!),
+                        size: 100,
+                      ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

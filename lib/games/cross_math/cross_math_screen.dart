@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -10,6 +11,8 @@ import '../../core/audio/audio_scope.dart';
 import '../../core/curriculum/curriculum.dart';
 import '../../core/curriculum/curriculum_assets.dart';
 import '../../core/events/game_event_scope.dart';
+import '../../core/play_time/break_screen.dart';
+import '../../core/play_time/play_time_controller.dart';
 import '../../core/profiles/profile.dart';
 import '../../core/progress/profile_progress.dart';
 import '../../core/progress/progress_repository.dart';
@@ -36,8 +39,8 @@ import 'ui/number_pad.dart';
 /// Game 1: cross math.
 ///
 /// The screen loads the curriculum, the adaptation thresholds, and the
-/// progress of the profile. Then it starts the game at the saved level. A new
-/// profile starts at the first (simplest) level. Tests give the
+/// progress of the profile. Then it starts the game at the saved position. A
+/// new profile starts at the first (simplest) level. Tests give the
 /// [curriculum], the [adaptation], the [seed], and the [startLevelId].
 class CrossMathScreen extends StatefulWidget {
   const CrossMathScreen({
@@ -77,7 +80,8 @@ class CrossMathScreen extends StatefulWidget {
   /// The seed of the first grid. If null, the screen selects a random seed.
   final int? seed;
 
-  /// The level of the first grid. If null, the saved level of the profile.
+  /// The level of the first grid (the position is its step). If null, the
+  /// saved position of the profile.
   final String? startLevelId;
 
   @override
@@ -143,9 +147,9 @@ class _CrossMathScreenState extends State<CrossMathScreen> {
       firstPuzzle: widget.firstPuzzle,
       clock: widget.clock,
       seed: widget.seed ?? Random().nextInt(1 << 31),
-      startLevel: widget.startLevelId == null
-          ? AdaptationRules.levelOf(curriculum, data.progress)
-          : curriculum.level(widget.startLevelId!),
+      startPosition: widget.startLevelId == null
+          ? AdaptationRules.positionOf(curriculum, data.progress)
+          : curriculum.level(widget.startLevelId!).step.toDouble(),
     );
   }
 }
@@ -158,7 +162,7 @@ class CrossMathGame extends StatefulWidget {
     required this.rules,
     required this.progress,
     required this.seed,
-    required this.startLevel,
+    required this.startPosition,
     this.onSave,
     this.hintStore,
     this.firstPuzzle,
@@ -169,7 +173,9 @@ class CrossMathGame extends StatefulWidget {
   final AdaptationRules rules;
   final ProfileProgress progress;
   final int seed;
-  final Level startLevel;
+
+  /// The position of the child at the start (brief, section 7.2).
+  final double startPosition;
   final HintProgressStore? hintStore;
   final Puzzle? firstPuzzle;
   final DateTime Function()? clock;
@@ -208,6 +214,13 @@ class _CrossMathGameState extends State<CrossMathGame>
   int _seenCelebration = 0;
   DateTime _effectUntil = DateTime(0);
 
+  /// The soft time limit (brief, section 7.4). At the limit, the child
+  /// finishes the grid. After the celebration, the break screen opens.
+  static const Duration _breakAfterCelebration = Duration(seconds: 3);
+  bool _wasComplete = false;
+  bool _breakOpen = false;
+  Timer? _breakTimer;
+
   DateTime _now() => (widget.clock ?? DateTime.now)();
 
   CrossMathController get controller => _controller!;
@@ -217,7 +230,7 @@ class _CrossMathGameState extends State<CrossMathGame>
     super.didChangeDependencies();
     _controller ??= CrossMathController(
       curriculum: widget.curriculum,
-      startLevel: widget.startLevel,
+      startPosition: widget.startPosition,
       seed: widget.seed,
       sounds: AudioScope.of(context),
       bus: GameEventScope.maybeOf(context),
@@ -233,6 +246,7 @@ class _CrossMathGameState extends State<CrossMathGame>
 
   @override
   void dispose() {
+    _breakTimer?.cancel();
     _flights.dispose();
     _controller?.dispose();
     _focus.dispose();
@@ -250,7 +264,40 @@ class _CrossMathGameState extends State<CrossMathGame>
       // The effects take less than 2 seconds. No peek until they end.
       _effectUntil = _now().add(const Duration(milliseconds: 2500));
     }
+    if (c.gridComplete && !_wasComplete) _onGridComplete();
+    _wasComplete = c.gridComplete;
     setState(() {});
+  }
+
+  /// At the time limit, the break screen opens after the celebration.
+  void _onGridComplete() {
+    final playTime = PlayTimeScope.read(context);
+    if (playTime == null || !playTime.breakDue(ProfileScope.of(context))) {
+      return;
+    }
+    _breakTimer?.cancel();
+    _breakTimer = Timer(_breakAfterCelebration, () {
+      if (mounted && controller.gridComplete) _offerBreak();
+    });
+  }
+
+  /// Opens the break screen if a break is due. Returns true if the game can
+  /// continue (no break is due, or a parent allowed more play).
+  Future<bool> _offerBreak() async {
+    if (_breakOpen) return false;
+    _breakOpen = true;
+    try {
+      return await offerBreakIfDue(context);
+    } finally {
+      _breakOpen = false;
+    }
+  }
+
+  /// Starts the next grid. At the time limit, the break screen opens first.
+  Future<void> _nextGrid() async {
+    _breakTimer?.cancel();
+    if (!await _offerBreak() || !mounted) return;
+    if (controller.gridComplete) controller.nextGrid();
   }
 
   /// True while a peek must wait: a hint, the intro of the hints, a star
@@ -377,7 +424,7 @@ class _CrossMathGameState extends State<CrossMathGame>
       c.deleteDigit();
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
-      c.gridComplete ? c.nextGrid() : c.submit();
+      c.gridComplete ? _nextGrid() : c.submit();
     } else if (key == LogicalKeyboardKey.arrowLeft) {
       c.moveSelection(0, -1);
     } else if (key == LogicalKeyboardKey.arrowRight) {
@@ -522,7 +569,7 @@ class _CrossMathGameState extends State<CrossMathGame>
                       ? _NextGridButton(
                           key: const ValueKey('next'),
                           size: keySize * 2,
-                          onPressed: c.nextGrid,
+                          onPressed: _nextGrid,
                         )
                       : Column(
                           key: const ValueKey('pad'),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/play_time/break_screen.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/tts/tts_scope.dart';
 import '../../../core/ui/child_text.dart';
@@ -27,8 +28,14 @@ Future<Instrument?> chooseInstrument(
 }
 
 /// Opens a screen of the music lab.
-Future<void> openMusicScreen(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+///
+/// If the play time is at the soft time limit, the break screen opens first
+/// (brief, section 7.4). The screen opens only if a parent allows more play.
+Future<void> openMusicScreen(BuildContext context, Widget screen) async {
+  if (!await offerBreakIfDue(context) || !context.mounted) return;
+  await Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => screen));
+}
 
 /// Builds the screen of one activity. [instrument] is the selected
 /// instrument, or null if the activity does not need one.
@@ -85,6 +92,8 @@ class _ModuleHubScreenState extends State<ModuleHubScreen> {
   }
 
   Future<void> _open(GenderedString label, ActivityBuilder builder) async {
+    // At the soft time limit, the break comes before the instrument picker.
+    if (!await offerBreakIfDue(context) || !mounted) return;
     _speak(label);
     var instrument = selectedInstrument(widget.session);
     if (instrument == null && widget.needsInstrument) {

@@ -11,13 +11,22 @@ import '../theme/theme.dart';
 /// painter draws only when the size or the colors change, so a moving star
 /// (in a `Transform`) does not paint again in each frame.
 class ChubbyStar extends StatelessWidget {
-  const ChubbyStar({super.key, this.size = 48, this.face = true});
+  const ChubbyStar({
+    super.key,
+    this.size = 48,
+    this.face = true,
+    this.sleepy = false,
+  });
 
   /// The width and the height of the star.
   final double size;
 
   /// If false, the star has no eyes and no smile (for very small stars).
   final bool face;
+
+  /// If true, the star yawns: closed eyes and an open round mouth (the break
+  /// suggestion, brief 5.8).
+  final bool sleepy;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +37,7 @@ class ChubbyStar extends StatelessWidget {
         painter: ChubbyStarPainter(
           palette: pack.palette,
           face: face && size >= 20,
+          sleepy: sleepy,
         ),
       ),
     );
@@ -36,10 +46,15 @@ class ChubbyStar extends StatelessWidget {
 
 /// Paints a [ChubbyStar].
 class ChubbyStarPainter extends CustomPainter {
-  ChubbyStarPainter({required this.palette, this.face = true});
+  ChubbyStarPainter({
+    required this.palette,
+    this.face = true,
+    this.sleepy = false,
+  });
 
   final ThemePalette palette;
   final bool face;
+  final bool sleepy;
 
   /// The inner radius as a part of the outer radius. A large value gives a
   /// fat star.
@@ -161,6 +176,10 @@ class ChubbyStarPainter extends CustomPainter {
         cheek,
       );
     }
+    if (sleepy) {
+      _paintYawn(canvas, c, s);
+      return;
+    }
     // The eyes, each with a small light.
     for (final side in [-1.0, 1.0]) {
       final eye = c + Offset(side * s * 0.1, -s * 0.02);
@@ -192,7 +211,39 @@ class ChubbyStarPainter extends CustomPainter {
     );
   }
 
+  /// Paints closed eyes and an open round mouth.
+  void _paintYawn(Canvas canvas, Offset c, double s) {
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = max(1.2, s * 0.026)
+      ..color = palette.text;
+    // The closed eyes: two small arcs that curve down.
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: c + Offset(side * s * 0.1, -s * 0.03),
+          width: s * 0.09,
+          height: s * 0.06,
+        ),
+        0.1 * pi,
+        0.8 * pi,
+        false,
+        line,
+      );
+    }
+    // The open mouth of the yawn.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: c + Offset(0, s * 0.08),
+        width: s * 0.09,
+        height: s * 0.12,
+      ),
+      Paint()..color = palette.text,
+    );
+  }
+
   @override
   bool shouldRepaint(ChubbyStarPainter old) =>
-      old.palette != palette || old.face != face;
+      old.palette != palette || old.face != face || old.sleepy != sleepy;
 }

@@ -54,6 +54,14 @@ GenderedString hintLineText(HintLine line) {
     HintLineKey.sumJumpsStop => l.hintSumJumpsStop(g),
     HintLineKey.sumJumpsRemovedStop => l.hintSumJumpsRemovedStop(g),
     HintLineKey.countUpYourTurn => l.hintCountUpYourTurn(g, a[0]),
+    HintLineKey.skipIntro => l.hintSkipIntro(g, a[0], a[1]),
+    HintLineKey.countIntro => l.hintCountIntro(g, a[0], a[1]),
+    HintLineKey.skipJump => l.hintSkipJump(g, a[0]),
+    HintLineKey.skipTen => l.hintSkipTen(g, a[0], a[1]),
+    HintLineKey.skipLastStop => l.hintSkipLastStop(g, a[0]),
+    HintLineKey.countJumpsStop => l.hintCountJumpsStop(g),
+    HintLineKey.skipYourTurn => l.hintSkipYourTurn(g, a[0], a[1]),
+    HintLineKey.countYourTurn => l.hintCountYourTurn(g, a[0], a[1]),
     HintLineKey.addJump => l.hintAddJump(g, a[0], a[1], a[2]),
     HintLineKey.addJumpTen => l.hintAddJumpTen(g, a[0], a[1]),
     HintLineKey.addJumpMore => l.hintAddJumpMore(g, a[0], a[1]),
@@ -79,6 +87,8 @@ GenderedString hintLineText(HintLine line) {
     HintLineKey.nudgeMissingAdd => l.hintNudgeMissingAdd(g, a[0], a[1]),
     HintLineKey.nudgeMissingSub => l.hintNudgeMissingSub(g, a[0], a[1]),
     HintLineKey.nudgeStart => l.hintNudgeStart(g, a[0], a[1]),
+    HintLineKey.nudgeMul => l.hintNudgeMul(g, a[0], a[1]),
+    HintLineKey.nudgeDiv => l.hintNudgeDiv(g, a[0], a[1]),
     HintLineKey.errNoCarry => l.hintErrNoCarry(g, a[0], a[1]),
     HintLineKey.errSmallerFromLargerUnits => l.hintErrSmallerFromLargerUnits(
       g,
@@ -93,5 +103,7 @@ GenderedString hintLineText(HintLine line) {
     HintLineKey.errWrongOpAdd => l.hintErrWrongOpAdd(g, a[0], a[1], a[2]),
     HintLineKey.errWrongOpSub => l.hintErrWrongOpSub(g, a[0], a[1], a[2]),
     HintLineKey.errWrongOpStart => l.hintErrWrongOpStart(g, a[0], a[1]),
+    HintLineKey.errMulAdd => l.hintErrMulAdd(g, a[0], a[1]),
+    HintLineKey.errDivSub => l.hintErrDivSub(g, a[0], a[1]),
   };
 }

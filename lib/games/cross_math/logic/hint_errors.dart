@@ -23,6 +23,12 @@ enum CommonError {
   /// `47 + ? = 85 → 132`, `85 − ? = 47 → 132`, `? − 38 = 47 → 9`: the wrong
   /// operation.
   wrongOperation,
+
+  /// `4 × 6 → 10`: an addition in place of the multiplication.
+  addForMul,
+
+  /// `24 : 6 → 18`: a subtraction in place of the division.
+  subForDiv,
 }
 
 /// The value of each common error for [p]. A value that is equal to the
@@ -60,6 +66,14 @@ Map<CommonError, int> commonErrorValues(HintProblem p) {
       add(CommonError.wrongOperation, a + c);
     case EquationKind.startUnknown:
       add(CommonError.wrongOperation, c - b);
+    case EquationKind.productUnknown:
+      add(CommonError.addForMul, a + b);
+    case EquationKind.quotientUnknown:
+      add(CommonError.subForDiv, a - b);
+    case EquationKind.factorUnknown:
+    case EquationKind.divisorUnknown:
+    case EquationKind.dividendUnknown:
+      break;
   }
   return values;
 }
@@ -99,6 +113,10 @@ HintLine? targetedNudge(HintProblem p, int value) {
         }
       }
       return null;
+    case CommonError.addForMul:
+      return HintLine(HintLineKey.errMulAdd, [a, b]);
+    case CommonError.subForDiv:
+      return HintLine(HintLineKey.errDivSub, [b, a]);
     case CommonError.wrongOperation:
       return switch (p.kind) {
         EquationKind.addendUnknown => HintLine(HintLineKey.errWrongOpAdd, [

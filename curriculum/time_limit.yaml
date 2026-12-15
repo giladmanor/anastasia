@@ -1,0 +1,19 @@
+# The soft time limit (brief, section 7.4).
+# lib/core/play_time/time_limit_config.dart loads and validates this file.
+#
+# The app counts the play time in all the games (cross math and the music
+# lab). At the limit, the app suggests a break. The limit is soft: the child
+# finishes the current grid or activity, and a parent can allow more play.
+version: 1
+
+# The session length of a profile, in minutes, until the parent selects a
+# different value in the settings.
+default_minutes: 20
+
+# The session lengths that the parent can select, in minutes. 0 is "no
+# limit".
+choices: [0, 10, 15, 20, 30, 45, 60]
+
+# A pause with no play of this length or more starts a new session. The
+# play time then starts again from 0.
+new_session_after_minutes: 15

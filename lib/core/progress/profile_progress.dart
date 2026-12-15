@@ -1,6 +1,6 @@
 /// The progress of one child profile (brief, sections 6 and 7.1). Pure Dart.
 ///
-/// The progress has the current level, the stars, the statistics of each
+/// The progress has the position and the level, the stars, the statistics of each
 /// skill, and the results of the last grids. A [ProgressRepository] keeps it
 /// on the device. The stored format has a version ([formatVersion]).
 library;
@@ -98,13 +98,15 @@ class GridRecord {
     required this.hints,
     required this.seconds,
     required this.time,
+    this.position,
   });
 
   factory GridRecord.fromResult(
     String gridId,
     GridResult result,
-    DateTime time,
-  ) => GridRecord(
+    DateTime time, {
+    double? position,
+  }) => GridRecord(
     gridId: gridId,
     levelId: result.levelId,
     blanks: result.blanks,
@@ -113,6 +115,7 @@ class GridRecord {
     hints: result.hints,
     seconds: result.time.inSeconds,
     time: time,
+    position: position,
   );
 
   factory GridRecord.fromJson(Map<String, Object?> json) => GridRecord(
@@ -124,6 +127,7 @@ class GridRecord {
     hints: _int(json, 'hints'),
     seconds: _int(json, 'seconds'),
     time: DateTime.parse(_string(json, 'time')),
+    position: (json['position'] as num?)?.toDouble(),
   );
 
   final String gridId;
@@ -137,6 +141,9 @@ class GridRecord {
   /// The time when the child completed the grid.
   final DateTime time;
 
+  /// The position of the child after the grid (format 5), or null.
+  final double? position;
+
   Map<String, Object?> toJson() => {
     'grid': gridId,
     'level': levelId,
@@ -146,6 +153,7 @@ class GridRecord {
     'hints': hints,
     'seconds': seconds,
     'time': time.toUtc().toIso8601String(),
+    'position': ?position,
   };
 }
 
@@ -155,9 +163,10 @@ class ProfileProgress {
   ProfileProgress({
     required this.profileId,
     this.levelId,
+    this.position,
+    this.legacyLevelId,
     this.stars = 0,
-    this.gridsAtLevel = 0,
-    List<AnswerResult>? levelWindow,
+    Map<String, SkillStats>? levelStats,
     Map<String, SkillStats>? skills,
     List<GridRecord>? grids,
     Map<String, Map<String, Object?>>? hintFamilies,
@@ -168,7 +177,7 @@ class ProfileProgress {
     this.musicInstrument,
   }) : owned = owned ?? [],
        musicModules = musicModules ?? {},
-       levelWindow = levelWindow ?? [],
+       levelStats = levelStats ?? {},
        skills = skills ?? {},
        grids = grids ?? [],
        hintFamilies = hintFamilies ?? {};
@@ -185,7 +194,13 @@ class ProfileProgress {
   ///
   /// Version 4 added [musicModules] and [musicInstrument] (the music lab). A
   /// version 1, 2, or 3 record gets an empty map and null.
-  static const int formatVersion = 4;
+  ///
+  /// Version 5 added the smooth level (brief, section 7.2): [position] and
+  /// [levelStats]. It removed `grids_at_level` and `level_window`. The level
+  /// IDs of the curriculum changed, so the `level` of an older record goes
+  /// to [legacyLevelId]. The rules map it to a position with the
+  /// `legacy_ids` of the level files.
+  static const int formatVersion = 5;
 
   /// The maximum length of each list of recent answers.
   static const int maxRecent = 50;
@@ -196,9 +211,19 @@ class ProfileProgress {
   /// The random profile ID. Never the name of the child.
   final String profileId;
 
-  /// The current level. Null for a new profile: the game then starts at the
-  /// first (simplest) level.
+  /// The level of the position: the level with the step that is the whole
+  /// part of [position]. Null for a new profile: the game then starts at
+  /// the first (simplest) level.
   String? levelId;
+
+  /// The position of the child (brief, section 7.2): a number from 0 to the
+  /// step of the last level. 3.4 is level 3, with some equations of level 4.
+  /// Null for a new profile, and for a record of format 4 or older.
+  double? position;
+
+  /// The level ID of a record of format 4 or older (the old curriculum).
+  /// The rules map it to a position one time. Null after that.
+  String? legacyLevelId;
 
   /// The earned stars: one for each correct answer. The store does not
   /// change this total. See [starBalance].
@@ -214,12 +239,9 @@ class ProfileProgress {
   /// stars. The star counters show this value.
   int get starBalance => max(0, stars - starsSpent);
 
-  /// The grids that the child completed at the current level.
-  int gridsAtLevel;
-
-  /// The answers at the current level, the oldest first. The level rules use
-  /// the last answers of this list.
-  final List<AnswerResult> levelWindow;
+  /// The statistics of the answers of each level, by level ID. An answer
+  /// counts for the level of its equation (one grid can mix levels).
+  final Map<String, SkillStats> levelStats;
 
   /// The statistics of each skill, by skill ID.
   final Map<String, SkillStats> skills;
@@ -249,35 +271,54 @@ class ProfileProgress {
 
   SkillStats _skill(String id) => skills.putIfAbsent(id, SkillStats.new);
 
-  /// Records one answer (a cell that the child filled correctly).
-  void recordAnswer(String skillId, AnswerResult result, {double seconds = 0}) {
-    final stats = _skill(skillId)
-      ..answers += 1
-      ..seconds += seconds;
-    if (result == AnswerResult.firstTry) stats.firstTry += 1;
-    _push(stats.recent, result);
-    _push(levelWindow, result);
+  /// Records one answer (a cell that the child filled correctly). If
+  /// [levelId] is not null, the answer also counts for that level.
+  void recordAnswer(
+    String skillId,
+    AnswerResult result, {
+    double seconds = 0,
+    String? levelId,
+  }) {
+    for (final stats in [
+      _skill(skillId),
+      if (levelId != null) levelStats.putIfAbsent(levelId, SkillStats.new),
+    ]) {
+      stats
+        ..answers += 1
+        ..seconds += seconds;
+      if (result == AnswerResult.firstTry) stats.firstTry += 1;
+      _push(stats.recent, result);
+    }
   }
 
   /// Records one wrong try.
-  void recordWrong(String skillId) => _skill(skillId).wrong += 1;
+  void recordWrong(String skillId, {String? levelId}) {
+    _skill(skillId).wrong += 1;
+    if (levelId != null) {
+      levelStats.putIfAbsent(levelId, SkillStats.new).wrong += 1;
+    }
+  }
 
   /// Records one hint.
-  void recordHint(String skillId) => _skill(skillId).hints += 1;
+  void recordHint(String skillId, {String? levelId}) {
+    _skill(skillId).hints += 1;
+    if (levelId != null) {
+      levelStats.putIfAbsent(levelId, SkillStats.new).hints += 1;
+    }
+  }
 
-  /// Records a complete grid at the current level.
+  /// Records a complete grid.
   void recordGrid(GridRecord record) {
-    gridsAtLevel += 1;
     grids.add(record);
     if (grids.length > maxGrids) grids.removeRange(0, grids.length - maxGrids);
   }
 
-  /// Moves to a different level. The window and the grid count start again.
-  void moveToLevel(String id) {
-    if (id == levelId) return;
-    levelId = id;
-    gridsAtLevel = 0;
-    levelWindow.clear();
+  /// Sets the position and the level of the position. The legacy level is
+  /// then not necessary.
+  void setPosition(double value, String levelOfPosition) {
+    position = value;
+    levelId = levelOfPosition;
+    legacyLevelId = null;
   }
 
   static void _push(List<AnswerResult> list, AnswerResult result) {
@@ -289,9 +330,14 @@ class ProfileProgress {
     'format': formatVersion,
     'profile': profileId,
     'level': levelId,
+    'position': position == null
+        ? null
+        : double.parse(position!.toStringAsFixed(3)),
+    'legacy_level': legacyLevelId,
     'stars': stars,
-    'grids_at_level': gridsAtLevel,
-    'level_window': [for (final r in levelWindow) r.code],
+    'level_stats': {
+      for (final entry in levelStats.entries) entry.key: entry.value.toJson(),
+    },
     'skills': {
       for (final entry in skills.entries) entry.key: entry.value.toJson(),
     },
@@ -314,11 +360,18 @@ class ProfileProgress {
   /// version that this app does not know.
   factory ProfileProgress.fromJson(Map<String, Object?> json) {
     final format = json['format'];
-    if (format == 1 || format == 2 || format == 3) {
+    if (format == 1 || format == 2 || format == 3 || format == 4) {
       // Migration from version 1 (no hint data), from version 2 (no store
-      // data), and from version 3 (no music data). The missing fields get
-      // their default values below.
-      json = {...json, 'format': formatVersion};
+      // data), from version 3 (no music data), and from version 4 (the old
+      // levels). The missing fields get their default values below. The old
+      // level goes to the legacy level: the rules map it to a position.
+      json = {
+        ...json,
+        'format': formatVersion,
+        'level': null,
+        'position': null,
+        'legacy_level': json['level'],
+      };
     } else if (format != formatVersion) {
       throw FormatException('unknown progress format "$format"');
     }
@@ -348,15 +401,29 @@ class ProfileProgress {
       throw const FormatException('the progress has no skills or grids');
     }
     final level = json['level'];
-    if (level != null && level is! String) {
+    final legacy = json['legacy_level'];
+    if ((level != null && level is! String) ||
+        (legacy != null && legacy is! String)) {
       throw const FormatException('the level must be a text');
+    }
+    final position = json['position'];
+    if (position != null && (position is! num || position < 0)) {
+      throw const FormatException('"position" must be a number, 0 or more');
+    }
+    final levelStats = json['level_stats'] ?? const {};
+    if (levelStats is! Map) {
+      throw const FormatException('the level statistics must be a map');
     }
     return ProfileProgress(
       profileId: _string(json, 'profile'),
       levelId: level as String?,
+      position: (position as num?)?.toDouble(),
+      legacyLevelId: legacy as String?,
       stars: _int(json, 'stars'),
-      gridsAtLevel: _int(json, 'grids_at_level'),
-      levelWindow: _results(json['level_window']),
+      levelStats: {
+        for (final entry in levelStats.entries)
+          entry.key as String: SkillStats.fromJson(_map(entry.value)),
+      },
       skills: {
         for (final entry in skills.entries)
           entry.key as String: SkillStats.fromJson(_map(entry.value)),

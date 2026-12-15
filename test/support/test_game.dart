@@ -1,11 +1,16 @@
 import 'package:anastasia/app/app.dart';
 import 'package:anastasia/core/adapt/adaptation_config.dart';
+import 'package:anastasia/core/adapt/adaptation_rules.dart';
 import 'package:anastasia/core/audio/audio_scope.dart';
 import 'package:anastasia/core/audio/sound_effects.dart';
 import 'package:anastasia/core/curriculum/curriculum.dart';
+import 'package:anastasia/core/debug/debug_labels.dart';
+import 'package:anastasia/core/debug/debug_labels_overlay.dart';
 import 'package:anastasia/core/events/game_event_scope.dart';
 import 'package:anastasia/core/events/game_events.dart';
+import 'package:anastasia/core/play_time/play_time_controller.dart';
 import 'package:anastasia/core/profiles/profile.dart';
+import 'package:anastasia/core/progress/profile_progress.dart';
 import 'package:anastasia/core/progress/progress_repository.dart';
 import 'package:anastasia/core/progress/progress_scope.dart';
 import 'package:anastasia/core/store/store_scope.dart';
@@ -37,6 +42,17 @@ class RecordingSoundEffects implements SoundEffects {
 final Curriculum curriculum = loadCurriculumFiles();
 final AdaptationConfig adaptation = loadAdaptationFile();
 
+/// The first puzzle of the game at [levelId] for a new profile: the
+/// position is the step of the level, so the mix has some review equations
+/// of the level below (brief, section 7.2).
+Puzzle firstPuzzleOf(String levelId, int seed) {
+  final level = curriculum.level(levelId);
+  final mix = AdaptationRules(
+    adaptation,
+  ).mixAt(curriculum, level.step.toDouble(), ProfileProgress(profileId: 'p1'));
+  return PuzzleGenerator(curriculum).generate(level, seed, mix: mix);
+}
+
 /// One test game: the screen, the fakes, and the puzzle of the first grid.
 class TestGame {
   TestGame(
@@ -46,10 +62,11 @@ class TestGame {
     MemoryProgressRepository? repository,
     StoreData? storeData,
     this.clock,
+    this.playTime,
+    this.debugLabels,
   }) : storeData = storeData ?? StoreData.of(loadStoreCatalogFiles()),
        repository = repository ?? MemoryProgressRepository(),
-       puzzle = PuzzleGenerator(curriculum)
-           .generate(curriculum.level(levelId ?? 'level_00'), seed);
+       puzzle = firstPuzzleOf(levelId ?? 'level_00', seed);
 
   /// The start level. If null, the saved level of the profile.
   final String? levelId;
@@ -69,6 +86,14 @@ class TestGame {
   /// The clock of the game. If null, the real time.
   final DateTime Function()? clock;
 
+  /// The play time of the soft time limit. If null, the game has no time
+  /// limit.
+  final PlayTimeController? playTime;
+
+  /// The controller of the UI debug labels. If null, the game has no debug
+  /// labels overlay.
+  final DebugLabelsController? debugLabels;
+
   /// A new hint store for each test. The child saw the intro of the hints.
   final InMemoryHintProgressStore hintStore = InMemoryHintProgressStore()
     ..markIntroSeen('p1');
@@ -87,30 +112,52 @@ class TestGame {
     addTearDown(tester.view.reset);
     await tts.checkVoice();
     bus.events.listen(events.add);
+    Widget withPlayTime(Widget child) {
+      final controller = playTime;
+      return controller == null
+          ? child
+          : PlayTimeScope(controller: controller, child: child);
+    }
+
+    Widget withDebugLabels(Widget child) {
+      final controller = debugLabels;
+      return controller == null
+          ? child
+          : DebugLabelsScope(controller: controller, child: child);
+    }
+
     await tester.pumpWidget(
-      TtsScope(
-        tts: tts,
-        child: GameEventScope(
-          bus: bus,
-          child: AudioScope(
-            effects: sounds,
-            child: ProgressScope(
-              repository: repository,
-              child: StoreScope(
-                data: storeData,
-                child: ProfileScope(
-                  profile: ChildProfile(id: 'p1', gender: gender),
-                  child: MaterialApp(
-                    locale: const Locale('he'),
-                    supportedLocales: AppLocalizations.supportedLocales,
-                    localizationsDelegates: appLocalizationsDelegates,
-                    home: CrossMathScreen(
-                      curriculum: curriculum,
-                      adaptation: adaptation,
-                      seed: seed,
-                      startLevelId: levelId,
-                      hintStore: hintStore,
-                      clock: clock,
+      withDebugLabels(
+        withPlayTime(
+          TtsScope(
+            tts: tts,
+            child: GameEventScope(
+              bus: bus,
+              child: AudioScope(
+                effects: sounds,
+                child: ProgressScope(
+                  repository: repository,
+                  child: StoreScope(
+                    data: storeData,
+                    child: ProfileScope(
+                      profile: ChildProfile(id: 'p1', gender: gender),
+                      child: MaterialApp(
+                        locale: const Locale('he'),
+                        supportedLocales: AppLocalizations.supportedLocales,
+                        localizationsDelegates: appLocalizationsDelegates,
+                        builder: debugLabels == null
+                            ? null
+                            : (context, child) =>
+                                  DebugLabelsOverlay(child: child!),
+                        home: CrossMathScreen(
+                          curriculum: curriculum,
+                          adaptation: adaptation,
+                          seed: seed,
+                          startLevelId: levelId,
+                          hintStore: hintStore,
+                          clock: clock,
+                        ),
+                      ),
                     ),
                   ),
                 ),

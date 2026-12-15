@@ -80,7 +80,7 @@ Puzzle demoPuzzle({
   required int e,
   required Cell blank,
 }) {
-  final c = op.apply(a, b);
+  final c = op.apply(a, b)!;
   return Puzzle(
     layout: Layout(const [
       Line(LineAxis.across, 0, 0),

@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# Two 1-digit numbers through ten: 8 + 5 = 13.
+id: add_20_carry
+name_he: "חיבור עם מעבר עשרת, עד 20"
+operation: add            # add | sub | mul | div
+operands:
+  first: {min: 2, max: 9}
+  second: {min: 2, max: 9}
+result: {min: 11, max: 18}
+carry: required            # none | allowed | required
+grades: [1]
+prerequisites: [add_20_no_carry]
+difficulty: 2             # 1..5

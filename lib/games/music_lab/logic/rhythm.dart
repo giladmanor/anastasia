@@ -363,3 +363,62 @@ class BeatGrid {
 /// rabbit), rounded to a whole number.
 int tempoAt(double position, int minBpm, int maxBpm) =>
     (minBpm + (maxBpm - minBpm) * position.clamp(0, 1)).round();
+
+/// The rhythm syllables of the Kodály method (brief, section 13.2.11).
+///
+/// A quarter note is "ta", two eighth notes are "ti-ti", a half note is
+/// "ta-a", and a rest is silent. The texts are data
+/// (`curriculum/music/rhythm.yaml`, `syllables`).
+class RhythmSyllables {
+  const RhythmSyllables({
+    this.quarter = 'ta',
+    this.eighth = 'ti',
+    this.half = 'ta-a',
+    this.rest = 'sh',
+  });
+
+  /// The syllable of a quarter note (2 eighths).
+  final String quarter;
+
+  /// The syllable of an eighth note (1 eighth).
+  final String eighth;
+
+  /// The syllable of a note of 3 eighths or more.
+  final String half;
+
+  /// The syllable of a rest.
+  final String rest;
+
+  /// The syllable of each part of [pattern] (a note or a rest).
+  List<String> of(RhythmPattern pattern) => [
+    for (final v in pattern)
+      v < 0
+          ? rest
+          : v == 1
+          ? eighth
+          : v == 2
+          ? quarter
+          : half,
+  ];
+
+  /// The text that the voice speaks for [pattern]. Two eighth notes in a
+  /// row join with a hyphen ("ti-ti"). The parts are separated by commas,
+  /// so that the voice makes a short stop between them.
+  String spoken(RhythmPattern pattern) {
+    final words = <String>[];
+    final parts = of(pattern);
+    for (var i = 0; i < parts.length; i++) {
+      if (pattern[i] == 1 && i + 1 < parts.length && pattern[i + 1] == 1) {
+        words.add('${parts[i]}-${parts[i + 1]}');
+        i++;
+      } else {
+        words.add(parts[i]);
+      }
+    }
+    return words.join(', ');
+  }
+}
+
+/// The body moves of the "Move to the beat" demonstration (Orff body
+/// percussion and Dalcroze movement). The data gives the order.
+enum BodyMove { clap, pat, march, stamp }

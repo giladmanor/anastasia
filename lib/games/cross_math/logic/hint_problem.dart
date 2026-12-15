@@ -8,7 +8,7 @@ library;
 
 import 'puzzle.dart';
 
-/// The five equation types of cross math (hints.md, section 2.2).
+/// The equation types of cross math (hints.md, sections 2.2 and 5.9).
 enum EquationKind {
   /// A. The result of an addition is missing: `47 + 38 = ?`.
   sumUnknown('A'),
@@ -23,7 +23,22 @@ enum EquationKind {
   subtrahendUnknown('D'),
 
   /// E. The first operand of a subtraction is missing: `? − 38 = 47`.
-  startUnknown('E');
+  startUnknown('E'),
+
+  /// F. The result of a multiplication is missing: `4 × 6 = ?`.
+  productUnknown('F'),
+
+  /// G. A factor of a multiplication is missing: `4 × ? = 24`.
+  factorUnknown('G'),
+
+  /// H. The result of a division is missing: `24 : 6 = ?`.
+  quotientUnknown('H'),
+
+  /// I. The divisor is missing: `24 : ? = 4`.
+  divisorUnknown('I'),
+
+  /// J. The dividend is missing: `? : 6 = 4`.
+  dividendUnknown('J');
 
   const EquationKind(this.code);
 
@@ -44,6 +59,14 @@ enum HintMethod {
 
   /// A bar model, then the addition of the two parts on a number line.
   barAdd,
+
+  /// Equal jumps on the number line from 0 (skip counting): the end of the
+  /// jumps is the answer. For `×` and for `? : b = c`.
+  skipCount,
+
+  /// Equal jumps on the number line from 0 to a known number: the number of
+  /// jumps is the answer. For a missing factor and for `:`.
+  countJumps,
 }
 
 /// The powers of ten for the places: units, tens, hundreds, thousands.
@@ -136,12 +159,19 @@ class HintProblem {
 
   bool get isAdd => op == Operation.add;
 
-  EquationKind get kind => switch ((isAdd, missing)) {
-    (true, 2) => EquationKind.sumUnknown,
-    (true, _) => EquationKind.addendUnknown,
-    (false, 2) => EquationKind.differenceUnknown,
-    (false, 1) => EquationKind.subtrahendUnknown,
-    (false, _) => EquationKind.startUnknown,
+  bool get isSub => op == Operation.sub;
+
+  EquationKind get kind => switch ((op, missing)) {
+    (Operation.add, 2) => EquationKind.sumUnknown,
+    (Operation.add, _) => EquationKind.addendUnknown,
+    (Operation.sub, 2) => EquationKind.differenceUnknown,
+    (Operation.sub, 1) => EquationKind.subtrahendUnknown,
+    (Operation.sub, _) => EquationKind.startUnknown,
+    (Operation.mul, 2) => EquationKind.productUnknown,
+    (Operation.mul, _) => EquationKind.factorUnknown,
+    (Operation.div, 2) => EquationKind.quotientUnknown,
+    (Operation.div, 1) => EquationKind.divisorUnknown,
+    (Operation.div, _) => EquationKind.dividendUnknown,
   };
 
   /// The number of places of the largest number (1, 2, or 3).
@@ -149,11 +179,11 @@ class HintProblem {
 
   /// True if the first number of a subtraction has a zero, and the
   /// subtraction must break a ten across it.
-  bool get borrowAcrossZero => !isAdd && needsBorrowAcrossZero(a, b);
+  bool get borrowAcrossZero => isSub && needsBorrowAcrossZero(a, b);
 
   /// True if the numbers of a subtraction are close (the difference is less
   /// than 10) and the subtraction needs a borrow. Counting up is then easier.
-  bool get closeNumbers => !isAdd && c < 10 && needsBorrow(a, b);
+  bool get closeNumbers => isSub && c < 10 && needsBorrow(a, b);
 
   /// The method of the hint (hints.md, section 2.2).
   HintMethod get method => switch (kind) {
@@ -163,7 +193,43 @@ class HintProblem {
     EquationKind.addendUnknown ||
     EquationKind.subtrahendUnknown => HintMethod.barCountUp,
     EquationKind.startUnknown => HintMethod.barAdd,
+    EquationKind.productUnknown ||
+    EquationKind.dividendUnknown => HintMethod.skipCount,
+    EquationKind.factorUnknown ||
+    EquationKind.quotientUnknown ||
+    EquationKind.divisorUnknown => HintMethod.countJumps,
   };
+
+  /// The equal jumps of a `×` or `:` hint (hints.md, section 5.9): the size
+  /// of one jump and the number of jumps. The total is `step × count`.
+  ///
+  /// - `a × b = ?`: the jump is the factor that is easier to count by (10,
+  ///   5, 2, then the larger factor). The count is the other factor.
+  /// - `a × ? = c` and `? × b = c`: jumps of the known factor to c.
+  /// - `a : b = ?`: jumps of b to a.
+  /// - `a : ? = c`: jumps of c to a (the inverse: ? × c = a).
+  /// - `? : b = c`: c jumps of b.
+  ({int step, int count}) get equalJumps {
+    switch (kind) {
+      case EquationKind.productUnknown:
+        for (final easy in const [10, 5, 2]) {
+          if (b == easy && a <= 10) return (step: b, count: a);
+          if (a == easy && b <= 10) return (step: a, count: b);
+        }
+        return a >= b ? (step: a, count: b) : (step: b, count: a);
+      case EquationKind.factorUnknown:
+        return missing == 0 ? (step: b, count: a) : (step: a, count: b);
+      case EquationKind.quotientUnknown:
+        return (step: b, count: c);
+      case EquationKind.divisorUnknown:
+        return (step: c, count: b);
+      case EquationKind.dividendUnknown:
+        // `? : 4 = 23`: 4 jumps of 23 are shorter than 23 jumps of 4.
+        return c <= 10 ? (step: b, count: c) : (step: c, count: b);
+      default:
+        return (step: 0, count: 0);
+    }
+  }
 
   /// True if the block model needs a new ten or a broken ten.
   bool get regroup => switch (kind) {

@@ -1,4 +1,4 @@
-/// The thresholds of the adaptation (brief, section 7.2). Pure Dart.
+/// The values of the adaptation (brief, section 7.2). Pure Dart.
 ///
 /// The values come from `curriculum/adaptation.yaml`. Do not put the
 /// thresholds in code: edit the data file.
@@ -6,49 +6,80 @@ library;
 
 import 'package:yaml/yaml.dart';
 
-/// The rule to go up one level.
-class LevelUpRule {
-  const LevelUpRule({
-    required this.minGrids,
-    required this.minAnswers,
-    required this.firstTryRate,
-    required this.maxHintRate,
+/// The rule of the level mix: the share of each level from its distance to
+/// the position of the child.
+class MixRule {
+  const MixRule({
+    required this.upReach,
+    required this.downReach,
+    required this.minShare,
   });
 
-  /// The complete grids at the current level that a move needs.
-  final int minGrids;
+  /// A level above the position gets the weight 1 − distance / [upReach].
+  final double upReach;
 
-  /// The answers in the window that a move needs.
-  final int minAnswers;
+  /// A level below the position gets the weight 1 − distance / [downReach].
+  final double downReach;
 
-  /// Go up if this part of the window, or more, is correct at the first try.
-  final double firstTryRate;
-
-  /// ... and if this part of the window, or less, is correct after a hint.
-  final double maxHintRate;
+  /// A level with a smaller share is not in the grid.
+  final double minShare;
 }
 
-/// The rule to go down one level.
-class LevelDownRule {
-  const LevelDownRule({
-    required this.minGrids,
-    required this.minAnswers,
-    required this.firstTryRate,
-    required this.hintRate,
+/// The credit of each answer result.
+class AnswerCredit {
+  const AnswerCredit({
+    required this.firstTry,
+    required this.afterWrong,
+    required this.afterHint,
   });
 
-  /// The complete grids at the current level that a move needs.
-  final int minGrids;
+  final double firstTry;
+  final double afterWrong;
+  final double afterHint;
+}
 
-  /// The answers in the window that a move needs.
+/// The rule that moves the position after each grid.
+class PositionRule {
+  const PositionRule({
+    required this.credit,
+    required this.target,
+    required this.slope,
+    required this.gain,
+    required this.deadBand,
+    required this.minAnswers,
+    required this.maxUp,
+    required this.maxDown,
+    required this.earlyGrids,
+    required this.earlyFactor,
+  });
+
+  final AnswerCredit credit;
+
+  /// The expected credit of an equation at the level of the position.
+  final double target;
+
+  /// The change of the logit of the expected credit for each level of
+  /// distance.
+  final double slope;
+
+  /// The move for each answer: [gain] × (credit − expected).
+  final double gain;
+
+  /// The position does not move if the mean of (credit − expected) is
+  /// nearer to 0 than this value.
+  final double deadBand;
+
+  /// A grid with fewer answers does not move the position.
   final int minAnswers;
 
-  /// Go down if less than this part of the window is correct at the first
-  /// try.
-  final double firstTryRate;
+  /// The largest move up and down after one grid.
+  final double maxUp;
+  final double maxDown;
 
-  /// ... or if this part of the window, or more, is correct after a hint.
-  final double hintRate;
+  /// In the first [earlyGrids] grids of a profile, the gain and the two
+  /// limits are multiplied by [earlyFactor].
+  final int earlyGrids;
+  final double earlyFactor;
 }
 
 /// Multiplies the level weight of a skill with a first-try rate below
@@ -60,25 +91,21 @@ class SkillFactor {
   final int factor;
 }
 
-/// The thresholds of the adaptation.
+/// The values of the adaptation.
 class AdaptationConfig {
   const AdaptationConfig({
-    required this.levelWindow,
-    required this.up,
-    required this.down,
+    required this.mix,
+    required this.position,
     required this.skillWindow,
     required this.skillMinAnswers,
     required this.skillFactors,
   });
 
   /// The version of the file format.
-  static const int version = 1;
+  static const int version = 2;
 
-  /// The number of last answers at the current level that the level rules
-  /// use.
-  final int levelWindow;
-  final LevelUpRule up;
-  final LevelDownRule down;
+  final MixRule mix;
+  final PositionRule position;
 
   /// The number of last answers of a skill that the skill weights use.
   final int skillWindow;
@@ -123,36 +150,62 @@ class AdaptationConfig {
       return 0;
     }
 
+    double positive(Map<Object?, Object?> parent, String key, String where) {
+      final value = parent[key];
+      if (value is num && value > 0) return value.toDouble();
+      errors.add('"$where.$key" must be a number more than 0');
+      return 1;
+    }
+
     if (root['version'] != version) {
       errors.add('"version" must be $version');
     }
-    final level = map(root, 'level');
-    final upMap = map(level, 'up');
-    final downMap = map(level, 'down');
+    final mixMap = map(root, 'mix');
+    final updateMap = map(root, 'update');
+    final creditMap = map(updateMap, 'credit');
     final skills = map(root, 'skills');
 
-    final up = LevelUpRule(
-      minGrids: count(upMap, 'min_grids', 'level.up'),
-      minAnswers: count(upMap, 'min_answers', 'level.up'),
-      firstTryRate: rate(upMap, 'first_try_rate', 'level.up'),
-      maxHintRate: rate(upMap, 'max_hint_rate', 'level.up'),
+    final mix = MixRule(
+      upReach: positive(mixMap, 'up_reach', 'mix'),
+      downReach: positive(mixMap, 'down_reach', 'mix'),
+      minShare: rate(mixMap, 'min_share', 'mix'),
     );
-    final down = LevelDownRule(
-      minGrids: count(downMap, 'min_grids', 'level.down'),
-      minAnswers: count(downMap, 'min_answers', 'level.down'),
-      firstTryRate: rate(downMap, 'first_try_rate', 'level.down'),
-      hintRate: rate(downMap, 'hint_rate', 'level.down'),
-    );
-    final levelWindow = count(level, 'window', 'level');
-    if (up.minAnswers > levelWindow || down.minAnswers > levelWindow) {
-      errors.add('"min_answers" must not be more than "level.window"');
+    if (mix.minShare >= 0.5) {
+      errors.add('"mix.min_share" must be less than 0.5');
     }
-    // A gap between the two rates stops a move up and down again and again.
-    if (up.firstTryRate <= down.firstTryRate) {
+    final credit = AnswerCredit(
+      firstTry: rate(creditMap, 'first_try', 'update.credit'),
+      afterWrong: rate(creditMap, 'after_wrong', 'update.credit'),
+      afterHint: rate(creditMap, 'after_hint', 'update.credit'),
+    );
+    if (!(credit.firstTry > credit.afterWrong &&
+        credit.afterWrong >= credit.afterHint)) {
       errors.add(
-        '"level.up.first_try_rate" must be more than '
-        '"level.down.first_try_rate"',
+        '"update.credit" must give first_try > after_wrong >= after_hint',
       );
+    }
+    final target = rate(updateMap, 'target', 'update');
+    if (target <= 0 || target >= 1) {
+      errors.add('"update.target" must be more than 0 and less than 1');
+    }
+    final position = PositionRule(
+      credit: credit,
+      target: target,
+      slope: positive(updateMap, 'slope', 'update'),
+      gain: positive(updateMap, 'gain', 'update'),
+      deadBand: rate(updateMap, 'dead_band', 'update'),
+      minAnswers: count(updateMap, 'min_answers', 'update'),
+      maxUp: positive(updateMap, 'max_up', 'update'),
+      maxDown: positive(updateMap, 'max_down', 'update'),
+      earlyGrids:
+          updateMap['early_grids'] is int &&
+              (updateMap['early_grids'] as int) >= 0
+          ? updateMap['early_grids'] as int
+          : _error(errors, '"update.early_grids" must be 0 or more', 0),
+      earlyFactor: positive(updateMap, 'early_factor', 'update'),
+    );
+    if (position.maxUp > 1 || position.maxDown > 1) {
+      errors.add('"update.max_up" and "update.max_down" must be 1 or less');
     }
 
     final factors = <SkillFactor>[];
@@ -175,9 +228,8 @@ class AdaptationConfig {
     }
 
     final config = AdaptationConfig(
-      levelWindow: levelWindow,
-      up: up,
-      down: down,
+      mix: mix,
+      position: position,
       skillWindow: count(skills, 'window', 'skills'),
       skillMinAnswers: count(skills, 'min_answers', 'skills'),
       skillFactors: factors,
@@ -190,4 +242,9 @@ class AdaptationConfig {
     }
     return config;
   }
+}
+
+T _error<T>(List<String> errors, String message, T fallback) {
+  errors.add(message);
+  return fallback;
 }

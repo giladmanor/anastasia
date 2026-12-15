@@ -26,6 +26,14 @@ String fixGeresh(String text) =>
 /// The spoken words of the math signs.
 const String plusWord = 'ועוד';
 const String minusWord = 'פחות';
+const String timesWord = 'כפול';
+const String divideWord = 'חלקי';
+
+/// The multiplication sign (U+00D7) and the division signs. The game shows
+/// the colon for division, as in the Israeli schoolbooks. The speech also
+/// reads ÷ (U+00F7) and the slash.
+const String timesSign = '\u00D7';
+const String divideSign = ':';
 const String equalsWord = 'שווה';
 
 /// The spoken word for a blank cell ("how much").
@@ -36,7 +44,7 @@ const Set<String> blankTokens = {'_', '?', '\u25A1', '\u2610'};
 
 // A number, a math sign, or a blank, in an expression string.
 final RegExp _expressionToken = RegExp(
-  '\\d+|[+=\u2212\u2013-]|[_?\u25A1\u2610]',
+  '\\d+|[+=\u2212\u2013\u00D7\u00F7:/*-]|[_?\u25A1\u2610]',
 );
 
 /// Returns the spoken text of a math expression.
@@ -60,6 +68,10 @@ String mathExpressionToSpeech(String expression) {
       words.add(equalsWord);
     } else if (token == '-' || token == minusSign || token == '\u2013') {
       words.add(minusWord);
+    } else if (token == timesSign || token == '*') {
+      words.add(timesWord);
+    } else if (token == divideSign || token == '\u00F7' || token == '/') {
+      words.add(divideWord);
     } else {
       words.add(_numberWords(token));
     }
@@ -70,7 +82,8 @@ String mathExpressionToSpeech(String expression) {
 
 /// Returns the spoken text of a list of expression cells.
 ///
-/// Each cell is a number, a sign (`+`, `−`, `-`, `=`), or null for a blank.
+/// Each cell is a number, a sign (`+`, `−`, `-`, `×`, `:`, `=`), or null for
+/// a blank.
 /// This form is for the game grid, where a cell can be empty.
 String mathCellsToSpeech(List<String?> cells) =>
     mathExpressionToSpeech(cells.map((cell) => cell ?? '_').join(' '));
@@ -79,8 +92,10 @@ String mathCellsToSpeech(List<String?> cells) =>
 final RegExp _digits = RegExp(r'\d+');
 
 // A math sign between two spaces or digits, for example "3 + 4" or "3+4".
+// The colon is not in the list: in a sentence it is punctuation. The text of
+// a division uses ÷ (U+00F7) or the expression functions above.
 final RegExp _mathSign = RegExp(
-  '(?<=[\\d\\s])([+=\u2212]|(?<=\\s)[-\u2013](?=\\s))(?=[\\d\\s])',
+  '(?<=[\\d\\s])([+=\u2212\u00D7\u00F7]|(?<=\\s)[-\u2013](?=\\s))(?=[\\d\\s])',
 );
 
 // A one-letter Hebrew prefix (ב, ה, ו, כ, ל, מ, ש) with a maqaf before a
@@ -108,6 +123,8 @@ String prepareForSpeech(String text) {
     final word = switch (sign) {
       '+' => plusWord,
       '=' => equalsWord,
+      '\u00D7' => timesWord,
+      '\u00F7' => divideWord,
       _ => minusWord,
     };
     return ' $word ';

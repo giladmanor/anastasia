@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# A teen minus a 1-digit number, no broken ten: 17 − 5.
+id: sub_20_no_borrow
+name_he: "חיסור עד 20 בלי מעבר עשרת"
+operation: sub            # add | sub | mul | div
+operands:
+  first: {min: 11, max: 20}
+  second: {min: 1, max: 10}
+result: {min: 10, max: 19}
+borrow: none            # none | allowed | required
+grades: [1]
+prerequisites: [sub_10]
+difficulty: 1             # 1..5

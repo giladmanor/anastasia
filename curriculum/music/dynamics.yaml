@@ -34,6 +34,19 @@ hear_it:
   swell: [15, 127]
   swell_ms: 3000
   swell_steps: 30
+  # "The surprise": the theme of the slow movement of the "Surprise"
+  # symphony (No. 94, 1791) of Joseph Haydn (public domain). Teachers use
+  # it to teach piano (soft) and forte (loud). The theme plays soft, then
+  # again softer, and the last note of the second play is a sudden loud
+  # chord (G major, as in the symphony). The notes do not change; only the
+  # loudness changes.
+  surprise:
+    tune: [[60, 1], [60, 1], [64, 1], [64, 1], [67, 1], [67, 1], [64, 2],
+           [65, 1], [65, 1], [62, 1], [62, 1], [59, 1], [59, 1], [55, 2]]
+    soft: 34
+    softer: 22
+    chord: [43, 55, 59, 62, 67]
+    loud: 124
 
 # "Play with it": the loudness slider and the keys.
 play:

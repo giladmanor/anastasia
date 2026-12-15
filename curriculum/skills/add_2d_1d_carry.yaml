@@ -1,0 +1,13 @@
+# A skill (brief, section 4.2). lib/core/curriculum/ loads and validates this file.
+# 47 + 8 = 55.
+id: add_2d_1d_carry
+name_he: "חיבור דו-ספרתי וחד-ספרתי עם המרה"
+operation: add            # add | sub | mul | div
+operands:
+  first: {min: 11, max: 98}
+  second: {min: 2, max: 9}
+result: {min: 20, max: 100}
+carry: required            # none | allowed | required
+grades: [2]
+prerequisites: [add_2d_1d_no_carry, add_20_carry]
+difficulty: 2             # 1..5

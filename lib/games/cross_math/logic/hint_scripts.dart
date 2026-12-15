@@ -34,6 +34,8 @@ HintScript buildHintScript(
     HintMethod.countUp ||
     HintMethod.barCountUp => _CountUpScript(problem, level, short).build(),
     HintMethod.barAdd => _BarAddScript(problem, level, short).build(),
+    HintMethod.skipCount ||
+    HintMethod.countJumps => _EqualJumpsScript(problem, level, short).build(),
   };
 }
 
@@ -59,6 +61,16 @@ HintLine nudgeLine(HintProblem p) {
       c,
     ]),
     EquationKind.startUnknown => HintLine(HintLineKey.nudgeStart, [b, c]),
+    EquationKind.productUnknown || EquationKind.dividendUnknown => HintLine(
+      HintLineKey.nudgeMul,
+      [p.equalJumps.count, p.equalJumps.step],
+    ),
+    EquationKind.factorUnknown ||
+    EquationKind.quotientUnknown ||
+    EquationKind.divisorUnknown => HintLine(HintLineKey.nudgeDiv, [
+      p.equalJumps.step,
+      p.equalJumps.step * p.equalJumps.count,
+    ]),
   };
 }
 
@@ -845,6 +857,132 @@ class _ColumnScript {
       carries: carries,
       newTop: newTop,
       result: {for (var q = 0; q < digitCount(p.c); q++) q: digitAt(p.c, q)},
+    );
+  }
+}
+
+/// The jumps of [count] equal jumps of [step] from 0 (hints.md, section
+/// 5.9). For 10 or more jumps, each 10 jumps come as one large jump of
+/// 10 × [step] first, so the line stays short: 23 jumps of 4 give 40, 40,
+/// then 3 jumps of 4.
+List<Jump> equalJumps(int step, int count) {
+  final jumps = <Jump>[];
+  var x = 0;
+  var left = count;
+  while (left >= 10 && count > 10) {
+    jumps.add(Jump(x, x + 10 * step));
+    x += 10 * step;
+    left -= 10;
+  }
+  for (var i = 0; i < left; i++) {
+    jumps.add(Jump(x, x + step));
+    x += step;
+  }
+  return jumps;
+}
+
+/// Equal jumps on the number line for `×` and `:` (hints.md, section 5.9).
+///
+/// - Skip counting (`4 × 6 = ?`, `? : 6 = 4`): jumps of 6 from 0. The model
+///   stops before the last jump, and the child finds where it ends.
+/// - Counting the jumps (`4 × ? = 24`, `24 : 6 = ?`, `24 : ? = 4`): jumps of
+///   the known number from 0 to the total. The child counts the jumps.
+class _EqualJumpsScript {
+  _EqualJumpsScript(this.p, this.level, this.short);
+
+  final HintProblem p;
+  final HintLevel level;
+  final bool short;
+
+  HintScript build() {
+    final (:step, :count) = p.equalJumps;
+    final total = step * count;
+    final skip = p.method == HintMethod.skipCount;
+    final jumps = equalJumps(step, count);
+    final stops = [0, for (final j in jumps) j.to];
+    var line = NumberLineModel(
+      stops: stops,
+      marks: skip ? [0] : [0, total],
+      start: 0,
+      target: skip ? null : total,
+    );
+    final intro = HintBeat(
+      model: line,
+      line: skip
+          ? HintLine(HintLineKey.skipIntro, [count, step])
+          : HintLine(HintLineKey.countIntro, [step, total]),
+      motion: HintMotion.appear,
+    );
+    final full = <HintBeat>[intro];
+    final shortBeats = <HintBeat>[intro];
+    // Skip counting stops before the last jump. Counting shows all jumps.
+    final shown = skip ? jumps.length - 1 : jumps.length;
+    for (var i = 0; i < shown; i++) {
+      final j = jumps[i];
+      line = line.copyWith(
+        jumps: [...line.jumps, LineJump(j.from, j.to)],
+        marks: [...line.marks, if (!line.marks.contains(j.to)) j.to],
+      );
+      final beat = HintBeat(
+        model: line,
+        line: j.size == step
+            ? HintLine(HintLineKey.skipJump, [j.to])
+            : HintLine(HintLineKey.skipTen, [step, j.to]),
+        motion: HintMotion.jump,
+      );
+      full.add(beat);
+      if (i == 0 && jumps.length > 1) shortBeats.add(beat);
+    }
+    if (skip) {
+      final last = jumps.last;
+      full.add(
+        HintBeat(
+          model: line.copyWith(
+            jumps: [
+              ...line.jumps,
+              LineJump(last.from, last.to, dashed: true, unknownEnd: true),
+            ],
+          ),
+          line: HintLine(HintLineKey.skipLastStop, [last.size]),
+          motion: HintMotion.jump,
+          stop: true,
+        ),
+      );
+    } else {
+      full.add(
+        HintBeat(
+          model: line.copyWith(
+            jumps: [for (final j in line.jumps) j.copyWith(glow: true)],
+          ),
+          line: const HintLine(HintLineKey.countJumpsStop),
+          motion: HintMotion.pulse,
+          stop: true,
+        ),
+      );
+    }
+    shortBeats.add(
+      HintBeat(
+        model: shortBeats.last.model,
+        line: skip
+            ? HintLine(HintLineKey.skipYourTurn, [step, count])
+            : HintLine(HintLineKey.countYourTurn, [step, total]),
+        motion: HintMotion.pulse,
+        stop: true,
+      ),
+    );
+    final answerModel = NumberLineModel(
+      stops: stops,
+      marks: stops,
+      start: 0,
+      target: total,
+      jumps: [for (final j in jumps) LineJump(j.from, j.to)],
+      sum: p.answer,
+    );
+    return HintScript(
+      problem: p,
+      level: level,
+      beats: short ? shortBeats : full,
+      answerBeat: _answer(answerModel, p.answer),
     );
   }
 }

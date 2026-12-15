@@ -34,6 +34,42 @@ abstract final class TimbreTasks {
 enum TimbreContrast { otherFamily, sameFamily }
 
 /// All the settings of the timbre module. See `timbre.yaml`.
+/// One character of the story of "Hear it" (the animal orchestra): an
+/// animal, its instrument, its tune, and the voice line of the story.
+class StoryCharacter {
+  const StoryCharacter({
+    required this.creature,
+    required this.instrument,
+    required this.line,
+    required this.tune,
+  });
+
+  /// The name of a felt animal of the app (for example `bird`).
+  final String creature;
+
+  /// The ID of the instrument in `instruments.yaml`.
+  final String instrument;
+
+  /// The Hebrew line of the story. The voice speaks it.
+  final String line;
+
+  /// The tune of the character. It shows the character: fast and high
+  /// for a bird, slow and low for a bear.
+  final Tune tune;
+}
+
+/// The felt animals that a story character can use.
+const List<String> storyCreatures = [
+  'bear',
+  'bird',
+  'turtle',
+  'rabbit',
+  'dragon',
+  'cat',
+  'frog',
+  'chick',
+];
+
 class TimbreConfig {
   const TimbreConfig({
     required this.adaptive,
@@ -51,7 +87,12 @@ class TimbreConfig {
     required this.matchOptions,
     required this.paradeParts,
     required this.paradeChoices,
+    this.story = const [],
   });
+
+  /// The animal orchestra: a short story in which each animal has its own
+  /// instrument (the idea of "Peter and the Wolf").
+  final List<StoryCharacter> story;
 
   final AdaptiveRule adaptive;
   final MasteryRule mastery;
@@ -71,7 +112,12 @@ class TimbreConfig {
 
   /// All the instrument IDs of the data. A test checks that each one is in
   /// the instrument library.
-  Set<String> get instrumentIds => {...parade, ...pool, ...paradeChoices};
+  Set<String> get instrumentIds => {
+    ...parade,
+    ...pool,
+    ...paradeChoices,
+    for (final c in story) c.instrument,
+  };
 
   /// Parses and validates the timbre settings. Throws a
   /// `MusicDataException` with all the errors that it finds.
@@ -105,7 +151,26 @@ class TimbreConfig {
     } else {
       r.error('same_instrument', '"steps" must be a list');
     }
+    final story = <StoryCharacter>[];
+    final storyMaps = r.maps(hear, 'story', 'hear_it', minLength: 2);
+    for (var i = 0; i < storyMaps.length; i++) {
+      final m = storyMaps[i];
+      final where = 'hear_it, story ${i + 1}';
+      final creature = r.text(m, 'creature', where);
+      if (creature.isNotEmpty && !storyCreatures.contains(creature)) {
+        r.error(where, 'unknown creature "$creature"');
+      }
+      story.add(
+        StoryCharacter(
+          creature: creature,
+          instrument: r.text(m, 'instrument', where),
+          line: r.text(m, 'line', where),
+          tune: r.tune(m, 'tune', where),
+        ),
+      );
+    }
     final config = TimbreConfig(
+      story: List.unmodifiable(story),
       adaptive: adaptive,
       mastery: mastery,
       bpm: r.integer(doc, 'bpm', name, min: 40, max: 240),

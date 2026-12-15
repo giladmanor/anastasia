@@ -43,7 +43,16 @@ void main() {
   group('FormConfig', () {
     test('reads the data of the repository', () {
       expect(config.phrases, hasLength(4));
-      expect(config.formSteps, hasLength(3));
+      expect(config.formSteps, hasLength(4));
+      // The last step has the rondo (ABACA).
+      expect(config.formSteps.last, contains('abaca'));
+      expect(config.hearRondo, [
+        'circle',
+        'square',
+        'circle',
+        'triangle',
+        'circle',
+      ]);
       expect(config.mastery.task, FormTasks.whichForm);
       for (final p in config.phrases) {
         expect(tuneEighths(p.notes), 8, reason: p.id);

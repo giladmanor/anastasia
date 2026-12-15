@@ -1,28 +1,53 @@
 # The rules of the adaptation (brief, section 7.2).
 # lib/core/adapt/adaptation_config.dart loads and validates this file.
 #
+# The child has a position: a number from 0 to the step of the last level.
+# For example, 3.4 is level 3 with some equations of level 4. The position
+# gives the mix of levels in the next grid. After each grid, the position
+# moves up or down from the answers of the grid.
+#
 # An "answer" is one blank cell that the child filled correctly. Its result is
 # one of three: correct at the first try with no hint, correct after a hint,
 # or correct after one or more wrong tries.
-version: 1
+version: 2
 
-level:
-  # The rules look at the last answers at the current level (the window).
-  window: 20
-  up:
-    # Go up one level only after sustained success.
-    min_grids: 2            # complete grids at the current level
-    min_answers: 16         # answers in the window
-    first_try_rate: 0.85    # this part of the window or more: correct at the first try
-    max_hint_rate: 0.10     # this part of the window or less: correct after a hint
-  down:
-    # Go down one level after sustained difficulty.
-    min_grids: 2
-    min_answers: 12
-    first_try_rate: 0.60    # less than this part: correct at the first try
-    hint_rate: 0.50         # or this part or more: correct after a hint
-  # After a move, the window and the grid count start again at the new level.
-  # Thus the next move needs min_grids new grids (the hysteresis).
+mix:
+  # The weight of a level comes from its distance to the position:
+  #   a level above the position: 1 - distance / up_reach
+  #   a level below the position: 1 - distance / down_reach
+  # A weight below 0 is 0. Then the weights are scaled to a total of 1.
+  # Example with these values: position 3.4 gives level 3 about 62% and
+  # level 4 about 38%. Position 4.0 gives level 4 about 86% and level 3
+  # about 14% (review).
+  up_reach: 1.0
+  down_reach: 1.2
+  min_share: 0.05           # a level with a smaller share is not in the grid
+
+update:
+  # An Elo-type rule, as in the Math Garden (Klinkenberg et al., 2011).
+  # Each answer gets a credit. The expected credit of an equation of level k
+  # for a child at position p is:
+  #   expected = 1 / (1 + exp(-(logit(target) + slope * (p - k))))
+  # Thus a correct answer on a harder equation moves the position up more,
+  # and an error on an easier equation moves it down more.
+  credit:
+    first_try: 1.0
+    after_wrong: 0.5
+    after_hint: 0.0
+  target: 0.80              # the expected credit at the level of the position
+  slope: 1.4                # the change of the logit for each level of distance
+  gain: 0.10                # the move for each answer: gain * (credit - expected)
+  # Hysteresis: if the mean of (credit - expected) in the grid is nearer to 0
+  # than this value, the position does not move.
+  dead_band: 0.05
+  min_answers: 6            # a grid with fewer answers does not move the position
+  max_up: 0.35              # the largest move up after one grid
+  max_down: 0.50            # the largest move down after one grid
+  # A new profile moves faster in its first grids (the start position is the
+  # first level, which can be too easy). The gain and the two limits are
+  # multiplied by early_factor in the first early_grids grids.
+  early_grids: 6
+  early_factor: 2.0
 
 skills:
   # Inside a level, a skill that is hard for the child comes more often. Each
